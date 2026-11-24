@@ -62,6 +62,12 @@ export interface PackageAnalysis {
     referencedBy?: string[];
 }
 
+/** Envelope around every scan event; `libraryPath` names the library the event belongs to. */
+export interface ScanEvent<T> {
+    libraryPath: string;
+    payload: T;
+}
+
 /** Payload of the "scan:stage" event — progress across all three phases. */
 export interface ScanStageProgress {
     stage: 'discovery' | 'scanning' | 'analyzing';
