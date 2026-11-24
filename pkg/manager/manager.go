@@ -130,6 +130,25 @@ func (m *Manager) IsConfiguredLibrary(path string) bool {
 	return false
 }
 
+// ResolveLibrary returns the configured library (in its stored form, exactly as
+// GetLibraries reports it) that equals or contains path. With nested libraries
+// the innermost one wins.
+func (m *Manager) ResolveLibrary(path string) (string, bool) {
+	target := utils.CanonPath(path)
+	if target == "" {
+		return "", false
+	}
+	best, bestLength := "", -1
+	for _, library := range m.GetLibraries() {
+		canonLibrary := utils.CanonPath(library)
+		contains := target == canonLibrary || strings.HasPrefix(target, canonLibrary+string(os.PathSeparator))
+		if contains && len(canonLibrary) > bestLength {
+			best, bestLength = library, len(canonLibrary)
+		}
+	}
+	return best, bestLength >= 0
+}
+
 // Prioritize bumps the given paths to the front of the Hard Pass queue.
 func (m *Manager) Prioritize(paths []string) { m.library.Prioritize(paths) }
 

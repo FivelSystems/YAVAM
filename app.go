@@ -434,6 +434,7 @@ func (a *App) ScanPackages(vamPath string) error {
 	a.scanCancel = cancel
 	a.scanMu.Unlock()
 
+	libraryPath := a.scanEventLibrary(vamPath)
 	a.scanWg.Add(1)
 	go func() {
 		defer a.scanWg.Done()
@@ -444,32 +445,46 @@ func (a *App) ScanPackages(vamPath string) error {
 			vamPath,
 			// Phase 1 — Light Pass: file discovered, no zip open yet
 			func(pkg models.VarPackage) {
-				runtime.EventsEmit(a.ctx, "package:discovered", pkg)
+				a.emitScanEvent(libraryPath, "package:discovered", pkg)
 			},
 			// Phase 2 — Hard Pass: full metadata (no thumbnail bytes — lazy-loaded from cache)
 			func(pkg models.VarPackage) {
-				runtime.EventsEmit(a.ctx, "package:scanned", pkg)
+				a.emitScanEvent(libraryPath, "package:scanned", pkg)
 			},
 			// Phase 3 — Link Pass: ALL analysis results in ONE batch event.
 			// This replaces N individual "package:analyzed" events which caused
 			// N × O(N) React state updates (O(N²) total) → freeze on large libraries.
 			func(analyses []library.PackageAnalysis) {
-				runtime.EventsEmit(a.ctx, "scan:analysis:complete", analyses)
+				a.emitScanEvent(libraryPath, "scan:analysis:complete", analyses)
 			},
 			// Stage progress: emitted across all three phases
 			func(sp library.ScanStageProgress) {
-				runtime.EventsEmit(a.ctx, "scan:stage", sp)
+				a.emitScanEvent(libraryPath, "scan:stage", sp)
 			},
 		)
 
 		if err != nil && !errors.Is(err, context.Canceled) {
-			runtime.EventsEmit(a.ctx, "scan:error", err.Error())
+			a.emitScanEvent(libraryPath, "scan:error", err.Error())
 		} else if err == nil {
-			runtime.EventsEmit(a.ctx, "scan:complete", true)
+			a.emitScanEvent(libraryPath, "scan:complete", true)
 		}
 	}()
 
 	return nil
+}
+
+// scanEventLibrary is the configured library a scan or install targets, in the
+// stored form the frontend uses as its active library. An unconfigured path is
+// passed through so the resulting scan:error still carries it.
+func (a *App) scanEventLibrary(path string) string {
+	if library, ok := a.manager.ResolveLibrary(path); ok {
+		return library
+	}
+	return path
+}
+
+func (a *App) emitScanEvent(libraryPath, eventType string, data interface{}) {
+	runtime.EventsEmit(a.ctx, eventType, models.ScanEvent{LibraryPath: libraryPath, Payload: data})
 }
 
 // TogglePackage enables or disables a package
@@ -482,8 +497,9 @@ func (a *App) TogglePackage(pkgPath string, enable bool, vamPath string, merge b
 // InstallFiles handles dropped files
 func (a *App) InstallFiles(files []string, vamPath string) ([]string, error) {
 	fmt.Printf("Backend received %d files to install\n", len(files))
+	libraryPath := a.scanEventLibrary(vamPath)
 	return a.manager.InstallPackage(files, vamPath, func(current, total int) {
-		runtime.EventsEmit(a.ctx, "scan:progress", map[string]int{"current": current, "total": total})
+		a.emitScanEvent(libraryPath, "scan:progress", map[string]int{"current": current, "total": total})
 	})
 }
 
