@@ -31,6 +31,12 @@ export const DEFAULT_KEYBINDS: KeybindDefinition[] = [
 
     // Actions
     {
+        id: "toggle_multi_select",
+        label: "Toggle Multi-Select",
+        category: "actions",
+        defaultKeys: ["M"]
+    },
+    {
         id: "select_all",
         label: "Select All",
         category: "actions",

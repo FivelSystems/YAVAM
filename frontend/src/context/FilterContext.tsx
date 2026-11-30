@@ -7,10 +7,9 @@ import { VarPackage } from '../types';
 import { useKeybindSubscription } from './KeybindContext';
 import {
     FIRST_PAGE, INITIAL_PAGE_INTENT, PageView, pageIntentReducer, pageOf, resolvePageIntent,
+    clampItemsPerPage,
 } from '../utils/pagination';
 import { isSamePath } from '../utils/normalizePath';
-
-const DEFAULT_ITEMS_PER_PAGE = 50;
 
 export interface ResolvedLocate {
     filePath: string;
@@ -55,7 +54,7 @@ export const FilterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     const [pageIntent, dispatchPageIntent] = React.useReducer(pageIntentReducer, INITIAL_PAGE_INTENT);
     const [itemsPerPage, setItemsPerPage] = React.useState(() =>
-        parseInt(localStorage.getItem("itemsPerPage") || String(DEFAULT_ITEMS_PER_PAGE)));
+        clampItemsPerPage(parseInt(localStorage.getItem("itemsPerPage") ?? "", 10)));
     const [resolvedLocate, setResolvedLocate] = React.useState<ResolvedLocate | null>(null);
 
     const latestRef = React.useRef({ pageIntent, addToast });
@@ -79,8 +78,9 @@ export const FilterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         dispatchPageIntent({ type: 'locate', filePath, libraryPath }), []);
 
     const handleSetItemsPerPage = (val: number) => {
-        setItemsPerPage(val);
-        localStorage.setItem("itemsPerPage", val.toString());
+        const clamped = clampItemsPerPage(val);
+        setItemsPerPage(clamped);
+        localStorage.setItem("itemsPerPage", clamped.toString());
         goToPage(FIRST_PAGE);
     };
 
