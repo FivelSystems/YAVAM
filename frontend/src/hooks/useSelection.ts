@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { VarPackage } from '../types';
 
 /** 'anchored': desktop right-click popover, positioned at (x, y).
@@ -12,8 +12,65 @@ export const useSelection = (filteredPkgs: VarPackage[], itemsPerPage: number, g
     const [isDetailsPanelOpen, setIsDetailsPanelOpen] = useState(false);
     const [contextMenu, setContextMenu] = useState<{ open: boolean, x: number, y: number, pkg: VarPackage | null, mode: SelectionTargetMode }>({ open: false, x: 0, y: 0, pkg: null, mode: 'anchored' });
 
+    // Multi-select mode: plain clicks toggle membership instead of opening the
+    // details panel, so a batch (e.g. obsolete copies) can be built and deleted
+    // without holding Ctrl on every card (#multi-select).
+    const [isMultiSelectMode, setIsMultiSelectMode] = useState(false);
+    // Anchor for Shift-click ranges while in multi-select mode; kept separate
+    // from `selectedPackage` so the details panel stays closed.
+    const multiSelectAnchorRef = useRef<string | null>(null);
+
+    const toggleMultiSelectMode = useCallback(() => {
+        if (isMultiSelectMode) {
+            setIsMultiSelectMode(false);
+            setSelectedIds(new Set());
+            setSelectedPackage(null);
+            setIsDetailsPanelOpen(false);
+            multiSelectAnchorRef.current = null;
+        } else {
+            setIsMultiSelectMode(true);
+            // Entering keeps an existing selection but closes the details panel:
+            // in this mode the grid, not the sidebar, is where selection happens.
+            setIsDetailsPanelOpen(false);
+            setSelectedPackage(null);
+        }
+    }, [isMultiSelectMode]);
+
+    const toggleSelection = useCallback((pkg: VarPackage) => {
+        setSelectedIds(prev => {
+            const next = new Set(prev);
+            if (next.has(pkg.filePath)) next.delete(pkg.filePath);
+            else next.add(pkg.filePath);
+            return next;
+        });
+        multiSelectAnchorRef.current = pkg.filePath;
+    }, []);
+
+    const selectRangeTo = useCallback((pkg: VarPackage) => {
+        const anchorPath = multiSelectAnchorRef.current;
+        const start = anchorPath ? filteredPkgs.findIndex(p => p.filePath === anchorPath) : -1;
+        const end = filteredPkgs.findIndex(p => p.filePath === pkg.filePath);
+        if (start === -1 || end === -1) {
+            toggleSelection(pkg);
+            return;
+        }
+        const [first, last] = start <= end ? [start, end] : [end, start];
+        const range = filteredPkgs.slice(first, last + 1).map(p => p.filePath);
+        setSelectedIds(prev => {
+            const next = new Set(prev);
+            range.forEach(id => next.add(id));
+            return next;
+        });
+    }, [filteredPkgs, toggleSelection]);
+
     // Handle Click (Shift/Ctrl Logic)
     const handlePackageClick = useCallback((pkg: VarPackage, e?: React.MouseEvent) => {
+        if (isMultiSelectMode) {
+            if (e && e.shiftKey) selectRangeTo(pkg);
+            else toggleSelection(pkg);
+            return;
+        }
+
         if (e && (e.ctrlKey || e.metaKey)) {
             // Multi-select toggle
             setSelectedIds(prev => {
@@ -54,7 +111,7 @@ export const useSelection = (filteredPkgs: VarPackage[], itemsPerPage: number, g
                 setIsDetailsPanelOpen(true);
             }
         }
-    }, [filteredPkgs, selectedPackage, selectedIds, currentPage, itemsPerPage]);
+    }, [filteredPkgs, selectedPackage, selectedIds, currentPage, itemsPerPage, isMultiSelectMode, selectRangeTo, toggleSelection]);
 
     // Handle Context Menu
     const handleContextMenu = useCallback((e: React.MouseEvent, pkg: VarPackage) => {
@@ -143,6 +200,7 @@ export const useSelection = (filteredPkgs: VarPackage[], itemsPerPage: number, g
         selectedPackage, setSelectedPackage,
         isDetailsPanelOpen, setIsDetailsPanelOpen,
         contextMenu, setContextMenu,
+        isMultiSelectMode, toggleMultiSelectMode, toggleSelection, selectRangeTo,
         handlePackageClick,
         handleContextMenu,
         handleLongPress,
