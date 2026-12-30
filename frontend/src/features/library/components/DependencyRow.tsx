@@ -1,134 +1,86 @@
-import { Check, AlertCircle, AlertTriangle, Box, Power, Unlink, X, Copy, CornerDownRight, FolderInput } from 'lucide-react';
+import { useRef } from 'react';
 import clsx from 'clsx';
+import { Box, FolderInput } from 'lucide-react';
 import { VarPackage } from '../../../types';
-import { getPackageStatus } from '../utils';
 import { PACKAGE_STATUS } from '../../../constants';
-import { formatBytes } from '../../../utils/format';
+import { useInViewport } from '../../../hooks/useInViewport';
+import { useThumbnail } from '../../../hooks/useThumbnail';
+import { getBlurStyle, getPackageStatus } from '../utils';
+import type { DependencyGroupItem } from './DependencyGroup';
+import { packageNameParts } from './packageNameParts';
+
+export interface RowPrivacy {
+    censorThumbnails: boolean;
+    blurAmount: number;
+    hidePackageNames: boolean;
+    hideCreatorNames: boolean;
+}
 
 interface DependencyRowProps {
-    pkg?: VarPackage; // if found in the current library
-    missingId?: string; // if not found locally
-    external?: { libraryLabel: string; isEnabled: boolean }; // set when it lives in another library
-    indentLevel?: number;
+    item: DependencyGroupItem;
+    privacy: RowPrivacy;
     onClick: () => void;
     onContextMenu?: (pkg: VarPackage, e: React.MouseEvent) => void;
 }
 
-// A small blue badge naming the library an external dependency lives in.
-const LibraryBadge = ({ label }: { label: string }) => (
-    <span className="shrink-0 px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 text-[10px] font-medium max-w-[45%] truncate flex items-center gap-1">
-        <FolderInput size={10} /> {label}
-    </span>
-);
+const STATUS_LABELS: Partial<Record<string, { label: string; className: string }>> = {
+    [PACKAGE_STATUS.CORRUPT]: { label: 'Corrupt', className: 'text-red-400' },
+    [PACKAGE_STATUS.DUPLICATE]: { label: 'Duplicate', className: 'text-purple-400' },
+    [PACKAGE_STATUS.OBSOLETE]: { label: 'Obsolete', className: 'text-yellow-400' },
+    [PACKAGE_STATUS.DISABLED]: { label: 'Disabled', className: 'text-gray-500' },
+};
 
-export const DependencyRow = ({ pkg, missingId, external, indentLevel = 0, onClick, onContextMenu }: DependencyRowProps) => {
-    // Not in the current library.
-    if (!pkg) {
-        // In another library: colour by its enable state (like a normal row); only
-        // the library label is blue. Clickable — jumps to that library and locates.
-        if (external) {
-            const bgClass = external.isEnabled
-                ? "bg-green-500/10 border-green-500/20 text-green-300 hover:bg-green-500/20"
-                : "bg-gray-800 border-gray-600 text-gray-400 hover:bg-gray-700";
-            const icon = external.isEnabled
-                ? <Check size={14} className="text-green-500 shrink-0" />
-                : <Power size={14} className="text-gray-400 shrink-0" />;
-            return (
-                <div
-                    onClick={onClick}
-                    className={clsx("flex items-center gap-3 p-2 rounded-lg text-xs border transition-colors cursor-pointer group", bgClass)}
-                    title={`In library “${external.libraryLabel}” — click to switch and locate: ${missingId}`}
-                >
-                    {indentLevel > 0 && (
-                        <div className="text-gray-600 shrink-0">
-                            <CornerDownRight size={12} />
-                        </div>
-                    )}
-                    {icon}
-                    <span className="truncate flex-1 min-w-0 font-mono">{missingId}</span>
-                    <LibraryBadge label={external.libraryLabel} />
-                </div>
-            );
-        }
+const RowThumbnail = ({ pkg, privacy }: { pkg?: VarPackage; privacy: RowPrivacy }) => {
+    const ref = useRef<HTMLSpanElement>(null);
+    const isVisible = useInViewport(ref, Boolean(pkg?.hasThumbnail));
+    const source = useThumbnail(isVisible && pkg ? pkg : null);
+    return (
+        <span ref={ref} className="w-10 h-10 shrink-0 rounded-md overflow-hidden bg-gray-950 grid place-items-center text-gray-700">
+            {source ? <img src={source} alt="" style={getBlurStyle(privacy.censorThumbnails, privacy.blurAmount)} className="w-full h-full object-cover" /> : <Box size={16} />}
+        </span>
+    );
+};
 
-        // Genuinely missing from every library.
+const RowStatus = ({ item }: { item: DependencyGroupItem }) => {
+    if (item.external) {
         return (
-            <div
-                onClick={onClick}
-                className="flex items-center gap-3 p-2 rounded-lg text-xs border transition-colors cursor-pointer group bg-red-500/10 border-red-500/20 text-red-300 hover:bg-red-500/20"
-                title={`Missing Dependency: ${missingId}`}
-            >
-                {indentLevel > 0 && (
-                    <div className="text-gray-600 shrink-0">
-                        <CornerDownRight size={12} />
-                    </div>
-                )}
-                <X size={14} className="text-red-500 shrink-0" />
-                <span className="truncate flex-1 min-w-0 font-mono">{missingId}</span>
-            </div>
+            <span className="max-w-[45%] flex items-center gap-1 text-blue-300">
+                <FolderInput size={12} className="shrink-0" />
+                <span className="truncate">{item.external.libraryLabel}</span>
+                {!item.external.isEnabled && <span className="text-gray-500">Disabled</span>}
+            </span>
         );
     }
-
-    // Found Package State
-    let status = getPackageStatus(pkg);
-    // Mask Mismatch/Root -> Valid (False Red Fix)
-    // @ts-ignore
-    if (status === PACKAGE_STATUS.MISMATCH || status === PACKAGE_STATUS.ROOT) {
-        status = PACKAGE_STATUS.VALID;
+    if (!item.pkg) {
+        // Only the desktop app can look into the other libraries.
+        return window.go ? <span className="text-red-400 font-medium">Missing</span> : <span className="text-red-400 font-medium">Not in this library</span>;
     }
+    const status = STATUS_LABELS[getPackageStatus(item.pkg)];
+    return status ? <span className={status.className}>{status.label}</span> : null;
+};
 
-    const displayName = pkg.meta
-        ? `${pkg.meta.creator}.${pkg.meta.packageName}.${pkg.meta.version}`
-        : pkg.fileName;
-
-    let bgClass = "bg-gray-800 border-gray-700";
-    let icon = <Check size={14} className="text-green-500 shrink-0" />;
-
-    if (status === PACKAGE_STATUS.VALID) {
-        bgClass = "bg-green-500/10 border-green-500/20 text-green-300 hover:bg-green-500/20";
-    } else if (status === PACKAGE_STATUS.OBSOLETE) {
-        bgClass = "bg-yellow-500/10 border-yellow-500/20 text-yellow-300 hover:bg-yellow-500/20";
-        icon = <AlertCircle size={14} className="text-yellow-500 shrink-0" />;
-    } else if (status === PACKAGE_STATUS.DUPLICATE) {
-        bgClass = "bg-purple-500/10 border-purple-500/20 text-purple-300 hover:bg-purple-500/20";
-        icon = <Copy size={14} className="text-purple-500 shrink-0" />;
-    } else if (status === PACKAGE_STATUS.CORRUPT) {
-        bgClass = "bg-red-900/40 border-red-500 text-red-500 hover:bg-red-900/60";
-        icon = <AlertTriangle size={14} className="text-red-500 shrink-0" />;
-    } else if (status === PACKAGE_STATUS.DISABLED) {
-        bgClass = "bg-gray-800 border-gray-600 text-gray-400 hover:bg-gray-700";
-        icon = <Power size={14} className="text-gray-400 shrink-0" />;
-    // @ts-ignore
-    } else if (status === PACKAGE_STATUS.SYSTEM) {
-        bgClass = "bg-gray-800/50 border-gray-700 text-gray-500 hover:bg-gray-800";
-        icon = <Box size={14} className="text-gray-500 shrink-0" />;
-    // @ts-ignore
-    } else if (status === PACKAGE_STATUS.ROOT) {
-        bgClass = "bg-violet-500/10 border-violet-500/20 text-violet-300 hover:bg-violet-500/20";
-        icon = <Unlink size={14} className="text-violet-500 shrink-0" />;
-    }
+/** One related package. A healthy one shows no status; only what needs attention does. */
+export const DependencyRow = ({ item, privacy, onClick, onContextMenu }: DependencyRowProps) => {
+    const { pkg, missingId } = item;
+    const { name, creator, version } = packageNameParts(item);
+    const isNameHidden = privacy.hidePackageNames || privacy.hideCreatorNames;
 
     return (
-        <div
+        <button
             onClick={onClick}
-            onContextMenu={onContextMenu && pkg ? (e) => { e.preventDefault(); onContextMenu(pkg, e); } : undefined}
-            className={clsx(
-                "flex items-center gap-3 p-2 rounded-lg text-xs border transition-colors cursor-pointer group",
-                bgClass
-            )}
-            style={{ marginLeft: `${indentLevel * 16}px` }}
-            title={pkg.obsoletedBy ? pkg.obsoletedBy : displayName}
+            onContextMenu={onContextMenu && pkg ? e => { e.preventDefault(); onContextMenu(pkg, e); } : undefined}
+            title={isNameHidden ? undefined : missingId ?? pkg?.fileName}
+            className="w-full min-h-[3rem] px-1.5 -mx-1.5 box-content flex items-center gap-3 rounded-lg text-left hover:bg-gray-800 transition-colors"
         >
-            {indentLevel > 0 && (
-                <div className="text-gray-600 shrink-0">
-                    <CornerDownRight size={12} />
-                </div>
-            )}
-            {icon}
-            <span className="truncate flex-1 min-w-0 font-medium">{displayName}</span>
-            <span className="text-[10px] text-gray-400/80 shrink-0 group-hover:text-gray-300 transition-colors text-right">
-                {formatBytes(pkg.size)}
+            <RowThumbnail pkg={pkg} privacy={privacy} />
+            <span className="flex-1 min-w-0">
+                <span className={clsx('block truncate text-sm text-gray-200', privacy.hidePackageNames && 'opacity-0 select-none')}>{name}</span>
+                <span className="block truncate text-xs text-gray-500">
+                    <span className={clsx(privacy.hideCreatorNames && 'opacity-0 select-none')}>{creator}</span>
+                    {version && ` · ${/^\d/.test(version) ? `v${version}` : version}`}
+                </span>
             </span>
-        </div>
+            <span className="contents text-xs"><RowStatus item={item} /></span>
+        </button>
     );
 };

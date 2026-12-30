@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { Dispatch, SetStateAction, useState, useCallback } from 'react';
 import { VarPackage } from '../types';
 import { ManualPlan } from '../features/settings/OptimizationModal';
 import { fetchWithAuth } from '../services/api';
@@ -139,8 +139,8 @@ export const usePackageActions = (
     activeLibraryPath: string,
     scanPackages: () => void,
     selectedIds: Set<string>,
-    setSelectedIds: (ids: Set<string>) => void,
-    setSelectedPackage: (p: VarPackage | null) => void,
+    setSelectedIds: Dispatch<SetStateAction<Set<string>>>,
+    setSelectedPackage: Dispatch<SetStateAction<VarPackage | null>>,
     addToast: (msg: string, type: 'info' | 'success' | 'warning' | 'error' | 'default') => void,
     analyzePackages?: (pkgs: VarPackage[]) => VarPackage[],
     setLoading?: (loading: boolean) => void,
@@ -186,6 +186,17 @@ export const usePackageActions = (
         return analyzePackages ? analyzePackages(currentPkgs) : currentPkgs;
     }, [analyzePackages]);
 
+    // Enabling or disabling renames the file, and the selection identifies packages by path.
+    const followRenames = useCallback((renames: Map<string, { newPath: string; isEnabled: boolean }>) => {
+        setSelectedIds(previous => ([...previous].some(id => renames.has(id))
+            ? new Set([...previous].map(id => renames.get(id)?.newPath ?? id))
+            : previous));
+        setSelectedPackage(previous => {
+            const rename = previous && renames.get(previous.filePath);
+            return rename ? { ...previous, filePath: rename.newPath, isEnabled: rename.isEnabled } : previous;
+        });
+    }, [setSelectedIds, setSelectedPackage]);
+
     const togglePackage = useCallback(async (pkg: VarPackage, merge = false, silent = false) => {
         try {
             const newPath = await requestToggle(pkg.filePath, !pkg.isEnabled, activeLibraryPath, merge);
@@ -199,11 +210,12 @@ export const usePackageActions = (
                 );
                 return recalculateDuplicates(updated);
             });
+            followRenames(new Map([[pkg.filePath, { newPath, isEnabled: !pkg.isEnabled }]]));
         } catch (e) {
             console.error(e);
             addToast("Failed to toggle: " + describeBackendError(e), 'error');
         }
-    }, [activeLibraryPath, addToast, recalculateDuplicates, setPackages]);
+    }, [activeLibraryPath, addToast, followRenames, recalculateDuplicates, setPackages]);
 
 
     const handleBulkToggle = useCallback(async (pkg: VarPackage) => {
@@ -250,6 +262,7 @@ export const usePackageActions = (
                     });
                     return recalculateDuplicates(updated);
                 });
+                followRenames(new Map(succeeded.map(s => [s.pkg.filePath, { newPath: s.newPath, isEnabled: s.targetEnabled }])));
                 addToast(`Toggled ${succeeded.length} package(s)${failed.length > 0 ? ` (${failed.length} failed)` : ''}`, 'success');
                 if (failed.length > 0) addToast(`Not toggled: ${uniqueReasons(failed)}`, 'warning');
             } else {
@@ -258,7 +271,7 @@ export const usePackageActions = (
         } else {
             togglePackage(pkg);
         }
-    }, [selectedIds, packages, activeLibraryPath, togglePackage, addToast, setPackages, recalculateDuplicates]);
+    }, [selectedIds, packages, activeLibraryPath, togglePackage, addToast, followRenames, setPackages, recalculateDuplicates]);
 
 
     const handleConfirmCollision = useCallback(() => {

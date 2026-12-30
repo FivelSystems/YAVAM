@@ -8,7 +8,7 @@ interface SelectionContextType {
     selectedIds: Set<string>;
     setSelectedIds: React.Dispatch<React.SetStateAction<Set<string>>>;
     selectedPackage: VarPackage | null;
-    setSelectedPackage: (p: VarPackage | null) => void;
+    setSelectedPackage: React.Dispatch<React.SetStateAction<VarPackage | null>>;
     isDetailsPanelOpen: boolean;
     setIsDetailsPanelOpen: (v: boolean) => void;
     contextMenu: { open: boolean; x: number; y: number; pkg: VarPackage | null; mode: SelectionTargetMode };
