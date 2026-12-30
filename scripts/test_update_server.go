@@ -66,6 +66,11 @@ func main() {
 		})
 	})
 
+	http.HandleFunc("/download/"+ExecutableName+".sig", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Println("[Request] /download - Sending signature...")
+		http.ServeFile(w, r, exePath+".sig")
+	})
+
 	http.HandleFunc("/download/", func(w http.ResponseWriter, r *http.Request) {
 		fmt.Println("[Request] /download - Sending binary...")
 		// Serve the file

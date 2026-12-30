@@ -24,6 +24,12 @@ const (
 
 const defaultAPIBase = "https://api.github.com/repos/fivelsystems/yavam"
 
+const (
+	signatureSuffix    = ".sig" // written next to the executable by cmd/sign-update
+	maxSignatureBytes  = 1 << 10
+	maxExecutableBytes = 200 << 20
+)
+
 type Release struct {
 	TagName    string `json:"tag_name"`
 	Body       string `json:"body"`
@@ -303,7 +309,7 @@ func ApplyUpdate(downloadUrl string) error {
 
 func applyUpdateTo(downloadUrl, targetPath string) error {
 	newFile := targetPath + ".new"
-	if err := downloadTo(downloadUrl, newFile); err != nil {
+	if err := downloadVerified(downloadUrl, newFile); err != nil {
 		os.Remove(newFile)
 		return fmt.Errorf("failed to download the update: %w", err)
 	}
@@ -329,30 +335,44 @@ func applyUpdateTo(downloadUrl, targetPath string) error {
 	return nil
 }
 
-func downloadTo(downloadUrl, path string) error {
-	resp, err := http.Get(downloadUrl)
+// downloadVerified writes the executable to path only after its signature has
+// been checked, so an unverified file never reaches the disk.
+func downloadVerified(downloadUrl, path string) error {
+	signature, err := fetchFile(downloadUrl+signatureSuffix, maxSignatureBytes)
+	if err != nil {
+		return fmt.Errorf("could not get the signature: %w", err)
+	}
+	executable, err := fetchFile(downloadUrl, maxExecutableBytes)
 	if err != nil {
 		return err
+	}
+	if err := VerifySignature(executable, strings.TrimSpace(string(signature))); err != nil {
+		return fmt.Errorf("the file is not a genuine YAVAM release: %w", err)
+	}
+	return os.WriteFile(path, executable, 0755)
+}
+
+func fetchFile(url string, maxBytes int64) ([]byte, error) {
+	resp, err := http.Get(url)
+	if err != nil {
+		return nil, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("server answered %s", resp.Status)
+		return nil, fmt.Errorf("server answered %s", resp.Status)
 	}
-
-	out, err := os.Create(path)
+	content, err := io.ReadAll(io.LimitReader(resp.Body, maxBytes+1))
 	if err != nil {
-		return err
+		return nil, err
 	}
-	written, copyErr := io.Copy(out, resp.Body)
-	if err := errors.Join(copyErr, out.Close()); err != nil {
-		return err
+	if len(content) == 0 {
+		return nil, errors.New("the downloaded file is empty")
 	}
-	if written == 0 {
-		return errors.New("the downloaded file is empty")
+	if int64(len(content)) > maxBytes {
+		return nil, fmt.Errorf("the downloaded file is larger than %d bytes", maxBytes)
 	}
-	return nil
+	return content, nil
 }
-
 // CleanupOld removes the .old file from a previous update
 func CleanupOld() {
 	executable, err := os.Executable()

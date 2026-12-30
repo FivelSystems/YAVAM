@@ -13,7 +13,10 @@ var PublicKey = "9qhjmSs/QEYhxEEN/6blfST64pNSum6yyhzRh86d2cA="
 
 // VerifySignature checks if the provided data matches the base64-encoded signature
 func VerifySignature(data []byte, signatureBase64 string) error {
-	// 1. Decode Public Key
+	return verifyDigest(sha256.Sum256(data), signatureBase64)
+}
+
+func verifyDigest(digest [sha256.Size]byte, signatureBase64 string) error {
 	pubParams, err := base64.StdEncoding.DecodeString(PublicKey)
 	if err != nil {
 		return fmt.Errorf("invalid embedded public key: %v", err)
@@ -22,7 +25,6 @@ func VerifySignature(data []byte, signatureBase64 string) error {
 		return fmt.Errorf("invalid public key size: %d", len(pubParams))
 	}
 
-	// 2. Decode Signature
 	sig, err := base64.StdEncoding.DecodeString(signatureBase64)
 	if err != nil {
 		return fmt.Errorf("invalid signature encoding: %v", err)
@@ -31,10 +33,7 @@ func VerifySignature(data []byte, signatureBase64 string) error {
 		return fmt.Errorf("invalid signature size: %d", len(sig))
 	}
 
-	// 3. Verify
-	hash := sha256.Sum256(data)
-	valid := ed25519.Verify(ed25519.PublicKey(pubParams), hash[:], sig)
-	if !valid {
+	if !ed25519.Verify(ed25519.PublicKey(pubParams), digest[:], sig) {
 		return fmt.Errorf("signature verification failed")
 	}
 

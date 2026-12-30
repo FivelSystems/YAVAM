@@ -6,6 +6,8 @@ import (
 	"encoding/base64"
 	"fmt"
 	"os"
+
+	"yavam/pkg/updater"
 )
 
 func main() {
@@ -13,62 +15,40 @@ func main() {
 		fmt.Println("Usage: sign-update <file-to-sign>")
 		os.Exit(1)
 	}
-
-	filePath := os.Args[1]
-	privKeyB64 := os.Getenv("UPDATER_PRIVATE_KEY")
-	if privKeyB64 == "" {
-		fmt.Println("Error: UPDATER_PRIVATE_KEY environment variable not set")
+	if err := signFile(os.Args[1], os.Getenv("UPDATER_PRIVATE_KEY")); err != nil {
+		fmt.Printf("Error: %v\n", err)
 		os.Exit(1)
 	}
+}
 
-	// Decode Private Key
-	privKey, err := base64.StdEncoding.DecodeString(privKeyB64)
+// signFile writes the signature next to the file. It fails when the app would
+// reject that signature, because such a release could not be installed as an update.
+func signFile(path, privateKeyBase64 string) error {
+	if privateKeyBase64 == "" {
+		return fmt.Errorf("UPDATER_PRIVATE_KEY environment variable not set")
+	}
+	privateKey, err := base64.StdEncoding.DecodeString(privateKeyBase64)
 	if err != nil {
-		fmt.Printf("Error decoding private key: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("decoding private key: %w", err)
 	}
-	if len(privKey) != ed25519.PrivateKeySize {
-		fmt.Printf("Invalid private key size: %d\n", len(privKey))
-		os.Exit(1)
+	if len(privateKey) != ed25519.PrivateKeySize {
+		return fmt.Errorf("invalid private key size: %d", len(privateKey))
 	}
-
-	// Read File
-	data, err := os.ReadFile(filePath)
+	data, err := os.ReadFile(path)
 	if err != nil {
-		fmt.Printf("Error reading file: %v\n", err)
-		os.Exit(1)
+		return err
 	}
 
-	// Hash File (Optional, but verifying whole file vs hash? Ed25519 usually signs message.
-	// To match pkg/updater/verifier checking 'data', we should sign 'data'.
-	// BUT reading 50MB into memory?
-	// Security Best Practice: Sign the HASH of the file.
-	// Let's check `pkg/updater/keys.go`/verifier.
-	// VerifySignature takes 'data []byte'. It verifies data directly.
-	// If VerifySignature passes the whole binary content, that's heavy.
-	// Let's check VerifySignature implementation.
-	// `ed25519.Verify` takes the message.
-
-	// Refactoring VerifySignature to use HASH prevents DOS/Memory issues.
-	// I will update this tool to sign the SHA256 sum.
-	// AND I must update verifier.go to verify hash of file.
-
-	// Wait, standard practice for `minisign` is usually signature of the file content.
-	// For Go's ed25519, `Sign` signs the message.
-	// If the file is huge, this is bad.
-	// Let's switch to signing the SHA256 Checksum.
-
-	hash := sha256.Sum256(data)
-	signature := ed25519.Sign(privKey, hash[:])
-
-	sigB64 := base64.StdEncoding.EncodeToString(signature)
-
-	// Write signature to file
-	sigPath := filePath + ".sig"
-	if err := os.WriteFile(sigPath, []byte(sigB64), 0644); err != nil {
-		fmt.Printf("Error writing signature: %v\n", err)
-		os.Exit(1)
+	digest := sha256.Sum256(data)
+	signature := base64.StdEncoding.EncodeToString(ed25519.Sign(privateKey, digest[:]))
+	if err := updater.VerifySignature(data, signature); err != nil {
+		return fmt.Errorf("the private key does not match the public key built into the app: %w", err)
 	}
 
-	fmt.Printf("Signed %s -> %s\n", filePath, sigPath)
+	signaturePath := path + ".sig"
+	if err := os.WriteFile(signaturePath, []byte(signature), 0644); err != nil {
+		return err
+	}
+	fmt.Printf("Signed %s -> %s\n", path, signaturePath)
+	return nil
 }
