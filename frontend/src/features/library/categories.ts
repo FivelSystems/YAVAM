@@ -1,6 +1,6 @@
 import { Box, Clapperboard, LucideIcon, PersonStanding, Plug, Shirt, UserRound, Waves } from 'lucide-react';
 import { useFilterContext } from '../../context/FilterContext';
-import { addToken, clearField, hasField, hasToken } from '../../utils/search';
+import { addToken, clearField, hasField, hasToken, removeToken, toggleToken } from '../../utils/search';
 
 /** The categories with a permanent shortcut. `type` is the value the scanner assigns to a package. */
 export const CATEGORIES: { type: string; label: string; Icon: LucideIcon }[] = [
@@ -13,7 +13,10 @@ export const CATEGORIES: { type: string; label: string; Icon: LucideIcon }[] = [
     { type: 'Plugin', label: 'Plugins', Icon: Plug },
 ];
 
-/** Browses one category at a time: picking one replaces the previous, picking it again shows everything. */
+/**
+ * Picking a category shows only that one, and picking the only active one shows everything.
+ * Ctrl+click (Cmd+click on macOS) adds a category to the picked ones or removes it.
+ */
 export const useCategoryShortcuts = () => {
     const { searchQuery, setSearchQuery } = useFilterContext();
     const queryWithoutCategory = clearField(searchQuery, 'type');
@@ -22,6 +25,10 @@ export const useCategoryShortcuts = () => {
         isActive,
         isShowingAll: !hasField(searchQuery, 'type'),
         showAll: () => setSearchQuery(queryWithoutCategory),
-        pick: (type: string) => setSearchQuery(isActive(type) ? queryWithoutCategory : addToken(queryWithoutCategory, 'type', type)),
+        pick: (type: string, e: Pick<React.MouseEvent, 'ctrlKey' | 'metaKey'>) => {
+            if (e.ctrlKey || e.metaKey) return setSearchQuery(toggleToken(searchQuery, 'type', type));
+            const isOnlyActive = isActive(type) && !hasField(removeToken(searchQuery, 'type', type), 'type');
+            setSearchQuery(isOnlyActive ? queryWithoutCategory : addToken(queryWithoutCategory, 'type', type));
+        },
     };
 };

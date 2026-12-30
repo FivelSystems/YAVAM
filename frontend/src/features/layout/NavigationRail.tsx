@@ -58,7 +58,7 @@ const CategoryShortcuts = ({ hasNames }: { hasNames: boolean }) => {
                     aria-pressed={isActive(type)}
                     aria-label={label}
                     data-name={label}
-                    onClick={() => pick(type)}
+                    onClick={e => pick(type, e)}
                     className={clsx(
                         rowShape, focusRing, 'h-10 [@media(max-height:839px)]:h-[34px]',
                         isActive(type) ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700',

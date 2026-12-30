@@ -23,13 +23,13 @@ export const hasToken = (query: string, field: TokenField, value: string): boole
 export const hasField = (query: string, field: TokenField): boolean =>
     parseSearchQuery(query).tokens.some(t => t.op === 'require' && t.field === field);
 
+/** Add a `require` token, lifting an exclusion of the same value: both together would match nothing. */
 export const addToken = (query: string, field: TokenField, value: string): string => {
     if (hasToken(query, field, value)) return query;
-    const tokens = [
-        ...parseSearchQuery(query).tokens,
-        ...parseSearchQuery(formatChunk(field, value)).tokens,
-    ];
-    return buildQueryString(tokens);
+    const kept = parseSearchQuery(query).tokens.filter(
+        t => !(t.op === 'exclude' && t.field === field && t.value === value.toLowerCase()),
+    );
+    return buildQueryString([...kept, ...parseSearchQuery(formatChunk(field, value)).tokens]);
 };
 
 export const removeToken = (query: string, field: TokenField, value: string): string => {

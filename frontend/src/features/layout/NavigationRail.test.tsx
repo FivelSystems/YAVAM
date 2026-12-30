@@ -50,6 +50,26 @@ describe('NavigationRail', () => {
         expect(isPressed('Scenes')).toBe(false);
     });
 
+    it.each(['ctrlKey', 'metaKey'])('adds and removes categories with %s, and a plain click goes back to one', modifier => {
+        query = 'creator:someone type:look';
+        render(<NavigationRail onOpenSettings={() => {}} />);
+
+        fireEvent.click(button('Hair'), { [modifier]: true });
+        expect(query).toBe('creator:someone type:look type:Hair');
+        expect(isPressed('Looks') && isPressed('Hair')).toBe(true);
+
+        fireEvent.click(button('Looks'), { [modifier]: true });
+        expect(query).toBe('creator:someone type:Hair');
+
+        fireEvent.click(button('Scenes'), { [modifier]: true });
+        fireEvent.click(button('Hair'));
+        expect(query).toBe('creator:someone type:Hair');
+        expect(isPressed('Scenes')).toBe(false);
+
+        fireEvent.click(button('Hair'), { [modifier]: true });
+        expect(query).toBe('creator:someone');
+    });
+
     it('shows every category again from the Library button', () => {
         query = 'creator:someone type:scene';
         render(<NavigationRail onOpenSettings={() => {}} />);

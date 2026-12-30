@@ -93,7 +93,7 @@ const CategoryRow = () => {
         <div role="group" aria-label="Categories" className="flex gap-1.5">
             <button aria-pressed={isShowingAll} onClick={showAll} className={chip(isShowingAll)}>All</button>
             {CATEGORIES.map(({ type, label, Icon }) => (
-                <button key={type} aria-pressed={isActive(type)} onClick={() => pick(type)} className={chip(isActive(type))}><Icon size={15} />{label}</button>
+                <button key={type} aria-pressed={isActive(type)} onClick={e => pick(type, e)} className={chip(isActive(type))}><Icon size={15} />{label}</button>
             ))}
         </div>
     );

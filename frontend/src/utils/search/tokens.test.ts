@@ -30,6 +30,10 @@ describe('token helpers', () => {
         expect(addToken('', 'creator', 'Long Name')).toBe('creator:"Long Name"');
     });
 
+    it('lifts an exclusion of the value it adds, and only that one', () => {
+        expect(addToken('-type:look -type:scene', 'type', 'Look')).toBe('-type:scene type:Look');
+    });
+
     it('removes one value without touching the rest', () => {
         const q = 'creator:shaper creator:dnaddr';
         expect(removeToken(q, 'creator', 'shaper')).toBe('creator:dnaddr');
