@@ -49,13 +49,7 @@ func (m *Manager) Close() error {
 }
 
 func NewManager(sys system.SystemService, lib library.LibraryService, cfg config.ConfigService) *Manager {
-	configDir, _ := os.UserConfigDir()
-	// Standard Location: %AppData%\YAVAM. YAVAM_DATA_DIR overrides it — used by
-	// tests to keep the real user database untouched, and usable for portable installs.
-	dataPath := filepath.Join(configDir, "YAVAM")
-	if override := os.Getenv("YAVAM_DATA_DIR"); override != "" {
-		dataPath = override
-	}
+	dataPath := utils.DataDir()
 	os.MkdirAll(dataPath, 0755)
 
 	if sys == nil {
