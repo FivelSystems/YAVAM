@@ -45,7 +45,7 @@ const ResultCount = () => {
     const { filteredPkgs, searchQuery } = useFilterContext();
     const total = packages.length.toLocaleString();
     return (
-        <span aria-live="polite" className="shrink-0 text-xs text-gray-400 whitespace-nowrap tabular-nums">
+        <span aria-live="polite" className="hidden min-[900px]:inline shrink-0 text-xs text-gray-400 whitespace-nowrap tabular-nums">
             {searchQuery.trim() ? `${filteredPkgs.length.toLocaleString()} of ${total}` : `${total} ${packages.length === 1 ? 'package' : 'packages'}`}
         </span>
     );

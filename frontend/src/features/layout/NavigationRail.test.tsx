@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { NavigationRail } from './NavigationRail';
 
 let query = '';
@@ -17,11 +17,18 @@ vi.mock('../library/LibraryList', () => ({
     LibraryList: ({ onDone }: { onDone: () => void }) => <button onClick={onDone}>pick a library</button>,
 }));
 
+const shortcuts: Record<string, () => void> = {};
+vi.mock('../../context/KeybindContext', () => ({
+    useKeybind: () => ({ definitions: [{ id: 'toggle_menu_names', defaultKeys: ['B'] }] }),
+    useKeybindSubscription: (id: string, onPress: () => void) => { shortcuts[id] = onPress; },
+}));
+
 const button = (name: string) => screen.getByRole('button', { name });
 const isPressed = (name: string) => button(name).getAttribute('aria-pressed') === 'true';
 
 describe('NavigationRail', () => {
-    beforeEach(() => { query = ''; });
+    beforeEach(() => { query = ''; localStorage.clear(); });
+    afterEach(() => { vi.unstubAllGlobals(); });
 
     it('shows one category at a time and keeps the other filters', () => {
         query = 'creator:someone type:hair type:morph';
@@ -73,6 +80,50 @@ describe('NavigationRail', () => {
         press();
         fireEvent.click(screen.getByText('pick a library'));
         expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('shows names until folded, and remembers the choice', () => {
+        const { unmount } = render(<NavigationRail onOpenSettings={() => {}} />);
+        expect(screen.getByText('Scenes')).toBeTruthy();
+        expect(screen.getByText('Main')).toBeTruthy();
+
+        fireEvent.click(button('Fold the menu'));
+        expect(screen.queryByText('Scenes')).toBeNull();
+        expect(button('Scenes')).toBeTruthy();
+        unmount();
+
+        render(<NavigationRail onOpenSettings={() => {}} />);
+        expect(screen.queryByText('Scenes')).toBeNull();
+        act(() => shortcuts.toggle_menu_names());
+        expect(screen.getByText('Scenes')).toBeTruthy();
+    });
+
+    it('shows the name of a pointed-at icon only while folded', () => {
+        render(<NavigationRail onOpenSettings={() => {}} />);
+        fireEvent.pointerOver(button('Creators, coming soon'));
+        expect(screen.queryByText('Creators: coming soon')).toBeNull();
+
+        fireEvent.click(button('Fold the menu'));
+        fireEvent.pointerOver(button('Creators, coming soon'));
+        expect(screen.getByText('Creators: coming soon')).toBeTruthy();
+        fireEvent.pointerLeave(screen.getByRole('navigation'));
+        expect(screen.queryByText('Creators: coming soon')).toBeNull();
+    });
+
+    it('hides and shows the names by swiping on phones, apart from the desktop choice', () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+        render(<NavigationRail onOpenSettings={() => {}} />);
+        const swipe = (from: number, to: number) => {
+            fireEvent.touchStart(screen.getByRole('navigation'), { touches: [{ clientY: from }] });
+            fireEvent.touchEnd(screen.getByRole('navigation'), { changedTouches: [{ clientY: to }] });
+        };
+        swipe(800, 790);
+        expect(screen.getByText('Library')).toBeTruthy();
+        swipe(800, 840);
+        expect(screen.queryByText('Library')).toBeNull();
+        swipe(840, 800);
+        expect(screen.getByText('Library')).toBeTruthy();
+        expect(localStorage.getItem('layout_menuNames')).toBeNull();
     });
 
     it('opens the settings', () => {

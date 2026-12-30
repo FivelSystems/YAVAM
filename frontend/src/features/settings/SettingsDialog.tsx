@@ -9,6 +9,7 @@ import ApplicationTab from './tabs/ApplicationTab';
 import PrivacyTab from './tabs/PrivacyTab';
 import NetworkTab from './tabs/NetworkTab';
 import SecurityTab from './tabs/SecurityTab';
+import { useMenuNames } from '../../hooks/useMenuNames';
 import AboutTab from './tabs/AboutTab';
 import KeybindsTab from './tabs/KeybindsTab';
 
@@ -106,11 +107,13 @@ const SettingsDialog = ({
 }: SettingsDialogProps) => {
 
     const [activeTab, setActiveTab] = useState<SettingsTab | null>('application');
+    const { hasNames, setHasNames } = useMenuNames();
     const [appVersion, setAppVersion] = useState("");
 
     // Snapshot for Cancel/Revert
     const snapshotRef = useRef<{
         gridSize: number;
+        hasNames: boolean;
         itemsPerPage: number;
         minimizeOnClose: boolean;
         censorThumbnails: boolean;
@@ -127,6 +130,7 @@ const SettingsDialog = ({
         if (isOpen) {
             snapshotRef.current = {
                 gridSize,
+                hasNames,
                 itemsPerPage,
                 minimizeOnClose,
                 censorThumbnails,
@@ -144,6 +148,7 @@ const SettingsDialog = ({
         if (snapshotRef.current) {
             const s = snapshotRef.current;
             setGridSize(s.gridSize);
+            setHasNames(s.hasNames);
             setItemsPerPage(s.itemsPerPage);
             handleSetMinimize(s.minimizeOnClose);
             setCensorThumbnails(s.censorThumbnails);
@@ -159,6 +164,7 @@ const SettingsDialog = ({
 
     const hasChanges = snapshotRef.current ? (
         snapshotRef.current.gridSize !== gridSize ||
+        snapshotRef.current.hasNames !== hasNames ||
         snapshotRef.current.itemsPerPage !== itemsPerPage ||
         snapshotRef.current.minimizeOnClose !== minimizeOnClose ||
         snapshotRef.current.censorThumbnails !== censorThumbnails ||
