@@ -16,7 +16,11 @@ export const usePrivacySettings = (): PrivacySettings => {
     // localStorage is a fast, synchronous cache that prevents the settings
     // from appearing as "off" during the async backend config load.
     const [censorThumbnails, setCensorThumbnails] = useState(() => {
-        return localStorage.getItem('privacy_censorThumbnails') === 'true';
+        const remembered = localStorage.getItem('privacy_censorThumbnails');
+        // Nothing remembered yet: hide images until the desktop config answers, instead of flashing them.
+        // @ts-ignore
+        if (remembered === null) return Boolean(window.go?.main?.App?.GetConfig);
+        return remembered === 'true';
     });
     const [blurAmount, setBlurAmount] = useState(() => {
         const stored = localStorage.getItem('privacy_blurAmount');

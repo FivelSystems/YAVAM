@@ -49,6 +49,7 @@
 - **Library No Longer Empty After Signing In From a Browser**: Signing in from a new browser or phone could show an empty library until it was rescanned, because the scan finished before the page was connected to receive it. The page now connects as soon as you sign in and waits for that connection before scanning.
 - **Scan Updates Stay in Their Library ([#52](https://github.com/FivelSystems/YAVAM/issues/52))**: When several devices are connected, a scan of one library no longer adds its packages or progress to a device that has a different library open.
 - **Grid No Longer Empty After Switching Libraries ([#137](https://github.com/FivelSystems/YAVAM/issues/137))**: The library grid no longer shows empty after switching to a smaller library, or narrowing the search or filters, while on a later page. The view now moves to the last valid page.
+- **Privacy Mode at First Start**: Thumbnails could appear unblurred for a moment while YAVAM was still reading its settings on a first start. They now stay blurred until the settings are known.
 - **Bulk Actions on Packages Without Dependencies**: Enable All, Disable All and the other right-click actions did nothing for the *Standalone* status. Bulk actions now reach exactly the packages the filter shows.
 - **Add Library Hidden in Browsers ([#99](https://github.com/FivelSystems/YAVAM/issues/99))**: The library list no longer offers **Add Library** in a browser, where it did nothing. Libraries are added in the desktop app.
 
