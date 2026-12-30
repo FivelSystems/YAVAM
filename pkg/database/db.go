@@ -111,6 +111,10 @@ func (db *DB) Close() error {
 
 // ── Migrations ────────────────────────────────────────────────────────────────
 
+// ErrNewerSchema is returned when the database was written by a later YAVAM
+// version whose schema this build does not know.
+var ErrNewerSchema = errors.New("database was created by a newer version of YAVAM")
+
 // applyMigrations runs all pending migrations in order.
 // PRAGMA user_version tracks how many have been applied.
 func (db *DB) applyMigrations() error {
@@ -118,19 +122,34 @@ func (db *DB) applyMigrations() error {
 	if err := db.conn.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return fmt.Errorf("read user_version: %w", err)
 	}
+	if version > len(migrations) {
+		return fmt.Errorf("%w (schema %d, supported %d)", ErrNewerSchema, version, len(migrations))
+	}
 
-	pending := migrations[version:]
-	for i, stmt := range pending {
-		if _, err := db.conn.Exec(stmt); err != nil {
-			return fmt.Errorf("migration %d: %w", version+i+1, err)
-		}
-		// Advance the version counter after each successful migration.
-		newVersion := version + i + 1
-		if _, err := db.conn.Exec(fmt.Sprintf("PRAGMA user_version = %d", newVersion)); err != nil {
-			return fmt.Errorf("set user_version=%d: %w", newVersion, err)
+	for next := version + 1; next <= len(migrations); next++ {
+		if err := db.applyMigration(next, migrations[next-1]); err != nil {
+			return fmt.Errorf("migration %d: %w", next, err)
 		}
 	}
 	return nil
+}
+
+// applyMigration commits the schema change and its version number together, so an
+// interrupted upgrade is retried from a clean state instead of half-applied.
+func (db *DB) applyMigration(version int, statements string) error {
+	tx, err := db.conn.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if _, err := tx.Exec(statements); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(fmt.Sprintf("PRAGMA user_version = %d", version)); err != nil {
+		return fmt.Errorf("set user_version: %w", err)
+	}
+	return tx.Commit()
 }
 
 // ── Library repository ────────────────────────────────────────────────────────

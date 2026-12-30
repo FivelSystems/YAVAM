@@ -52,6 +52,7 @@
 - **Grid No Longer Empty After Switching Libraries ([#137](https://github.com/FivelSystems/YAVAM/issues/137))**: The library grid no longer shows empty after switching to a smaller library, or narrowing the search or filters, while on a later page. The view now moves to the last valid page.
 - **Privacy Mode at First Start**: Thumbnails could appear unblurred for a moment while YAVAM was still reading its settings on a first start. They now stay blurred until the settings are known.
 - **Selection Kept After Enabling or Disabling**: Enabling or disabling a package lost its selection and left the details panel showing its old state. Both now follow the package.
+- **Safer Database Upgrades ([#83](https://github.com/FivelSystems/YAVAM/issues/83))**: If YAVAM closes in the middle of a database upgrade, the upgrade is now undone and runs again at the next start. Before, a half-finished upgrade could stop the database from opening.
 - **Escape Closes One Thing at a Time**: Pressing Escape in a menu or a phone sheet also cleared the selection and closed the details panel behind it. It now closes only the menu or sheet.
 - **Hidden Names in the Details Panel**: The privacy options that hide package and creator names now also apply to the details panel.
 - **Bulk Actions on Packages Without Dependencies**: Enable All, Disable All and the other right-click actions did nothing for the *Standalone* status. Bulk actions now reach exactly the packages the filter shows.
