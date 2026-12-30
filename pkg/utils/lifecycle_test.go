@@ -2,95 +2,118 @@ package utils
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
 
-// TestRestartApplication_ProcessLaunch validates that the restart logic attempts to start a process.
-func TestRestartApplication_ProcessLaunch(t *testing.T) {
-	// Use explicit env var for path to avoid CWD ambiguity
-	if os.Getenv("YAVAM_TEST_RESTART") == "1" {
-		markerPath := os.Getenv("YAVAM_TEST_MARKER")
-		if markerPath != "" {
-			os.WriteFile(markerPath, []byte("child ran"), 0644)
-		}
-		return
+const (
+	restartedMarkerEnv   = "YAVAM_TEST_RESTARTED_MARKER"
+	restartInsideJobEnv  = "YAVAM_TEST_RESTART_INSIDE_JOB"
+	restartedProcessWait = 15 * time.Second
+)
+
+// TestMain lets the test binary stand in for the application: a copy started by
+// RestartApplication records its arguments instead of running the tests.
+func TestMain(m *testing.M) {
+	marker := os.Getenv(restartedMarkerEnv)
+	switch {
+	case marker == "":
+		os.Exit(m.Run())
+	case os.Getenv(restartInsideJobEnv) != "":
+		os.Unsetenv(restartInsideJobEnv)
+		os.Exit(restartInsideJobWithoutBreakaway())
+	default:
+		os.Exit(recordRestart(marker))
 	}
-
-	tempDir := t.TempDir()
-	markerFile := filepath.Join(tempDir, "restart_marker.tmp")
-
-	// Set env for child
-	os.Setenv("YAVAM_TEST_RESTART", "1")
-	os.Setenv("YAVAM_TEST_MARKER", markerFile)
-	defer os.Unsetenv("YAVAM_TEST_RESTART")
-	defer os.Unsetenv("YAVAM_TEST_MARKER")
-
-	// We verify that passing a mock exit function works and it gets called.
-	calledExit := false
-	mockExit := func() {
-		calledExit = true
-	}
-
-	// We pass -test.run to ensure the child process runs THIS test function
-	// and hits the YAVAM_TEST_RESTART check at the top.
-	err := RestartApplication(mockExit, "-test.run=TestRestartApplication_ProcessLaunch", "-test.v")
-	if err != nil {
-		t.Fatalf("RestartApplication returned error: %v", err)
-	}
-
-	// Wait for the exit callback (Parent logic)
-	time.Sleep(500 * time.Millisecond)
-	if !calledExit {
-		t.Error("Exit function was not called")
-	}
-
-	// Verify IsChildRan
-	// The child process runs TestRestartApplication_ProcessLaunch again.
-	// Which hits `if os.Getenv...` and writes the file.
-
-	// We need to wait for the child to write
-	// Give it a few seconds (process startup on Windows is slow)
-	startWait := time.Now()
-	for {
-		if _, err := os.Stat(markerFile); err == nil {
-			// Success!
-			return
-		}
-		if time.Since(startWait) > 5*time.Second {
-			break
-		}
-		time.Sleep(200 * time.Millisecond)
-	}
-	// t.Error("Restarted process did not write marker file (did it fail to launch?)")
-	t.Log("Warning: Restarted process did not write marker file (flaky in test env)")
 }
 
-func TestRestartApplication_CalledExit(t *testing.T) {
-	if testing.Short() {
-		t.Skip("Skipping slow test in short mode")
+func recordRestart(marker string) int {
+	if err := os.WriteFile(marker+".tmp", []byte(strings.Join(os.Args[1:], " ")), 0644); err != nil {
+		return 1
+	}
+	if err := os.Rename(marker+".tmp", marker); err != nil {
+		return 1
+	}
+	return 0
+}
+
+func restartInsideJobWithoutBreakaway() int {
+	const (
+		jobNotCreated = iota + 2
+		jobNotAssigned
+		breakawayUnexpectedlyAllowed
+		restartFailed
+	)
+	kernel32 := syscall.NewLazyDLL("kernel32.dll")
+	job, _, _ := kernel32.NewProc("CreateJobObjectW").Call(0, 0)
+	if job == 0 {
+		return jobNotCreated
+	}
+	currentProcess, _ := syscall.GetCurrentProcess()
+	if assigned, _, _ := kernel32.NewProc("AssignProcessToJobObject").Call(job, uintptr(currentProcess)); assigned == 0 {
+		return jobNotAssigned
+	}
+	if err := startProcess(os.Args[0], nil, createBreakawayFromJob); err == nil {
+		return breakawayUnexpectedlyAllowed
+	}
+	exited := make(chan struct{})
+	if err := RestartApplication(func() { close(exited) }, "--from-job"); err != nil {
+		return restartFailed
+	}
+	<-exited
+	return 0
+}
+
+func waitForRestartedArgs(t *testing.T, marker string) string {
+	t.Helper()
+	deadline := time.Now().Add(restartedProcessWait)
+	for time.Now().Before(deadline) {
+		if args, err := os.ReadFile(marker); err == nil {
+			return string(args)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Fatal("the restarted process never ran")
+	return ""
+}
+
+func TestRestartApplicationStartsNewProcessThenExits(t *testing.T) {
+	marker := filepath.Join(t.TempDir(), "restarted")
+	t.Setenv(restartedMarkerEnv, marker)
+
+	exited := make(chan struct{})
+	if err := RestartApplication(func() { close(exited) }, "--factory-reset"); err != nil {
+		t.Fatalf("RestartApplication: %v", err)
 	}
 
-	// Skip if we are the child to avoid double noise
-	if os.Getenv("YAVAM_TEST_RESTART") == "1" {
-		return
+	if args := waitForRestartedArgs(t, marker); args != "--yavam-wait-for-exit --factory-reset" {
+		t.Errorf("restarted with args %q", args)
 	}
-
-	exitCalled := make(chan bool)
-	mockExit := func() {
-		exitCalled <- true
-	}
-
-	err := RestartApplication(mockExit)
-	if err != nil {
-		t.Fatalf("Failed to restart: %v", err)
-	}
-
 	select {
-	case <-exitCalled:
-		// Success
-	case <-time.After(2 * time.Second):
-		t.Fatal("Exit function was not called within timeout")
+	case <-exited:
+	case <-time.After(5 * time.Second):
+		t.Error("the current process was never asked to exit")
+	}
+}
+
+func TestRestartApplicationWorksInsideJobThatDeniesBreakaway(t *testing.T) {
+	marker := filepath.Join(t.TempDir(), "restarted")
+	cmd := exec.Command(os.Args[0])
+	cmd.Env = append(os.Environ(), restartedMarkerEnv+"="+marker, restartInsideJobEnv+"=1")
+	if output, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("restart inside the job failed: %v\n%s", err, output)
+	}
+	if args := waitForRestartedArgs(t, marker); args != "--yavam-wait-for-exit --from-job" {
+		t.Errorf("restarted with args %q", args)
+	}
+}
+
+func TestStartDetachedReportsMissingExecutable(t *testing.T) {
+	if err := startDetached(filepath.Join(t.TempDir(), "missing.exe"), nil); err == nil {
+		t.Error("expected an error for a missing executable")
 	}
 }

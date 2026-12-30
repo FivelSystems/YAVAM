@@ -196,3 +196,34 @@ func exeAsset() []struct {
 		{Name: "yavam.exe", BrowserDownloadUrl: "http://example.com/yavam.exe"},
 	}
 }
+
+func TestApplyUpdateKeepsCurrentExecutableWhenDownloadFails(t *testing.T) {
+	cases := map[string]http.HandlerFunc{
+		"error page": http.NotFound,
+		"empty file": func(w http.ResponseWriter, r *http.Request) {},
+		"cut short": func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Length", "1000")
+			w.Write([]byte("partial"))
+		},
+	}
+	for name, handler := range cases {
+		t.Run(name, func(t *testing.T) {
+			exePath := filepath.Join(t.TempDir(), "myapp.exe")
+			if err := os.WriteFile(exePath, []byte("old content"), 0755); err != nil {
+				t.Fatal(err)
+			}
+			ts := httptest.NewServer(handler)
+			defer ts.Close()
+
+			if err := applyUpdateTo(ts.URL, exePath); err == nil {
+				t.Error("expected an error")
+			}
+			if content, _ := os.ReadFile(exePath); string(content) != "old content" {
+				t.Errorf("the working executable was replaced with %q", content)
+			}
+			if _, err := os.Stat(exePath + ".new"); !os.IsNotExist(err) {
+				t.Error("the failed download was left behind")
+			}
+		})
+	}
+}
