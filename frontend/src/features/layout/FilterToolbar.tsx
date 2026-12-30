@@ -1,19 +1,15 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, LayoutGrid, List, RefreshCw, SlidersHorizontal, X } from 'lucide-react';
+import { AlertTriangle, LayoutGrid, List, RefreshCw, X } from 'lucide-react';
 import { ScanProgressBar } from '../../components/common/ScanProgressBar';
-import { Popover } from '../../components/ui/Popover';
-import { STATUS_FILTERS } from '../../constants';
 import { useFilterContext } from '../../context/FilterContext';
-import { useKeybindSubscription } from '../../context/KeybindContext';
 import { usePackageContext } from '../../context/PackageContext';
 import { useIsPhone } from '../../hooks/useIsPhone';
-import { addToken, clearField, hasToken, parseSearchQuery } from '../../utils/search';
+import { addToken, clearField, hasToken } from '../../utils/search';
+import { ATTENTION_STATUSES } from '../../utils/search/vocabulary';
 import { CATEGORIES, useCategoryShortcuts } from '../library/categories';
-import { FilterPanel } from '../library/FilterPanel';
-import { ATTENTION_STATUSES, needsAttention } from '../library/packageFacets';
+import { countMatches } from '../library/packageFacets';
 import { SearchBar } from '../library/search/SearchBar';
-import { SidebarGroupMenu, SidebarGroupType } from '../library/SidebarGroupMenu';
 import { LibrarySwitcher } from './LibrarySwitcher';
 import { SortMenu } from './SortMenu';
 
@@ -30,81 +26,11 @@ interface FilterToolbarProps {
 
 const iconButton = 'w-10 h-10 shrink-0 grid place-items-center rounded-lg text-gray-400 hover:text-white hover:bg-gray-700 transition-colors';
 
-const ResultCount = () => {
-    const { packages } = usePackageContext();
-    const { filteredPkgs, searchQuery } = useFilterContext();
-    const total = `${packages.length.toLocaleString()} ${packages.length === 1 ? 'package' : 'packages'}`;
-    return (
-        <span aria-live="polite" className="text-xs text-gray-400 whitespace-nowrap tabular-nums">
-            {searchQuery.trim() ? `${filteredPkgs.length.toLocaleString()} of ${total}` : total}
-        </span>
-    );
-};
-
-const FiltersButton = () => {
-    const { packages } = usePackageContext();
-    const { searchQuery } = useFilterContext();
-    const [isOpen, setIsOpen] = useState(false);
-    const [groupMenu, setGroupMenu] = useState<{ x: number; y: number; groupType: SidebarGroupType; key: string } | null>(null);
-    const triggerRef = useRef<HTMLButtonElement>(null);
-    const wrapperRef = useRef<HTMLDivElement>(null);
-    const filterCount = parseSearchQuery(searchQuery).tokens.filter(t => t.field !== 'text').length;
-
-    useKeybindSubscription('toggle_sidebar', e => {
-        // The default key is Tab, which moves between the controls while the panel has focus.
-        if (isOpen && wrapperRef.current?.contains(document.activeElement)) return;
-        e.preventDefault();
-        setIsOpen(!isOpen);
-    }, [isOpen]);
-
-    const openGroupMenu = (e: React.MouseEvent, groupType: SidebarGroupType, key: string) => {
-        e.preventDefault();
-        setGroupMenu({ x: e.clientX, y: e.clientY, groupType, key });
-    };
-
-    return (
-        <div ref={wrapperRef} className="relative shrink-0">
-            <button
-                ref={triggerRef}
-                onClick={() => setIsOpen(!isOpen)}
-                onContextMenu={e => openGroupMenu(e, 'status', STATUS_FILTERS.ALL)}
-                aria-haspopup="dialog"
-                aria-expanded={isOpen}
-                aria-label={filterCount > 0 ? `Filters, ${filterCount} active` : 'Filters'}
-                title="Filters. Right-click for actions on all packages."
-                className={clsx(
-                    'relative h-11 md:h-10 px-3 inline-flex items-center gap-2 rounded-lg text-sm font-medium transition-colors',
-                    filterCount > 0 || isOpen ? 'bg-blue-600/20 text-blue-300 hover:bg-blue-600/30' : 'bg-gray-700 text-gray-300 hover:bg-gray-600 hover:text-white',
-                )}
-            >
-                <SlidersHorizontal size={17} />
-                <span className="hidden md:inline">Filters</span>
-                {filterCount > 0 && (
-                    <span className="min-w-[18px] h-[18px] px-1 grid place-items-center rounded-full bg-blue-600 text-white text-[11px] tabular-nums max-md:absolute max-md:-top-1 max-md:-right-1">{filterCount}</span>
-                )}
-            </button>
-            <Popover isOpen={isOpen} title="Filters" onClose={() => setIsOpen(false)} triggerRef={triggerRef} align="right" className="w-[420px]">
-                <FilterPanel onFacetContextMenu={openGroupMenu} onClose={() => setIsOpen(false)} />
-            </Popover>
-            {/* Outside the panel, because pressing a menu item closes the panel first. */}
-            {groupMenu && (
-                <SidebarGroupMenu
-                    anchor={groupMenu}
-                    groupType={groupMenu.groupType}
-                    groupKey={groupMenu.key}
-                    packages={packages}
-                    onClose={() => setGroupMenu(null)}
-                />
-            )}
-        </div>
-    );
-};
-
 /** Gathers every package with a problem. Absent while there are none. */
 const AttentionButton = () => {
     const { packages } = usePackageContext();
     const { searchQuery, setSearchQuery } = useFilterContext();
-    const total = useMemo(() => packages.filter(needsAttention).length, [packages]);
+    const total = useMemo(() => countMatches(packages, ATTENTION_STATUSES.map(status => `status:${status}`).join(' ')), [packages]);
     if (total === 0) return null;
 
     const isOn = ATTENTION_STATUSES.every(status => hasToken(searchQuery, 'status', status));
@@ -117,7 +43,7 @@ const AttentionButton = () => {
             onClick={toggle}
             aria-pressed={isOn}
             aria-label={`${total.toLocaleString()} need attention`}
-            title="Missing dependencies, version conflicts, duplicates and corrupt packages"
+            title="Missing dependencies, obsolete versions, duplicates and corrupt packages"
             className={clsx(
                 'h-10 px-3 shrink-0 inline-flex items-center gap-1.5 rounded-lg border text-sm transition-colors',
                 isOn ? 'bg-yellow-500 border-yellow-400 text-gray-900' : 'bg-yellow-500/10 border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/20',
@@ -173,7 +99,7 @@ const CategoryRow = () => {
     );
 };
 
-/** Search, filters, sorting and view of the package grid. Phones get a second, scrolling row that also holds the categories. */
+/** Search bar, sorting and view of the package grid. Phones get a second, scrolling row that also holds the categories. */
 export const FilterToolbar = ({ viewMode, setViewMode, gridSize, setGridSize }: FilterToolbarProps) => {
     const isPhone = useIsPhone();
     const view = <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />;
@@ -182,8 +108,7 @@ export const FilterToolbar = ({ viewMode, setViewMode, gridSize, setGridSize }: 
         <header className="relative z-30 shrink-0 bg-gray-800 border-b border-gray-700 shadow-md">
             <div className="flex items-center gap-2 px-3 md:px-4 py-3">
                 {isPhone && <LibrarySwitcher />}
-                <SearchBar trailing={!isPhone && <ResultCount />} />
-                <FiltersButton />
+                <SearchBar />
                 {!isPhone && (
                     <>
                         <AttentionButton />

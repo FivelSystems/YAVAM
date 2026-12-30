@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { VarPackage } from '../types';
 import { ManualPlan } from '../features/settings/OptimizationModal';
 import { fetchWithAuth } from '../services/api';
+import { isPackageInGroup } from '../utils/packageGroup';
 
 // Wails rejects with a plain string; the web client throws an Error built from the server's message.
 export function describeBackendError(error: unknown): string {
@@ -446,27 +447,10 @@ export const usePackageActions = (
     }, [activeLibraryPath, addToast, addProgressToast, updateToast, completeProgressToast, removeToast, scanPackages, setSelectedIds, setSelectedPackage, setPackages]);
 
 
-    // -- Bulk Operations (Sidebar) --
+    // -- Bulk Operations --
 
     const handleSidebarAction = useCallback(async (action: 'enable-all' | 'disable-all' | 'resolve-all' | 'install-all', groupType: 'creator' | 'type' | 'status', key: string) => {
-        const targets = packages.filter(p => {
-            if (groupType === 'creator') return (p.meta.creator || "Unknown") === key;
-            if (groupType === 'type') {
-                if (p.categories && p.categories.length > 0) return p.categories.includes(key);
-                return (p.type || "Unknown") === key;
-            }
-            if (groupType === 'status') {
-                if (key === 'all') return true;
-                if (key === 'enabled') return p.isEnabled && !p.isCorrupt;
-                if (key === 'disabled') return !p.isEnabled && !p.isCorrupt;
-                if (key === 'missing-deps') return p.missingDeps && p.missingDeps.length > 0 && !p.isCorrupt;
-                if (key === 'removable') return p.isRemovable && !p.isCorrupt;
-                if (key === 'version-conflicts') return p.isDuplicate && !p.isCorrupt; // Using 'isDuplicate' flag for 'Obsolete/Conflict' bucket logic
-                if (key === 'exact-duplicates') return p.isExactDuplicate && !p.isCorrupt;
-                if (key === 'corrupt') return p.isCorrupt;
-            }
-            return false;
-        });
+        const targets = packages.filter(p => isPackageInGroup(p, groupType, key));
 
         if (targets.length === 0) return;
 

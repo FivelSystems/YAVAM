@@ -32,9 +32,9 @@ export const STATUS_FILTERS = {
     ALL: 'all',
     ENABLED: 'enabled',
     DISABLED: 'disabled',
-    MISSING_DEPS: 'missing-deps',
-    VERSION_CONFLICTS: 'version-conflicts',
-    EXACT_DUPLICATES: 'exact-duplicates',
+    MISSING: 'missing',
+    OBSOLETE: 'obsolete',
+    DUPLICATE: 'duplicate',
     CORRUPT: 'corrupt',
     REMOVABLE: 'removable',
     STANDALONE: 'standalone'

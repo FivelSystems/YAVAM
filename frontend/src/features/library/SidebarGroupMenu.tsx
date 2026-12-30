@@ -3,44 +3,22 @@ import { VarPackage } from '../../types';
 import { STATUS_FILTERS } from '../../constants';
 import { useActionContext } from '../../context/ActionContext';
 import { AnchoredMenu, MenuDivider, MenuItem } from '../../components/ui/AnchoredMenu';
-
-export type SidebarGroupType = 'creator' | 'type' | 'status';
-
-/** A package is standalone when it declares no dependencies of its own. */
-export const isStandalone = (pkg: VarPackage): boolean => !pkg.meta?.dependencies || Object.keys(pkg.meta.dependencies).length === 0;
-
-/** Whether a package belongs to the right-clicked creator/type/status facet. */
-export const isPackageInContext = (pkg: VarPackage, groupType: SidebarGroupType, key: string): boolean => {
-    if (groupType === 'creator') return (pkg.meta.creator || 'Unknown') === key;
-    if (groupType === 'type') return (pkg.type || 'Unknown') === key;
-    if (groupType === 'status') {
-        if (key === STATUS_FILTERS.ALL) return true;
-        if (key === STATUS_FILTERS.ENABLED) return !!pkg.isEnabled && !pkg.isCorrupt;
-        if (key === STATUS_FILTERS.DISABLED) return !pkg.isEnabled && !pkg.isCorrupt;
-        if (key === STATUS_FILTERS.MISSING_DEPS) return !!pkg.missingDeps?.length && !pkg.isCorrupt;
-        if (key === STATUS_FILTERS.VERSION_CONFLICTS) return !!pkg.isDuplicate && !pkg.isCorrupt;
-        if (key === STATUS_FILTERS.EXACT_DUPLICATES) return !!pkg.isExactDuplicate && !pkg.isCorrupt;
-        if (key === STATUS_FILTERS.CORRUPT) return !!pkg.isCorrupt;
-        if (key === STATUS_FILTERS.STANDALONE) return isStandalone(pkg) && !pkg.isCorrupt;
-        if (key === STATUS_FILTERS.REMOVABLE) return !!pkg.isRemovable && !pkg.isCorrupt;
-    }
-    return false;
-};
+import { isPackageInGroup, PackageGroupType } from '../../utils/packageGroup';
 
 interface SidebarGroupMenuProps {
     anchor: { x: number; y: number };
-    groupType: SidebarGroupType;
+    groupType: PackageGroupType;
     groupKey: string;
     packages: VarPackage[];
     onClose: () => void;
 }
 
-/** Bulk actions for a right-clicked creator/type/status facet in the sidebar —
+/** Bulk actions for a right-clicked creator/type/status in the filter panel —
  * an `AnchoredMenu` configuration, the sibling of `ContextMenu`'s per-package menu. */
 export const SidebarGroupMenu = ({ anchor, groupType, groupKey, packages, onClose }: SidebarGroupMenuProps) => {
     const { handleSidebarAction, handleDeleteClick } = useActionContext();
 
-    const inContext = (pkg: VarPackage) => isPackageInContext(pkg, groupType, groupKey);
+    const inContext = (pkg: VarPackage) => isPackageInGroup(pkg, groupType, groupKey);
     const hasDisabled = packages.some(p => inContext(p) && !p.isEnabled);
     const hasEnabled = packages.some(p => inContext(p) && p.isEnabled);
     const hasConflicts = packages.some(p => inContext(p) && (p.isDuplicate || p.isExactDuplicate));

@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { SearchBar } from './SearchBar';
 
+vi.mock('../../../context/KeybindContext', () => ({ useKeybindSubscription: () => {} }));
+
 // Back the filter context with a real hook so setSearchQuery re-renders the bar.
 vi.mock('../../../context/FilterContext', async () => {
     const React = await import('react');
@@ -9,7 +11,7 @@ vi.mock('../../../context/FilterContext', async () => {
         useFilterContext: () => {
             const [searchQuery, setSearchQuery] = React.useState('');
             const inputRef = React.useRef<HTMLInputElement>(null);
-            return { searchQuery, setSearchQuery, inputRef };
+            return { searchQuery, setSearchQuery, inputRef, filteredPkgs: [] };
         },
     };
 });
@@ -44,7 +46,7 @@ describe('SearchBar', () => {
         fireEvent.change(input, { target: { value: 'dress' } });
         fireEvent.keyDown(input, { key: 'Enter' });
         expect(input.value).toBe('dress');
-        expect(screen.queryByText('tag:dress')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Remove tag:dress' })).not.toBeInTheDocument();
         expect(removeButtons()).toEqual([]);
     });
 
@@ -53,7 +55,7 @@ describe('SearchBar', () => {
         const input = getInput();
         fireEvent.change(input, { target: { value: 'creator:shaper' } });
         fireEvent.keyDown(input, { key: ' ' });
-        expect(screen.getByText('creator:shaper')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Remove creator:shaper' })).toBeInTheDocument();
         expect(input.value).toBe('');
     });
 
@@ -62,7 +64,7 @@ describe('SearchBar', () => {
         const input = getInput();
         fireEvent.change(input, { target: { value: 'red creator:shaper' } });
         fireEvent.keyDown(input, { key: ' ' });
-        expect(screen.getByText('creator:shaper')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Remove creator:shaper' })).toBeInTheDocument();
         expect(input.value).toBe('red');
     });
 
@@ -72,12 +74,12 @@ describe('SearchBar', () => {
         // Typing a bare word that matches a creator does not auto-apply on Enter…
         fireEvent.change(input, { target: { value: 'shap' } });
         fireEvent.keyDown(input, { key: 'Enter' });
-        expect(screen.queryByText('creator:shaper')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Remove creator:shaper' })).not.toBeInTheDocument();
         expect(input.value).toBe('shap');
         // …but clicking the suggestion promotes it to a chip.
-        fireEvent.change(input, { target: { value: 'shap' } });
+        fireEvent.change(input, { target: { value: 'shape' } });
         fireEvent.click(screen.getByText('shaper'));
-        expect(screen.getByText('creator:shaper')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Remove creator:shaper' })).toBeInTheDocument();
     });
 
     it('completes a field prefix then its value from suggestions', () => {
@@ -85,7 +87,7 @@ describe('SearchBar', () => {
         const input = getInput();
         fireEvent.change(input, { target: { value: 'creator:dna' } });
         fireEvent.click(screen.getByText('dnaddr'));
-        expect(screen.getByText('creator:dnaddr')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Remove creator:dnaddr' })).toBeInTheDocument();
     });
 
     it('removes a chip via its remove button', () => {
@@ -94,7 +96,18 @@ describe('SearchBar', () => {
         fireEvent.change(input, { target: { value: 'creator:shaper' } });
         fireEvent.keyDown(input, { key: ' ' });
         fireEvent.click(screen.getByRole('button', { name: /remove creator:shaper/i }));
-        expect(screen.queryByText('creator:shaper')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Remove creator:shaper' })).not.toBeInTheDocument();
+    });
+
+    it('switches a term between only these and not these', () => {
+        render(<SearchBar />);
+        const input = getInput();
+        fireEvent.change(input, { target: { value: 'creator:shaper' } });
+        fireEvent.keyDown(input, { key: ' ' });
+        fireEvent.click(screen.getByRole('button', { name: 'Only creator shaper. Press to switch' }));
+        expect(screen.getByRole('button', { name: 'Remove -creator:shaper' })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Without creator shaper. Press to switch' }));
+        expect(screen.getByRole('button', { name: 'Remove creator:shaper' })).toBeInTheDocument();
     });
 
     it('removes the last chip on Backspace when the box is empty', () => {
@@ -103,6 +116,6 @@ describe('SearchBar', () => {
         fireEvent.change(input, { target: { value: 'creator:shaper' } });
         fireEvent.keyDown(input, { key: ' ' });
         fireEvent.keyDown(input, { key: 'Backspace' });
-        expect(screen.queryByText('creator:shaper')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Remove creator:shaper' })).not.toBeInTheDocument();
     });
 });

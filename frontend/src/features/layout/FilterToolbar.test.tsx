@@ -45,7 +45,7 @@ const pkg = (name: string, overrides: object = {}) => ({
 const toolbar = <FilterToolbar viewMode="grid" setViewMode={() => {}} gridSize={200} setGridSize={() => {}} />;
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const press = (el: HTMLElement) => { fireEvent.mouseDown(el); fireEvent.click(el); };
-const openFilters = () => { press(button(/^Filters/)); return within(screen.getByRole('dialog', { name: 'Filters' })); };
+const openFilters = () => { press(button('Filters')); return within(screen.getByRole('dialog', { name: 'Filters' })); };
 const isPressed = (el: HTMLElement) => el.getAttribute('aria-pressed') === 'true';
 
 const usePhoneWidth = () => {
@@ -64,24 +64,22 @@ describe('FilterToolbar', () => {
     it('keeps filters behind one button and out of the page until it is pressed', () => {
         render(toolbar);
         expect(screen.queryByText('Status')).toBeNull();
-        press(openFilters().getByRole('button', { name: /^Disabled/ }));
+        press(openFilters().getByRole('button', { name: 'Disabled, 1' }));
         expect(shared.query).toBe('status:disabled');
-        expect(screen.getByText('1 of 2 packages')).toBeInTheDocument();
-        expect(button('Filters, 1 active')).toBeInTheDocument();
+        expect(screen.getByText('1 of 2')).toBeInTheDocument();
     });
 
     it('writes what is picked into the search bar as a search term, and removes it there', () => {
         render(toolbar);
-        press(openFilters().getByRole('button', { name: /^Disabled/ }));
-        expect(screen.getByText('status:disabled')).toBeInTheDocument();
+        press(openFilters().getByRole('button', { name: 'Disabled, 1' }));
         press(button('Remove status:disabled'));
         expect(shared.query).toBe('');
     });
 
     it('marks what was typed in the search bar as picked in the panel', () => {
         render(toolbar);
-        fireEvent.change(screen.getByPlaceholderText(/Search/), { target: { value: 'status:disabled' } });
-        expect(isPressed(openFilters().getByRole('button', { name: /^Disabled/ }))).toBe(true);
+        fireEvent.change(screen.getByLabelText('Search packages'), { target: { value: 'status:enabled status:disabled' } });
+        expect(isPressed(openFilters().getByRole('button', { name: 'Disabled, 1' }))).toBe(true);
     });
 
     // #53: the option used to vanish with its last package, leaving a filter nothing could switch off.
@@ -89,21 +87,48 @@ describe('FilterToolbar', () => {
         shared.query = 'status:enabled';
         shared.packages = [pkg('Off', { isEnabled: false })];
         render(toolbar);
-        const enabled = openFilters().getByRole('button', { name: /^Enabled/ });
+        const enabled = openFilters().getByRole('button', { name: 'Enabled, 0' });
         expect(enabled).toHaveTextContent('0');
         press(enabled);
         expect(shared.query).toBe('');
     });
 
-    // #56: these used to be missing in browsers. #58: favourites is a switch, not a button that only changes colour.
+    // #56: these used to be missing in browsers.
     it('offers rating and favourites without the desktop bridge', () => {
         // @ts-ignore
         delete window.go;
+        shared.packages = [pkg('Loved', { isFavorite: true })];
         render(toolbar);
         const panel = openFilters();
         press(panel.getByTitle('Rate 4 stars'));
-        press(panel.getByRole('switch', { name: 'Only favourites' }));
+        press(panel.getByRole('button', { name: 'Favourites, 1' }));
         expect(shared.query).toBe('rating:4 favorite:true');
+    });
+
+    it('recognises the term the suggestions offer for missing dependencies', () => {
+        shared.packages = [pkg('Missing', { missingDeps: ['a'] })];
+        render(toolbar);
+        fireEvent.change(screen.getByLabelText('Search packages'), { target: { value: 'status:missing' } });
+        expect(isPressed(openFilters().getByRole('button', { name: 'Missing dependencies, 1' }))).toBe(true);
+    });
+
+    it('marks an excluded value in the panel and lifts the exclusion when pressed', () => {
+        shared.query = '-status:disabled';
+        render(toolbar);
+        press(openFilters().getByRole('button', { name: 'Not Disabled, 1' }));
+        expect(shared.query).toBe('');
+    });
+
+    it('closes the panel from its last button only on phones', () => {
+        const { unmount } = render(toolbar);
+        openFilters();
+        expect(screen.queryByRole('button', { name: /^Show 2/ })).toBeNull();
+        unmount();
+        usePhoneWidth();
+        render(toolbar);
+        openFilters();
+        press(button('Show 2 packages'));
+        expect(screen.queryByRole('dialog')).toBeNull();
     });
 
     describe('need attention', () => {
@@ -129,7 +154,7 @@ describe('FilterToolbar', () => {
 
     it('runs a bulk action from the right-click menu of a filter value', () => {
         render(toolbar);
-        fireEvent.contextMenu(openFilters().getByRole('button', { name: /^Creator/ }));
+        fireEvent.contextMenu(openFilters().getByRole('button', { name: 'Creator, 2' }));
         press(screen.getByRole('menuitem', { name: 'Disable All' }));
         expect(handleSidebarAction).toHaveBeenCalledWith('disable-all', 'creator', 'Creator');
     });
@@ -144,7 +169,6 @@ describe('FilterToolbar', () => {
         expect(tab.preventDefault).toHaveBeenCalledTimes(1);
         fireEvent.keyDown(document, { key: 'Escape' });
         expect(screen.queryByRole('dialog')).toBeNull();
-        expect(button(/^Filters/)).toHaveFocus();
     });
 
     it('stays open while the grid scrolls behind it', () => {

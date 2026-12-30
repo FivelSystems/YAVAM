@@ -1,8 +1,8 @@
 import { parseSearchQuery, buildQueryString } from './parse';
-import { TokenField } from './types';
+import { SearchToken, TokenField } from './types';
 
 /**
- * Query-string editing helpers shared by the searchbar chips and the sidebar,
+ * Query-string editing helpers shared by the search bar and the filter panel,
  * so both compose the *same* tokenised query instead of parallel filter state.
  * Each function takes and returns a raw query string; combining semantics stay
  * in the matcher (same field ORs, different fields AND).
@@ -44,6 +44,12 @@ export const toggleToken = (query: string, field: TokenField, value: string): st
     hasToken(query, field, value)
         ? removeToken(query, field, value)
         : addToken(query, field, value);
+
+/** Switch a token between "only these" and "not these". */
+export const invertToken = (token: SearchToken): SearchToken =>
+    token.op === 'exclude'
+        ? { ...token, op: 'require', raw: token.raw.slice(1) }
+        : { ...token, op: 'exclude', raw: `-${token.raw.replace(/^\+/, '')}` };
 
 /** Drop every `require` token of a field (e.g. "All Packages" clearing `status:`). */
 export const clearField = (query: string, field: TokenField): string =>

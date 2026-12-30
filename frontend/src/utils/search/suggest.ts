@@ -1,4 +1,5 @@
 import { TokenField } from './types';
+import { SIZE_TERMS, STATUS_TERMS } from './vocabulary';
 
 /** Vocabulary drawn from the loaded packages, used to suggest concrete values. */
 export interface SearchVocabulary {
@@ -32,10 +33,10 @@ export const SEARCHABLE_FIELDS: { field: TokenField; hint: string }[] = [
     { field: 'license', hint: 'cc-by, pc, fc…' },
 ];
 
-const STATUS_VALUES = ['enabled', 'disabled', 'missing', 'corrupt', 'duplicate', 'removable', 'standalone'];
+const STATUS_VALUES = STATUS_TERMS.map(term => term.value);
 const RATING_VALUES = ['1', '2', '3', '4', '5', '>=4', '>=3', '<=2'];
 const FAVORITE_VALUES = ['true', 'false'];
-const SIZE_TEMPLATES = ['>100mb', '<50mb', '10mb..100mb', '>1gb'];
+const SIZE_TEMPLATES = [...SIZE_TERMS.map(term => term.value), '10mb..100mb'];
 
 const quoteIfNeeded = (value: string): string => (/\s/.test(value) ? `"${value}"` : value);
 
