@@ -151,8 +151,9 @@ export const FilterPanel = ({ onFacetContextMenu, onClose }: { onFacetContextMen
                 </Section>
             </div>
             <footer className="shrink-0 flex gap-2 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-gray-700">
-                <Button variant="secondary" onClick={() => setSearchQuery('')} disabled={!searchQuery.trim()}>Clear</Button>
-                <Button variant="primary" onClick={onClose} className="flex-1">
+                <Button variant="secondary" onClick={() => setSearchQuery('')} disabled={!searchQuery.trim()} className="md:flex-1">Clear</Button>
+                {/* Only a sheet hides the packages; beside the desktop panel they update live. */}
+                <Button variant="primary" onClick={onClose} className="flex-1 md:hidden">
                     Show {filteredPkgs.length.toLocaleString()} {filteredPkgs.length === 1 ? 'package' : 'packages'}
                 </Button>
             </footer>
