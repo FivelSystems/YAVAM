@@ -141,7 +141,7 @@ This ensures that "Duplicate", "Obsolete", and "Root" statuses are visualized co
 **Rule:** NEVER write inline math to format sizes (`Math.pow`, `Math.log`) or custom logic for UI constants.
 **Solution:**
 - **Formatting:** Use `src/utils/format.ts` → `formatBytes(size)` to display file sizes. This guarantees consistency across Cards, Modals, and Sidebars.
-- **Dependency Lists:** Use `<DependencyGroup>` (`src/features/library/components/DependencyGroup.tsx`) to render any list of packages with a title, item count, total size, and empty state. It internally uses `<DependencyRow>` for each item. Do NOT roll custom dependency list UIs.
+- **Dependency Lists:** Use `<DependencyGroup>` (`src/features/library/components/DependencyGroup.tsx`) to render any list of packages with a title, item count, total size, and empty state. It internally uses `<DependencyRow>` for each item, and shows a filter field in long lists. Do NOT roll custom dependency list UIs.
 - **Domain Logic:** Use `getDependencySummary(pkg, allPackages)` from `src/utils/dependency.ts` to resolve a package's full dependency tree, missing IDs, and total size. Do NOT perform recursive resolution inline in components.
 
 ## 7. Performance Constraints

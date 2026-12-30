@@ -1,0 +1,121 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { VarPackage } from '../../../types';
+import { PackageDetailsPanel, PanelPrivacy } from './PackageDetailsPanel';
+
+const actions = {
+    togglePackage: vi.fn(), handleDeleteClick: vi.fn(), handleSingleResolve: vi.fn(),
+    handleCopyPath: vi.fn(), setPackageRating: vi.fn(), setPackageFavorite: vi.fn(),
+};
+let packages: VarPackage[] = [];
+vi.mock('../../../context/ActionContext', () => ({ useActionContext: () => actions }));
+vi.mock('../../../context/PackageContext', () => ({ usePackageContext: () => ({ packages }) }));
+
+const makePackage = (name: string, extra: Partial<VarPackage> = {}): VarPackage => ({
+    filePath: `C:/lib/Maker.${name}.1.var`, fileName: `Maker.${name}.1.var`, size: 1024,
+    meta: { creator: 'Maker', packageName: name, version: '1' },
+    thumbnailPath: '', isEnabled: true, hasThumbnail: false, missingDeps: [], isDuplicate: false, isExactDuplicate: false,
+    type: 'Scene', categories: [], scanPhase: 'analyzed', ...extra,
+});
+
+const NO_PRIVACY: PanelPrivacy = { censorThumbnails: false, blurAmount: 10, hidePackageNames: false, hideCreatorNames: false };
+const handlers = { onClose: vi.fn(), onLocate: vi.fn(), onToggleCreatorFilter: vi.fn(), onRelatedClick: vi.fn(), onShowMenu: vi.fn() };
+const app = { GetPackageContents: vi.fn(), LocateDependencies: vi.fn() };
+
+const show = (pkg: VarPackage, props: Partial<React.ComponentProps<typeof PackageDetailsPanel>> = {}) => {
+    packages = [pkg, ...packages];
+    return render(<PackageDetailsPanel pkg={pkg} privacy={NO_PRIVACY} isOffScreen={false} isCreatorFiltered={false} {...handlers} {...props} />);
+};
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+
+describe('PackageDetailsPanel', () => {
+    beforeEach(() => {
+        packages = [];
+        vi.clearAllMocks();
+        app.GetPackageContents.mockResolvedValue([]);
+        app.LocateDependencies.mockResolvedValue({});
+        (window as any).go = { main: { App: app } };
+    });
+    afterEach(() => {
+        cleanup();
+        delete (window as any).go;
+    });
+
+    it('leads with enable or disable when nothing is wrong', () => {
+        const pkg = makePackage('Fine');
+        show(pkg);
+        fireEvent.click(button('Disable'));
+        expect(actions.togglePackage).toHaveBeenCalledWith(pkg);
+        expect(screen.queryByRole('note')).toBeNull();
+    });
+
+    it('offers to delete only this package when it is corrupt', () => {
+        const pkg = makePackage('Broken', { isCorrupt: true });
+        show(pkg);
+        fireEvent.click(button('Delete…'));
+        expect(actions.handleDeleteClick).toHaveBeenCalledWith(pkg, [pkg]);
+    });
+
+    it.each([['Duplicate', { isDuplicate: true, isExactDuplicate: true }], ['Obsolete', { isDuplicate: true }]])('explains and resolves a package that is %s', (label, flags) => {
+        const pkg = makePackage('Twice', flags);
+        show(pkg);
+        expect(screen.getByRole('note').textContent).toContain(label);
+        fireEvent.click(button('Choose which to keep…'));
+        expect(actions.handleSingleResolve).toHaveBeenCalledWith(pkg);
+    });
+
+    it('says how many dependencies are missing', () => {
+        show(makePackage('Lacking', { missingDeps: ['A.B.1', 'C.D.2'] }));
+        expect(screen.getByRole('note').textContent).toContain('2 dependencies are missing');
+    });
+
+    it('puts previews first and folds the rest away', async () => {
+        app.GetPackageContents.mockResolvedValue([
+            { filePath: 'a', fileName: 'plain.cs', type: 'Plugin', size: 1 },
+            { filePath: 'b', fileName: 'one.json', type: 'Scene', size: 1, thumbnailBase64: 'AAAA' },
+            { filePath: 'c', fileName: 'two.json', type: 'Look', size: 1, thumbnailBase64: 'BBBB' },
+        ]);
+        show(makePackage('Full'));
+        fireEvent.click(await screen.findByRole('button', { name: 'Preview 2' }));
+        expect(screen.getByText('Look · two.json')).toBeTruthy();
+        expect(screen.getByText('1 item without a preview')).toBeTruthy();
+    });
+
+    it('labels dependencies by where they are, and hides built-in ones', async () => {
+        packages = [makePackage('Here')];
+        app.LocateDependencies.mockResolvedValue({ 'Other.Away.latest': { found: true, libraryLabel: 'Archive', isEnabled: true } });
+        show(makePackage('Needy', { meta: { creator: 'Maker', packageName: 'Needy', version: '1', dependencies: { 'Maker.Here.1': {}, 'Other.Away.latest': {}, 'Lost.Thing.3': {}, 'vam.core.1': {} } } }));
+        const list = within(screen.getByRole('region', { name: 'Dependencies' }));
+        await waitFor(() => expect(list.getByText('Archive')).toBeTruthy());
+        expect(list.getAllByRole('button').map(row => row.textContent)).toEqual(['HereMaker · v1', 'AwayOther · latestArchive', 'ThingLost · v3Missing']);
+        fireEvent.click(list.getByText('Thing'));
+        expect(handlers.onRelatedClick).toHaveBeenCalledWith('Lost.Thing.3');
+    });
+
+    it('filters a long list', () => {
+        const names = Array.from({ length: 9 }, (_, i) => `maker.item${i}`);
+        show(makePackage('Popular', { referencedBy: [...names, 'Maker.Item0'] }));
+        const list = within(screen.getByRole('region', { name: 'Used by' }));
+        expect(list.getAllByRole('button')).toHaveLength(9);
+        fireEvent.change(list.getByLabelText('Filter Used by'), { target: { value: 'item3' } });
+        expect(list.getAllByRole('button')).toHaveLength(1);
+    });
+
+    it('blurs images and hides names when privacy asks for it', async () => {
+        app.GetPackageContents.mockResolvedValue([{ filePath: 'b', fileName: 'secret.json', type: 'Scene', size: 1, thumbnailBase64: 'AAAA' }]);
+        const { container } = show(makePackage('Secret', { thumbnailBase64: 'CCCC' }), { privacy: { censorThumbnails: true, blurAmount: 20, hidePackageNames: true, hideCreatorNames: true } });
+        await screen.findByRole('button', { name: 'Preview 2' });
+        container.querySelectorAll('img').forEach(image => expect(image.style.filter).toBe('blur(20px)'));
+        expect(screen.getByRole('heading', { name: 'Secret' }).className).toContain('opacity-0');
+        expect(screen.getByText('Maker').className).toContain('opacity-0');
+        expect(container.innerHTML).not.toContain('secret.json');
+    });
+
+    it('steps through the list and stops at its ends', () => {
+        const onNext = vi.fn();
+        show(makePackage('First'), { onNext });
+        expect((button('Previous package') as HTMLButtonElement).disabled).toBe(true);
+        fireEvent.click(button('Next package'));
+        expect(onNext).toHaveBeenCalled();
+    });
+});

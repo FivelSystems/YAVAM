@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { getBlurStyle } from '../utils';
@@ -64,7 +65,7 @@ export const ImageCarouselModal = ({
     const safeIndex = Math.min(currentIndex, Math.max(0, images.length - 1));
     const currentImage = images[safeIndex];
 
-    return (
+    return createPortal(
         <AnimatePresence>
             <motion.div
                 ref={containerRef}
@@ -78,6 +79,7 @@ export const ImageCarouselModal = ({
             >
                 {/* Close Button */}
                 <button
+                    aria-label="Close image"
                     onClick={(e) => { e.stopPropagation(); onClose(); }}
                     className="absolute top-4 right-4 z-[101] p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
                 >
@@ -127,6 +129,7 @@ export const ImageCarouselModal = ({
                     </motion.div>
                 </div>
             </motion.div>
-        </AnimatePresence>
+        </AnimatePresence>,
+        document.body
     );
 };

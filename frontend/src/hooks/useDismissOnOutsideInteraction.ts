@@ -35,7 +35,9 @@ export const useDismissOnOutsideInteraction = ({ insideRefs, onDismiss, enabled 
             onDismissRef.current();
         };
         const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') onDismissRef.current();
+            if (e.key !== 'Escape') return;
+            e.preventDefault();
+            onDismissRef.current();
         };
 
         // A dropdown anchored to a button in a scroll container detaches on

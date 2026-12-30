@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { VarPackage, DependencyLocation } from '../../types';
 import CardGrid from '../library/CardGrid';
 import { Pagination } from '../../components/common/Pagination';
-import RightSidebar from '../library/RightSidebar';
+import { PackageDetailsPanel } from '../library/details/PackageDetailsPanel';
 import { ScanHoldNotice, ScanPendingNotice } from '../library/ScanGridNotices';
 import { ErrorBanner, LibrariesLoadingNotice, NoLibrariesNotice } from '../library/LibraryStatusNotices';
 import { usePackageContext } from '../../context/PackageContext';
@@ -12,6 +12,7 @@ import { useSelectionContext } from '../../context/SelectionContext';
 import { useLibraryContext } from '../../context/LibraryContext';
 import { useActionContext } from '../../context/ActionContext';
 import { useToasts } from '../../context/ToastContext';
+import { useIsPhone } from '../../hooks/useIsPhone';
 import { hasToken, toggleToken } from '../../utils/search';
 import { isSamePath, normalizePath } from '../../utils/normalizePath';
 
@@ -46,7 +47,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
     const {
         selectedIds, selectedPackage, setSelectedPackage,
         isDetailsPanelOpen, setIsDetailsPanelOpen,
-        handlePackageClick, handleContextMenu, handleLongPress, setSelectedIds, setContextMenu
+        handlePackageClick, handleContextMenu, handleLongPress, setSelectedIds, setContextMenu, navigate
     } = useSelectionContext();
     const {
         activeLibraryPath, selectLibrary, libraries, hostLibrariesLoaded,
@@ -54,22 +55,14 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
     } = useLibraryContext();
     // @ts-ignore
     const canAddLibrary = Boolean(window.go);
-    const { handleSingleResolve, handleGetDependencyStatus, setPackageRating, setPackageFavorite } = useActionContext();
+    const { setPackageRating, setPackageFavorite } = useActionContext();
     const { addToast } = useToasts();
 
-    // Local UI State
-    const [activeTab, setActiveTab] = useState<"details" | "contents">("details");
+    const isPhone = useIsPhone();
 
-    const handleSidebarContextMenu = React.useCallback((e: React.MouseEvent, pkg: VarPackage) => {
-        e.preventDefault();
-        setContextMenu({
-            open: true,
-            x: e.clientX,
-            y: e.clientY,
-            pkg: pkg,
-            mode: 'anchored'
-        });
-    }, [setContextMenu]);
+    const showPanelMenu = React.useCallback((pkg: VarPackage, position: { x: number; y: number }) => {
+        setContextMenu({ open: true, ...position, pkg, mode: isPhone ? 'sheet' : 'anchored' });
+    }, [setContextMenu, isPhone]);
 
     // Scroll to top on page change
     // Scroll Management (Top vs Locate)
@@ -207,6 +200,11 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
             if (requestedVersion && (found.meta.version || "").toLowerCase() !== requestedVersion) {
                 addToast(`Exact version not found (${depId}) — showing v${found.meta.version}`, "info");
             }
+            // On phones the panel covers the grid, so it moves on to the package itself.
+            if (isPhone) {
+                setSelectedPackage(found);
+                setSelectedIds(new Set([found.filePath]));
+            }
             onLocatePackage(found);
             return;
         }
@@ -226,9 +224,10 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
     const livePackage = selectedPackage
         ? packages.find(p => p.filePath === selectedPackage.filePath) ?? selectedPackage
         : null;
+    const selectedIndex = livePackage ? filteredPkgs.findIndex(p => p.filePath === livePackage.filePath) : -1;
 
     return (
-        <div className="flex-1 flex overflow-hidden">
+        <div className="flex-1 flex overflow-hidden relative">
             <div className="flex-1 flex flex-col overflow-hidden relative min-w-0">
                 {libraryLoadFailed && (
                     <ErrorBanner
@@ -282,29 +281,27 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
             </div>
 
             <AnimatePresence>
-                {(selectedPackage && isDetailsPanelOpen) && (
-                    <RightSidebar
-                        pkg={livePackage ?? selectedPackage}
+                {(livePackage && isDetailsPanelOpen) && (
+                    <PackageDetailsPanel
+                        pkg={livePackage}
+                        privacy={{
+                            censorThumbnails, blurAmount,
+                            hidePackageNames: censorThumbnails && hidePackageNames,
+                            hideCreatorNames: censorThumbnails && hideCreatorNames,
+                        }}
+                        isOffScreen={isOffScreen}
+                        isCreatorFiltered={hasToken(searchQuery, 'creator', livePackage.meta.creator)}
+                        onPrevious={selectedIndex > 0 ? () => navigate(-1, false) : undefined}
+                        onNext={selectedIndex >= 0 && selectedIndex < filteredPkgs.length - 1 ? () => navigate(1, false) : undefined}
                         onClose={() => {
                             setIsDetailsPanelOpen(false);
                             setSelectedPackage(null);
-                            setSelectedIds(new Set()); // Clearing selection via Sidebar close? Usually sidebar implies selection.
+                            setSelectedIds(new Set());
                         }}
-                        onResolve={(pkg) => handleSingleResolve(pkg)}
-                        activeTab={activeTab}
-                        onTabChange={setActiveTab}
-                        onFilterByCreator={(c) => {
-                            const name = c ?? selectedPackage?.meta.creator;
-                            if (name) setSearchQuery(toggleToken(searchQuery, 'creator', name));
-                        }}
-                        onDependencyClick={handleDependencyClick}
-                        onTitleClick={handleLocate}
-                        getDependencyStatus={handleGetDependencyStatus}
-                        selectedCreator={selectedPackage && hasToken(searchQuery, 'creator', selectedPackage.meta.creator) ? selectedPackage.meta.creator : null}
-                        censorThumbnails={censorThumbnails}
-                        blurAmount={blurAmount}
-                        isOffScreen={isOffScreen}
-                        onContextMenu={handleSidebarContextMenu}
+                        onLocate={handleLocate}
+                        onToggleCreatorFilter={creator => setSearchQuery(toggleToken(searchQuery, 'creator', creator))}
+                        onRelatedClick={handleDependencyClick}
+                        onShowMenu={showPanelMenu}
                     />
                 )}
             </AnimatePresence>

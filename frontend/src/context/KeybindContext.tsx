@@ -85,7 +85,8 @@ export const KeybindProvider: React.FC<{ children: React.ReactNode }> = ({ child
     // Global Listener
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (!isListening) return;
+            // An open menu, sheet or window that used the key has already claimed it.
+            if (!isListening || e.defaultPrevented) return;
 
             // Iterate definitions to find match
             // We use the order of definitions as priority if needed, or just find first match.
