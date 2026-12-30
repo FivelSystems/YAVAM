@@ -64,3 +64,7 @@ outranks its own pre-releases.
 it, point the app at it with the `YAVAM_UPDATE_URL` environment variable (the API
 base URL), and switch channels in Settings to exercise the update flow without
 touching GitHub. See the script's startup output for the exact commands.
+
+The app installs an update only when its signature matches the public key it was
+built with. `test-update.bat` builds and signs with a throwaway key for this reason.
+A regular local build refuses the mock update.

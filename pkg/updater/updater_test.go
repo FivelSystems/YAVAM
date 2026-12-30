@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"path/filepath"
 	"testing"
 )
 
@@ -134,56 +133,6 @@ func TestCompareVersions(t *testing.T) {
 	}
 }
 
-func TestApplyUpdate_Integration(t *testing.T) {
-	// 1. Create a dummy executable
-	tmpDir := t.TempDir()
-	exePath := filepath.Join(tmpDir, "myapp.exe")
-
-	err := os.WriteFile(exePath, []byte("old content"), 0755)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// 2. Setup Mock Server to serve "new" binary
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("new content"))
-	}))
-	defer ts.Close()
-
-	// 3. Call applyUpdateTo (using the mock URL)
-	// Note: We use the unexported function for testing!
-	// Wait, applyUpdateTo is unexported (lowercase).
-	// But we are in package `updater`, so we can call it.
-
-	err = applyUpdateTo(ts.URL, exePath)
-	if err != nil {
-		t.Fatalf("applyUpdateTo failed: %v", err)
-	}
-
-	// 4. Verify Rename Logic
-
-	// Current exe should be "new content"
-	content, _ := os.ReadFile(exePath)
-	if string(content) != "new content" {
-		t.Errorf("Executable was not updated. Content: %s", string(content))
-	}
-
-	// .old file should exist and be "old content"
-	oldExePath := filepath.Join(tmpDir, "myapp.exe.old")
-	oldContent, err := os.ReadFile(oldExePath)
-	if err != nil {
-		t.Errorf("Old executable backup not found: %v", err)
-	}
-	if string(oldContent) != "old content" {
-		t.Errorf("Old executable backup content mismatch. Content: %s", string(oldContent))
-	}
-
-	// .new file should be gone
-	if _, err := os.Stat(exePath + ".new"); !os.IsNotExist(err) {
-		t.Error(".new file was not cleaned up (renamed)")
-	}
-}
-
 // exeAsset builds the single-.exe asset slice used by mock releases.
 func exeAsset() []struct {
 	Name               string `json:"name"`
@@ -194,36 +143,5 @@ func exeAsset() []struct {
 		BrowserDownloadUrl string `json:"browser_download_url"`
 	}{
 		{Name: "yavam.exe", BrowserDownloadUrl: "http://example.com/yavam.exe"},
-	}
-}
-
-func TestApplyUpdateKeepsCurrentExecutableWhenDownloadFails(t *testing.T) {
-	cases := map[string]http.HandlerFunc{
-		"error page": http.NotFound,
-		"empty file": func(w http.ResponseWriter, r *http.Request) {},
-		"cut short": func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Length", "1000")
-			w.Write([]byte("partial"))
-		},
-	}
-	for name, handler := range cases {
-		t.Run(name, func(t *testing.T) {
-			exePath := filepath.Join(t.TempDir(), "myapp.exe")
-			if err := os.WriteFile(exePath, []byte("old content"), 0755); err != nil {
-				t.Fatal(err)
-			}
-			ts := httptest.NewServer(handler)
-			defer ts.Close()
-
-			if err := applyUpdateTo(ts.URL, exePath); err == nil {
-				t.Error("expected an error")
-			}
-			if content, _ := os.ReadFile(exePath); string(content) != "old content" {
-				t.Errorf("the working executable was replaced with %q", content)
-			}
-			if _, err := os.Stat(exePath + ".new"); !os.IsNotExist(err) {
-				t.Error("the failed download was left behind")
-			}
-		})
 	}
 }

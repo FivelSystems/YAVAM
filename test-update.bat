@@ -23,13 +23,22 @@ REM
 REM IF IT RESTARTS: The test is a SUCCESS.
 REM ===============================================================================
 
-echo [TEST] Step 1: Building application...
-wails build
-if %errorlevel% neq 0 (
-    echo [ERROR] Build failed. Fix errors and try again.
-    pause
-    exit /b %errorlevel%
-)
+echo [TEST] Step 1: Building application with a throwaway signing key...
+REM The app only installs updates signed with the key it was built with. The real
+REM private key exists only in CI, so this build trusts a key made for this run.
+set KEY_DIR=%TEMP%\yavam-update-test
+if not exist "%KEY_DIR%" mkdir "%KEY_DIR%"
+go build -o "%KEY_DIR%\genkeys.exe" ./cmd/genkeys || goto :failed
+pushd "%KEY_DIR%"
+"%KEY_DIR%\genkeys.exe" > nul
+popd
+set /p TEST_PUBLIC_KEY=<"%KEY_DIR%\update.pub"
+set /p UPDATER_PRIVATE_KEY=<"%KEY_DIR%\update.key"
+set KEY_FLAG=-X yavam/pkg/updater.PublicKey=%TEST_PUBLIC_KEY%
+wails build -ldflags "%KEY_FLAG%" || goto :failed
+go run -ldflags "%KEY_FLAG%" ./cmd/sign-update build\bin\yavam.exe || goto :failed
+set UPDATER_PRIVATE_KEY=
+rmdir /s /q "%KEY_DIR%"
 
 echo.
 echo [TEST] Step 2: Starting Mock Update Server...
@@ -41,7 +50,7 @@ ping -n 4 127.0.0.1 > nul
 
 echo.
 echo [TEST] Step 3: Launching YAVAM with YAVAM_UPDATE_URL configured...
-set YAVAM_UPDATE_URL=http://localhost:8090/latest
+set YAVAM_UPDATE_URL=http://localhost:8090
 
 REM Launching the built binary
 build\bin\yavam.exe
@@ -51,3 +60,9 @@ echo [TEST] Main process exited.
 echo [TEST] If you performed an update, a new detached process should have appeared.
 echo [TEST] Don't forget to close the Mock Server window when done!
 pause
+exit /b 0
+
+:failed
+echo [ERROR] Build failed. Fix errors and try again.
+pause
+exit /b 1

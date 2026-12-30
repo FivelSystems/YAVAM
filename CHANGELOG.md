@@ -50,6 +50,7 @@
 - **Grid No Longer Empty After Switching Libraries ([#137](https://github.com/FivelSystems/YAVAM/issues/137))**: The library grid no longer shows empty after switching to a smaller library, or narrowing the search or filters, while on a later page. The view now moves to the last valid page.
 
 ### Security
+- **Update Verification**: An update is installed only when its signature matches YAVAM's signing key.
 - **Library Optimization Hardening**: Removed an unused internal endpoint that could permanently delete files without going through the Recycle Bin ([#112](https://github.com/FivelSystems/YAVAM/issues/112)). Deleting to the Recycle Bin during Library Optimization now correctly distinguishes "already gone" from "successfully moved to the Recycle Bin" instead of counting both as freed space, and refuses to delete on network or removable drives (where Windows generally has no Recycle Bin and the delete would otherwise be silently permanent) ([#110](https://github.com/FivelSystems/YAVAM/issues/110), [#111](https://github.com/FivelSystems/YAVAM/issues/111)).
 
 ## [1.3.24] - 2026-11-07
