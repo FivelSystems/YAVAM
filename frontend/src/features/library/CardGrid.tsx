@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { VarPackage } from '../../types';
+import { useIsPhone } from '../../hooks/useIsPhone';
 import PackageCard from './PackageCard';
 import { PackageSearch, X } from 'lucide-react';
 
@@ -28,9 +29,12 @@ interface CardGridProps {
     isScanActive?: boolean;
 }
 
+const PHONE_COLUMNS = 'repeat(2, minmax(0, 1fr))';
+
 const CardGrid = ({ packages, currentPath, totalCount, onContextMenu, onSelect, onRate, onToggleFavorite, onOpenActionSheet, selectedPkgId, selectedIds, viewMode, gridSize = 150, censorThumbnails = false, blurAmount = 10, hidePackageNames = false, hideCreatorNames = false, highlightedRequest, isFiltered = false, onClearFilters, isScanActive = false }: CardGridProps) => {
 
     const containerRef = useRef<HTMLDivElement>(null);
+    const isPhone = useIsPhone();
 
 
     if (packages.length === 0) {
@@ -71,11 +75,11 @@ const CardGrid = ({ packages, currentPath, totalCount, onContextMenu, onSelect, 
             <div
                 key={viewMode}
                 className={viewMode === 'list'
-                    ? "flex flex-col gap-2 pb-20 p-4"
-                    : "grid gap-4 pb-20 p-4"
+                    ? "flex flex-col gap-2 px-3 pt-3 md:px-4 md:pt-4 pb-20"
+                    : "grid gap-2.5 md:gap-4 px-3 pt-3 md:px-4 md:pt-4 pb-20"
                 }
                 style={viewMode === 'grid' ? {
-                    gridTemplateColumns: `repeat(auto-fill, minmax(${gridSize}px, 1fr))`
+                    gridTemplateColumns: isPhone ? PHONE_COLUMNS : `repeat(auto-fill, minmax(${gridSize}px, 1fr))`
                 } : undefined}
             >
                 {packages.map((pkg) => (

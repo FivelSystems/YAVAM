@@ -1,6 +1,9 @@
 package database
 
 import (
+	"database/sql"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -54,6 +57,94 @@ func TestMigrationIdempotency(t *testing.T) {
 	db2.Close()
 }
 
+// databaseAtSchema creates a database that stopped at an older schema version
+// and holds one user rating, and returns its path.
+func databaseAtSchema(t *testing.T, version int) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "old.db")
+	conn, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatalf("open raw database: %v", err)
+	}
+	defer conn.Close()
+
+	db := &DB{conn: conn}
+	for applied := 1; applied <= version; applied++ {
+		if err := db.applyMigration(applied, migrations[applied-1]); err != nil {
+			t.Fatalf("migration %d: %v", applied, err)
+		}
+	}
+	if err := db.SetRating("Creator.Look", 4); err != nil {
+		t.Fatalf("seed rating: %v", err)
+	}
+	return path
+}
+
+func schemaVersion(t *testing.T, db *DB) int {
+	t.Helper()
+	var version int
+	if err := db.conn.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
+		t.Fatalf("read user_version: %v", err)
+	}
+	return version
+}
+
+func TestUpgradeFromEveryOlderSchemaKeepsRatings(t *testing.T) {
+	for version := 1; version <= len(migrations); version++ {
+		db, err := Open(databaseAtSchema(t, version))
+		if err != nil {
+			t.Fatalf("upgrade from schema %d: %v", version, err)
+		}
+		var rating int
+		if err := db.conn.QueryRow(`SELECT rating FROM user_metadata WHERE family = 'creator.look'`).Scan(&rating); err != nil || rating != 4 {
+			t.Errorf("upgrade from schema %d: rating = %d, err = %v; want 4", version, rating, err)
+		}
+		if got := schemaVersion(t, db); got != len(migrations) {
+			t.Errorf("upgrade from schema %d: version = %d, want %d", version, got, len(migrations))
+		}
+		db.Close()
+	}
+}
+
+// A migration that stops halfway must leave nothing behind: repeating its first
+// ALTER TABLE would otherwise fail on every later launch.
+func TestInterruptedMigrationCanBeRetried(t *testing.T) {
+	path := databaseAtSchema(t, 1)
+	conn, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatalf("open raw database: %v", err)
+	}
+	interrupted := &DB{conn: conn}
+	if err := interrupted.applyMigration(2, migrations[1]+"\nSELECT * FROM table_that_does_not_exist;"); err == nil {
+		t.Fatal("the interrupted migration reported success")
+	}
+	if got := schemaVersion(t, interrupted); got != 1 {
+		t.Errorf("version after interruption = %d, want 1", got)
+	}
+	conn.Close()
+
+	db, err := Open(path)
+	if err != nil {
+		t.Fatalf("Open after interruption: %v", err)
+	}
+	db.Close()
+}
+
+func TestOpenRejectsNewerSchema(t *testing.T) {
+	path := databaseAtSchema(t, len(migrations))
+	conn, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatalf("open raw database: %v", err)
+	}
+	if _, err := conn.Exec(fmt.Sprintf("PRAGMA user_version = %d", len(migrations)+1)); err != nil {
+		t.Fatalf("raise user_version: %v", err)
+	}
+	conn.Close()
+
+	if _, err := Open(path); !errors.Is(err, ErrNewerSchema) {
+		t.Errorf("Open = %v, want ErrNewerSchema", err)
+	}
+}
 // TestLibraryCRUD covers add, list, remove, and order.
 func TestLibraryCRUD(t *testing.T) {
 	db := tempDB(t)

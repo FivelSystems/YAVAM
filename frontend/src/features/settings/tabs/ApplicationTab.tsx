@@ -6,6 +6,7 @@ import { UpdatesSection } from '../components/UpdatesSection';
 import { Toggle } from '../../../components/ui/Toggle';
 import { Input } from '../../../components/ui/Input';
 import { Slider } from '../../../components/ui/Slider';
+import { useIsPhone } from '../../../hooks/useIsPhone';
 import { useMenuNames } from '../../../hooks/useMenuNames';
 import { motion } from 'framer-motion';
 import { Trash2 } from 'lucide-react';
@@ -51,6 +52,7 @@ const ApplicationTab = ({
     addToast
 }: ApplicationTabProps) => {
     const { hasNames, setHasNames } = useMenuNames();
+    const isPhone = useIsPhone();
 
     // ── Thumbnail cache ───────────────────────────────────────────────────────
     const [cacheSize, setCacheSize] = useState<number | null>(null);
@@ -99,21 +101,23 @@ const ApplicationTab = ({
 
                     {/* Display Settings */}
                     <SettingGroup title="Display Settings" variants={item}>
-                        <SettingItem
-                            title="Card Grid Size"
-                            tooltip="Adjust the size of package thumbnails."
-                        >
-                            <div className="w-48">
-                                <Slider
-                                    min={100}
-                                    max={300}
-                                    step={10}
-                                    value={gridSize}
-                                    onChange={setGridSize}
-                                    label={`${gridSize}px`}
-                                />
-                            </div>
-                        </SettingItem>
+                        {!isPhone && (
+                            <SettingItem
+                                title="Card Grid Size"
+                                tooltip="Adjust the size of package thumbnails."
+                            >
+                                <div className="w-48">
+                                    <Slider
+                                        min={100}
+                                        max={300}
+                                        step={10}
+                                        value={gridSize}
+                                        onChange={setGridSize}
+                                        label={`${gridSize}px`}
+                                    />
+                                </div>
+                            </SettingItem>
+                        )}
 
                         <SettingItem
                             title="Names in the Menu"

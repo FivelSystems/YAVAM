@@ -438,9 +438,9 @@ const PackageCard = memo(({ pkg, onContextMenu, onSelect, onRate, onToggleFavori
             <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/40 to-transparent opacity-80 group-hover:opacity-90 transition-opacity" />
 
             {/* Content Overlay */}
-            <div className="absolute inset-0 p-4 flex flex-col justify-end">
+            <div className="absolute inset-0 p-2.5 md:p-4 flex flex-col justify-end">
                 <div className="flex justify-between items-end gap-2 mb-1">
-                    <h3 className={clsx("font-bold text-white leading-tight line-clamp-2 drop-shadow-md text-sm sm:text-base transition-all", hidePackageNames && "opacity-0 select-none")}>
+                    <h3 className={clsx("min-w-0 font-bold text-white leading-tight line-clamp-2 [overflow-wrap:anywhere] drop-shadow-md text-sm sm:text-base transition-all", hidePackageNames && "opacity-0 select-none")}>
                         {pkg.meta.packageName || pkg.fileName}
                     </h3>
                     {/* Status Icon Indicator */}
