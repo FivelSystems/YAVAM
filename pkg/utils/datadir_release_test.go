@@ -1,5 +1,5 @@
-//go:build !dev
+//go:build !dev && !bindings
 
 package utils
 
-const isDevBuild = false
+const defaultsToUserData = true

@@ -56,7 +56,8 @@ npm test             # Vitest + React Testing Library
 
 `wails dev` keeps its data in `devlibrary/.appdata` (git-ignored), never in the real
 `%AppData%\YAVAM`. Set `YAVAM_DATA_DIR` to use another folder. Resolve the data
-folder only through `utils.DataDir()`.
+folder only through `utils.DataDir()`; it panics in tests that did not set one, so
+packages whose tests need it call `testenv.RunIsolated` from `TestMain`.
 
 Regenerate Wails bindings after adding/changing exported `App` methods:
 `wails generate module`. Frontend code may also call methods at runtime via

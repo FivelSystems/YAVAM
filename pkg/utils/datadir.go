@@ -3,6 +3,7 @@ package utils
 import (
 	"os"
 	"path/filepath"
+	"testing"
 )
 
 const dataDirEnvVar = "YAVAM_DATA_DIR"
@@ -13,10 +14,14 @@ const dataDirEnvVar = "YAVAM_DATA_DIR"
 // the real user's data from a sandboxed run.
 //
 // YAVAM_DATA_DIR takes precedence, then the build's default: the devlibrary
-// sandbox for `wails dev`, %AppData%\YAVAM for released builds.
+// sandbox for `wails dev`, a temporary folder while Wails generates bindings,
+// %AppData%\YAVAM for released builds. Tests have no default and must set it.
 func DataDir() string {
 	if override := os.Getenv(dataDirEnvVar); override != "" {
 		return override
+	}
+	if testing.Testing() {
+		panic("test would use the real user data folder: run the package through testenv.RunIsolated")
 	}
 	return defaultDataDir()
 }
