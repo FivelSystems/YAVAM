@@ -26,9 +26,11 @@ interface CardGridProps {
     isFiltered?: boolean;
     onClearFilters?: () => void;
     isScanActive?: boolean;
+    /** Multi-select mode: cards show a checkbox and a click toggles selection. */
+    isMultiSelectMode?: boolean;
 }
 
-const CardGrid = ({ packages, currentPath, totalCount, onContextMenu, onSelect, onRate, onToggleFavorite, onOpenActionSheet, selectedPkgId, selectedIds, viewMode, gridSize = 150, censorThumbnails = false, blurAmount = 10, hidePackageNames = false, hideCreatorNames = false, highlightedRequest, isFiltered = false, onClearFilters, isScanActive = false }: CardGridProps) => {
+const CardGrid = ({ packages, currentPath, totalCount, onContextMenu, onSelect, onRate, onToggleFavorite, onOpenActionSheet, selectedPkgId, selectedIds, viewMode, gridSize = 150, censorThumbnails = false, blurAmount = 10, hidePackageNames = false, hideCreatorNames = false, highlightedRequest, isFiltered = false, onClearFilters, isScanActive = false, isMultiSelectMode = false }: CardGridProps) => {
 
     const containerRef = useRef<HTMLDivElement>(null);
 
@@ -103,6 +105,7 @@ const CardGrid = ({ packages, currentPath, totalCount, onContextMenu, onSelect, 
                             isHighlighted={highlightedRequest?.id === pkg.filePath}
                             startAnimationTs={highlightedRequest?.id === pkg.filePath ? highlightedRequest.ts : undefined}
                             isScanActive={isScanActive}
+                            isMultiSelectMode={isMultiSelectMode}
                         />
                     </div>
                 ))}

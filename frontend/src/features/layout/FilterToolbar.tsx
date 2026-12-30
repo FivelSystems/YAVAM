@@ -3,11 +3,13 @@ import { clsx } from 'clsx';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
     X, LayoutGrid, List, RefreshCw, PanelLeft,
-    ArrowUpDown, ArrowUpAZ, ArrowDownZA, ArrowDownWideNarrow, ArrowUpNarrowWide, Calendar
+    ArrowUpDown, ArrowUpAZ, ArrowDownZA, ArrowDownWideNarrow, ArrowUpNarrowWide, Calendar, ListChecks
 } from 'lucide-react';
 import { ScanProgressBar } from '../../components/common/ScanProgressBar';
 import { useFilterContext } from '../../context/FilterContext';
 import { usePackageContext } from '../../context/PackageContext';
+import { useSelectionContext } from '../../context/SelectionContext';
+import { PageSizeSelect } from '../../components/common/PageSizeSelect';
 import { SearchBar } from '../library/search/SearchBar';
 
 interface FilterToolbarProps {
@@ -24,11 +26,14 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
     // Consume Logic Contexts
     const {
         sortMode, isSortDropdownOpen, setIsSortDropdownOpen, handleSortChange,
-        filteredPkgs
+        filteredPkgs, itemsPerPage, setItemsPerPage
     } = useFilterContext();
 
     // PackageContext provides scanStages (three-phase) and loading state
     const { loading, scanStages, scanPackages, cancelScan } = usePackageContext();
+
+    const { isMultiSelectMode, toggleMultiSelectMode, selectedIds } = useSelectionContext();
+    const multiSelectCount = selectedIds.size;
 
     const sortOptions = [
         { id: 'name-asc', label: 'Name (A-Z)', icon: <ArrowUpAZ size={14} /> },
@@ -177,10 +182,46 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
                             <button onClick={() => setViewMode('grid')} className={clsx("p-1.5 rounded", viewMode === 'grid' ? "bg-gray-600 text-white" : "text-gray-400")}><LayoutGrid size={18} /></button>
                             <button onClick={() => setViewMode('list')} className={clsx("p-1.5 rounded", viewMode === 'list' ? "bg-gray-600 text-white" : "text-gray-400")}><List size={18} /></button>
                         </div>
+
+                        <button
+                            onClick={toggleMultiSelectMode}
+                            aria-pressed={isMultiSelectMode}
+                            className={clsx(
+                                "relative p-2 rounded-lg transition-colors",
+                                isMultiSelectMode ? "bg-blue-600 text-white" : "bg-gray-700 text-gray-400 hover:text-white"
+                            )}
+                            title="Multi-select: tap cards to select, then delete in bulk"
+                        >
+                            <ListChecks size={18} />
+                            {isMultiSelectMode && multiSelectCount > 0 && (
+                                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-white text-blue-700 text-[10px] font-bold flex items-center justify-center">
+                                    {multiSelectCount}
+                                </span>
+                            )}
+                        </button>
                     </div>
 
                     {/* Desktop Only Controls */}
                     <div className="hidden md:flex items-center gap-4">
+                        <button
+                            onClick={toggleMultiSelectMode}
+                            aria-pressed={isMultiSelectMode}
+                            className={clsx(
+                                "relative p-1.5 rounded-lg transition-all border",
+                                isMultiSelectMode
+                                    ? "bg-blue-600 border-blue-500 text-white shadow"
+                                    : "bg-gray-700 border-transparent text-gray-400 hover:text-gray-200"
+                            )}
+                            title="Multi-select (M): click cards to select, then delete in bulk"
+                        >
+                            <ListChecks size={18} />
+                            {isMultiSelectMode && multiSelectCount > 0 && (
+                                <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-white text-blue-700 text-[10px] font-bold flex items-center justify-center">
+                                    {multiSelectCount}
+                                </span>
+                            )}
+                        </button>
+
                         <div className="flex items-center gap-1 bg-gray-700 p-1 rounded-lg">
                             <button
                                 onClick={() => setViewMode('grid')}
@@ -215,6 +256,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
                         ) : (
                             <span className="hidden sm:inline">{filteredPkgs.length} packages found</span>
                         )}
+                        <PageSizeSelect value={itemsPerPage} onChange={setItemsPerPage} />
                         <button
                             onClick={() => scanPackages()}
                             className="p-2 hover:bg-gray-700 rounded-lg text-gray-400 hover:text-white transition-colors"

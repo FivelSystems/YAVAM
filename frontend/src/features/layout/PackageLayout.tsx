@@ -4,6 +4,7 @@ import { VarPackage, DependencyLocation } from '../../types';
 import CardGrid from '../library/CardGrid';
 import { Pagination } from '../../components/common/Pagination';
 import RightSidebar from '../library/RightSidebar';
+import { MultiSelectBar } from '../library/MultiSelectBar';
 import { ScanHoldNotice, ScanPendingNotice } from '../library/ScanGridNotices';
 import { ErrorBanner, LibrariesLoadingNotice, NoLibrariesNotice } from '../library/LibraryStatusNotices';
 import { usePackageContext } from '../../context/PackageContext';
@@ -46,6 +47,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
     const {
         selectedIds, selectedPackage, setSelectedPackage,
         isDetailsPanelOpen, setIsDetailsPanelOpen,
+        isMultiSelectMode, toggleMultiSelectMode, clearSelection, selectAllPage,
         handlePackageClick, handleContextMenu, handleLongPress, setSelectedIds, setContextMenu
     } = useSelectionContext();
     const {
@@ -54,7 +56,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
     } = useLibraryContext();
     // @ts-ignore
     const canAddLibrary = Boolean(window.go);
-    const { handleSingleResolve, handleGetDependencyStatus, setPackageRating, setPackageFavorite } = useActionContext();
+    const { handleSingleResolve, handleGetDependencyStatus, setPackageRating, setPackageFavorite, handleDeleteClick } = useActionContext();
     const { addToast } = useToasts();
 
     // Local UI State
@@ -220,6 +222,21 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
     // Specifically check if selected package is visible in the CURRENT PAGE of the grid
     const isOffScreen = !!(selectedPackage && !currentSlice.some(p => p.filePath === selectedPackage.filePath));
 
+    // Selection lives in a Set of file paths, so resolve it against the live
+    // package list rather than trusting a snapshot taken when a card was clicked.
+    const multiSelectTargets = React.useMemo(
+        () => packages.filter(p => selectedIds.has(p.filePath)),
+        [packages, selectedIds]
+    );
+    const multiSelectBytes = React.useMemo(
+        () => multiSelectTargets.reduce((sum, p) => sum + (p.size || 0), 0),
+        [multiSelectTargets]
+    );
+    const handleDeleteSelected = React.useCallback(() => {
+        if (multiSelectTargets.length === 0) return;
+        handleDeleteClick(multiSelectTargets[0], multiSelectTargets);
+    }, [multiSelectTargets, handleDeleteClick]);
+
     // selectedPackage is a snapshot taken at selection time; rating/favourite
     // edits patch the `packages` array in place, so the details panel must read
     // the live object by filePath instead of the stale selection reference.
@@ -240,6 +257,18 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
                 {scanError && <ErrorBanner message={`Library Access Error: ${scanError}`} />}
 
                 <ScanPendingNotice count={pendingCount} />
+
+                {isMultiSelectMode && (
+                    <MultiSelectBar
+                        count={multiSelectTargets.length}
+                        selectedBytes={multiSelectBytes}
+                        pageCount={currentSlice.length}
+                        onSelectPage={selectAllPage}
+                        onClear={clearSelection}
+                        onDelete={handleDeleteSelected}
+                        onExit={toggleMultiSelectMode}
+                    />
+                )}
 
                 {/* CardGrid Container */}
                 <div ref={scrollContainerRef} className="flex-1 overflow-auto p-4 custom-scrollbar">
@@ -266,6 +295,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
                         isFiltered={searchQuery.trim().length > 0}
                         onClearFilters={clearFilters}
                         isScanActive={isScanActive}
+                        isMultiSelectMode={isMultiSelectMode}
                     />}
                 </div>
 
@@ -282,7 +312,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
             </div>
 
             <AnimatePresence>
-                {(selectedPackage && isDetailsPanelOpen) && (
+                {(selectedPackage && isDetailsPanelOpen && !isMultiSelectMode) && (
                     <RightSidebar
                         pkg={livePackage ?? selectedPackage}
                         onClose={() => {

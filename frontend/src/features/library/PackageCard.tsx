@@ -141,9 +141,11 @@ interface PackageCardProps {
     isHighlighted?: boolean;
     startAnimationTs?: number; // Timestamp to force animation restart (used as key)
     isScanActive?: boolean;
+    /** Multi-select mode: a checkbox replaces the rating pill and clicks toggle selection. */
+    isMultiSelectMode?: boolean;
 }
 
-const PackageCard = memo(({ pkg, onContextMenu, onSelect, onRate, onToggleFavorite, onOpenActionSheet, isSelected, isAnchor, viewMode = 'grid', censorThumbnails = false, blurAmount = 10, hidePackageNames = false, hideCreatorNames = false, isHighlighted = false, startAnimationTs, isScanActive = false }: PackageCardProps) => {
+const PackageCard = memo(({ pkg, onContextMenu, onSelect, onRate, onToggleFavorite, onOpenActionSheet, isSelected, isAnchor, viewMode = 'grid', censorThumbnails = false, blurAmount = 10, hidePackageNames = false, hideCreatorNames = false, isHighlighted = false, startAnimationTs, isScanActive = false, isMultiSelectMode = false }: PackageCardProps) => {
     const cardRef = useRef<HTMLDivElement>(null);
     const longPress = useLongPress(() => onOpenActionSheet(pkg));
     const cardState = getCardState(pkg);
@@ -316,6 +318,19 @@ const PackageCard = memo(({ pkg, onContextMenu, onSelect, onRate, onToggleFavori
                 {...longPressHandlers}
             >
                 {/* Small Thumbnail */}
+                {isMultiSelectMode && (
+                    <span
+                        aria-hidden
+                        className={clsx(
+                            "flex items-center justify-center w-5 h-5 rounded border shrink-0 transition-colors",
+                            isSelected
+                                ? "bg-blue-600 border-blue-400 text-white"
+                                : "bg-gray-900 border-gray-500 text-transparent"
+                        )}
+                    >
+                        <Check size={12} strokeWidth={3} />
+                    </span>
+                )}
                 <div className="h-16 w-16 bg-gray-800 rounded overflow-hidden shrink-0 relative">
                     {pkg.hasThumbnail && thumbSrc && !pkg.isCorrupt ? (
                         <img
@@ -417,9 +432,25 @@ const PackageCard = memo(({ pkg, onContextMenu, onSelect, onRate, onToggleFavori
             {/* Rating/Favourite — top-left corner. Passive pill at rest, only when
                 rated/favourited; a click opens the interactive popover (see
                 RatingFavoritePopoverBadge above). No hover effect touches this
-                corner. */}
+                corner. In multi-select mode the same corner shows the checkbox
+                instead, so the card's meaning stays "click me" rather than
+                "open details". */}
             <div className="absolute top-2 left-2 z-10">
-                <RatingFavoritePopoverBadge pkg={pkg} onRate={onRate} onToggleFavorite={onToggleFavorite} />
+                {isMultiSelectMode ? (
+                    <span
+                        aria-hidden
+                        className={clsx(
+                            "flex items-center justify-center w-6 h-6 rounded-md border backdrop-blur-sm transition-colors",
+                            isSelected
+                                ? "bg-blue-600 border-blue-400 text-white"
+                                : "bg-gray-900/80 border-gray-500 text-transparent"
+                        )}
+                    >
+                        <Check size={14} strokeWidth={3} />
+                    </span>
+                ) : (
+                    <RatingFavoritePopoverBadge pkg={pkg} onRate={onRate} onToggleFavorite={onToggleFavorite} />
+                )}
             </div>
 
             {/* Mobile overflow entry point — not hover-gated (touch has no hover);

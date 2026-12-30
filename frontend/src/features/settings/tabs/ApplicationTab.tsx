@@ -8,6 +8,7 @@ import { Input } from '../../../components/ui/Input';
 import { Slider } from '../../../components/ui/Slider';
 import { motion } from 'framer-motion';
 import { Trash2 } from 'lucide-react';
+import { MAX_ITEMS_PER_PAGE, clampItemsPerPage } from '../../../utils/pagination';
 
 const container = {
     hidden: { opacity: 0 },
@@ -114,14 +115,14 @@ const ApplicationTab = ({
 
                         <SettingItem
                             title="Packages Per Page"
-                            tooltip="Number of items loaded per pagination step."
+                            tooltip={`How many cards a page shows (1–${MAX_ITEMS_PER_PAGE}). The toolbar has a quick switch for the common sizes.`}
                         >
                             <Input
                                 type="number"
                                 min={1}
-                                max={100}
+                                max={MAX_ITEMS_PER_PAGE}
                                 value={itemsPerPage}
-                                onChange={(e) => setItemsPerPage(Math.max(1, parseInt(e.target.value) || 25))}
+                                onChange={(e) => setItemsPerPage(clampItemsPerPage(parseInt(e.target.value, 10)))}
                                 className="w-24 text-center font-mono"
                             />
                         </SettingItem>

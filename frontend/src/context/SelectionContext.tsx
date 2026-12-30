@@ -13,6 +13,10 @@ interface SelectionContextType {
     setIsDetailsPanelOpen: (v: boolean) => void;
     contextMenu: { open: boolean; x: number; y: number; pkg: VarPackage | null; mode: SelectionTargetMode };
     setContextMenu: (v: any) => void;
+    isMultiSelectMode: boolean;
+    toggleMultiSelectMode: () => void;
+    toggleSelection: (pkg: VarPackage) => void;
+    selectRangeTo: (pkg: VarPackage) => void;
     handlePackageClick: (pkg: VarPackage, e?: React.MouseEvent) => void;
     handleContextMenu: (e: React.MouseEvent, pkg: VarPackage) => void;
     handleLongPress: (pkg: VarPackage) => void;
@@ -35,11 +39,22 @@ export const SelectionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }, [selectionLogic]);
 
     useKeybindSubscription('clear_selection', (e) => {
+        // In multi-select mode Escape first empties the batch, then leaves the mode.
+        if (selectionLogic.isMultiSelectMode && selectionLogic.selectedIds.size === 0) {
+            selectionLogic.toggleMultiSelectMode();
+            e.preventDefault();
+            return;
+        }
         // Only if not in input
         if (selectionLogic.selectedIds.size > 0) {
             selectionLogic.clearSelection();
             e.preventDefault();
         }
+    }, [selectionLogic]);
+
+    useKeybindSubscription('toggle_multi_select', (e) => {
+        e.preventDefault();
+        selectionLogic.toggleMultiSelectMode();
     }, [selectionLogic]);
 
     useKeybindSubscription('select_next', (e) => { e.preventDefault(); selectionLogic.navigate(1, false); }, [selectionLogic]);

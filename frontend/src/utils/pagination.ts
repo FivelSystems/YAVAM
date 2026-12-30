@@ -3,6 +3,18 @@ import { isSamePath } from './normalizePath';
 
 export const FIRST_PAGE = 1;
 
+/** Page size used until the user picks another one (stored in localStorage). */
+export const DEFAULT_ITEMS_PER_PAGE = 50;
+/** Sizes offered by the toolbar switcher. */
+export const ITEMS_PER_PAGE_OPTIONS = [25, 50, 100, 200, 500];
+/** Guard rail for the free-form field in Settings; larger pages stall the grid. */
+export const MAX_ITEMS_PER_PAGE = 1000;
+
+export const clampItemsPerPage = (value: number): number => {
+    if (!Number.isFinite(value)) return DEFAULT_ITEMS_PER_PAGE;
+    return Math.min(MAX_ITEMS_PER_PAGE, Math.max(1, Math.round(value)));
+};
+
 /** Returns the last valid page for the given item count; an empty set still has page 1. */
 export const lastPage = (totalItems: number, itemsPerPage: number): number =>
     Math.max(FIRST_PAGE, Math.ceil(totalItems / Math.max(1, itemsPerPage)));
