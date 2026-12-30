@@ -71,9 +71,10 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	libraryPath, _ := s.manager.ResolveLibrary(targetPath)
 	created := make([]string, 0, len(items))
 	for i, item := range items {
-		s.Broadcast("scan:progress", map[string]int{"current": i + 1, "total": len(items)})
+		s.BroadcastScanEvent(libraryPath, "scan:progress", map[string]int{"current": i + 1, "total": len(items)})
 
 		destination := filepath.Join(targetPath, item.fileName)
 		err := saveUploadFile(destination, item.header)

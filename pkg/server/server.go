@@ -182,11 +182,17 @@ func (s *Server) corsMiddleware(next http.Handler) http.Handler {
 }
 
 // Broadcast sends a message to all connected SSE clients
+// BroadcastScanEvent wraps data in the shared models.ScanEvent envelope so
+// clients can ignore events for a library they are not viewing.
+func (s *Server) BroadcastScanEvent(libraryPath, eventType string, data interface{}) {
+	s.Broadcast(eventType, models.ScanEvent{LibraryPath: libraryPath, Payload: data})
+}
+
 func (s *Server) Broadcast(eventType string, data interface{}) {
 	s.clientsMu.Lock()
 	defer s.clientsMu.Unlock()
 
-	if s.SkipEvents {
+	if len(s.clients) == 0 {
 		return
 	}
 
@@ -499,6 +505,7 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 		s.scanWg.Add(1)
 		defer s.scanWg.Done()
 
+		libraryPath, _ := s.manager.ResolveLibrary(targetPath)
 		var pkgs []models.VarPackage
 		err := s.manager.ScanFull(
 			ctx,
@@ -506,32 +513,32 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 			// Phase 1 — Light Pass: file discovered
 			func(pkg models.VarPackage) {
 				pkgs = append(pkgs, pkg)
-				s.Broadcast("package:discovered", pkg)
+				s.BroadcastScanEvent(libraryPath, "package:discovered", pkg)
 			},
 			// Phase 2 — Hard Pass: full metadata
 			func(pkg models.VarPackage) {
-				s.Broadcast("package:scanned", pkg)
+				s.BroadcastScanEvent(libraryPath, "package:scanned", pkg)
 			},
 			// Phase 3 — Link Pass: batch analysis
 			func(analyses []library.PackageAnalysis) {
-				s.Broadcast("scan:analysis:complete", analyses)
+				s.BroadcastScanEvent(libraryPath, "scan:analysis:complete", analyses)
 			},
 			// Stage progress
 			func(sp library.ScanStageProgress) {
-				s.Broadcast("scan:stage", sp)
+				s.BroadcastScanEvent(libraryPath, "scan:stage", sp)
 			},
 		)
 		if errors.Is(err, context.Canceled) {
 			return
 		}
 		if err != nil {
-			s.Broadcast("scan:error", err.Error())
+			s.BroadcastScanEvent(libraryPath, "scan:error", err.Error())
 			s.writeError(w, err.Error(), 500)
 			return
 		}
 
 		// Notify completion so frontend stops spinner
-		s.Broadcast("scan:complete", true)
+		s.BroadcastScanEvent(libraryPath, "scan:complete", true)
 
 		json.NewEncoder(w).Encode(pkgs)
 	})))

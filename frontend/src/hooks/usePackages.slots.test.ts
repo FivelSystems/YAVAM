@@ -32,7 +32,9 @@ const useGrid = () => {
     return { packageLogic, filters };
 };
 
-const emit = (event: string, payload?: unknown) => act(() => { handlers.get(event)?.(payload); });
+const emitForLibrary = (libraryPath: string, event: string, payload?: unknown) =>
+    act(() => { handlers.get(event)?.({ libraryPath, payload }); });
+const emit = (event: string, payload?: unknown) => emitForLibrary(LIBRARY, event, payload);
 const advanceBatch = () => act(() => { vi.advanceTimersByTime(EVENT_BATCH_MS + 1); });
 const discoveryStage = (current: number, total: number, done = false) =>
     emit('scan:stage', { stage: 'discovery', current, total, done });
@@ -68,6 +70,24 @@ beforeEach(() => {
 afterEach(() => {
     vi.useRealTimers();
     delete (window as unknown as { go?: unknown }).go;
+});
+
+describe('library scoping', () => {
+    it('ignores scan events that belong to a different library', async () => {
+        const { result } = renderHook(useGrid);
+        await startScan(result);
+        emitForLibrary('C:/other', 'scan:stage', { stage: 'discovery', current: 0, total: 1, done: false });
+        emitForLibrary('C:/other', 'package:discovered', buildPackage('Foreign'));
+        emitForLibrary('C:/other', 'scan:complete', true);
+        advanceBatch();
+
+        expect(result.current.packageLogic.packages).toEqual([]);
+        expect(result.current.packageLogic.loading).toBe(true);
+
+        emit('package:discovered', buildPackage('Alpha'));
+        advanceBatch();
+        expect(result.current.packageLogic.packages.map(p => p.meta.packageName)).toEqual(['Alpha']);
+    });
 });
 
 describe('library removal', () => {

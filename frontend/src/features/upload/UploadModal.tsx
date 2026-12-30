@@ -272,9 +272,9 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
         // Desktop Mode: Bulk Install (Wails handles concurrency efficiently for local files)
         // @ts-ignore
         if (window.go) {
-            const onProgress = (data: any) => {
-                if (data.detail) data = data.detail;
-                setInstallProgress(data);
+            const onProgress = (event: { libraryPath: string; payload: { current: number; total: number } }) => {
+                if (event?.libraryPath !== selectedLib) return;
+                setInstallProgress(event.payload);
             };
 
             // @ts-ignore

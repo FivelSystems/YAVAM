@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useMemo, useEffect } from 'react';
-import { VarPackage, PackageAnalysis, ScanStageProgress, ScanStages } from '../types';
+import { VarPackage, PackageAnalysis, ScanStageProgress, ScanStages, ScanEvent } from '../types';
 import { IDLE_SLOTS, ScanSlots } from '../utils/slotLedger';
 import { fetchWithAuth } from '../services/api';
 import { normalizePath } from '../utils/normalizePath';
@@ -204,6 +204,15 @@ export const usePackages = (activeLibraryPath: string) => {
 
             const currentScanPath = activeLibraryPath;
 
+            /** Registers a scan listener that unwraps the envelope and drops events of other libraries. */
+            const onLibraryEvent = <T,>(eventName: string, handler: (payload: T) => void) => {
+                // @ts-ignore
+                window.runtime.EventsOn(eventName, (event: ScanEvent<T>) => {
+                    if (event?.libraryPath !== currentScanPath) return;
+                    handler(event.payload);
+                });
+            };
+
             // ── Buffered batch flush for discovered/scanned ───────────────────
             let discoveredBuffer: VarPackage[] = [];
             let scannedBuffer: VarPackage[] = [];
@@ -322,8 +331,7 @@ export const usePackages = (activeLibraryPath: string) => {
             };
 
             // Phase 1 — Light Pass
-            // @ts-ignore
-            window.runtime.EventsOn('package:discovered', (data: VarPackage) => {
+            onLibraryEvent<VarPackage>('package:discovered', data => {
                 if (scanSessionId.current !== currentId) return;
                 seenThisScanRef.current.add(normalizePath(data.filePath));
                 enumeratedPaths.add(normalizePath(data.filePath));
@@ -336,8 +344,7 @@ export const usePackages = (activeLibraryPath: string) => {
             });
 
             // Phase 2 — Hard Pass
-            // @ts-ignore
-            window.runtime.EventsOn('package:scanned', (data: VarPackage) => {
+            onLibraryEvent<VarPackage>('package:scanned', data => {
                 if (scanSessionId.current !== currentId) return;
                 seenThisScanRef.current.add(normalizePath(data.filePath));
                 if (visiblePathsRef.current.has(normalizePath(data.filePath))) {
@@ -354,8 +361,7 @@ export const usePackages = (activeLibraryPath: string) => {
             // Phase 3 — Link Pass: ONE batch event with ALL analysis results.
             // The backend emits a single 'scan:analysis:complete' event after LinkPass().
             // We do ONE setPackages call using a Map for O(N) lookup — no O(N²).
-            // @ts-ignore
-            window.runtime.EventsOn('scan:analysis:complete', (analyses: PackageAnalysis[]) => {
+            onLibraryEvent<PackageAnalysis[]>('scan:analysis:complete', analyses => {
                 if (scanSessionId.current !== currentId) return;
                 const byPath = new Map(analyses.map(a => [a.filePath, a]));
                 setPackages(prev => {
@@ -372,8 +378,7 @@ export const usePackages = (activeLibraryPath: string) => {
             });
 
             // Stage progress → update the stacked progress bar
-            // @ts-ignore
-            window.runtime.EventsOn('scan:stage', (sp: ScanStageProgress) => {
+            onLibraryEvent<ScanStageProgress>('scan:stage', sp => {
                 if (scanSessionId.current !== currentId) return;
                 setScanStages(prev => ({
                     ...prev,
@@ -387,8 +392,7 @@ export const usePackages = (activeLibraryPath: string) => {
             });
 
             // Scan complete
-            // @ts-ignore
-            window.runtime.EventsOn('scan:complete', () => {
+            onLibraryEvent<boolean>('scan:complete', () => {
                 if (scanSessionId.current !== currentId) return;
                 if (flushTimer) clearTimeout(flushTimer);
                 batchFlush();
@@ -411,8 +415,7 @@ export const usePackages = (activeLibraryPath: string) => {
                 setLoading(false);
             });
 
-            // @ts-ignore
-            window.runtime.EventsOn('scan:error', (err: string) => {
+            onLibraryEvent<string>('scan:error', err => {
                 if (scanSessionId.current !== currentId) return;
                 if (err?.includes('canceled')) return;
                 setScanError(err);
