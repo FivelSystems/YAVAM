@@ -35,8 +35,6 @@
 - **Library Not Loading on Launch**: Fixed a regression where the initially-selected library could come up empty until you pressed Rescan.
 - **Missing / Vanishing Packages**: Fixed a regression where referencing a library under a different drive-letter or folder casing (e.g. `D:\VaM` vs `d:\vam`) could create duplicate index entries and make packages appear to disappear. Library paths are now matched case-insensitively while their original display casing is preserved.
 - **Smoother Scanning**: The grid no longer flickers or feels sluggish while a scan runs. Cards only update when their data actually changes, so you can browse uninterrupted as content fills in the background.
-- **Reliable Restart After Updating**: YAVAM now restarts even when Windows does not allow the new process to be separated from the old one. If a restart still fails, a message asks you to reopen the app instead of nothing happening.
-- **Failed Update Downloads Keep Your Version**: When the download of an update fails, the installed version is left as it is. Previously an error page from the server could replace it.
 - **Custom Data Folder Covers Everything**: When `YAVAM_DATA_DIR` is set, settings, sign-in data, logs, thumbnails and factory reset now use that folder too. Previously only the database did.
 - **Test Isolation**: Automated tests no longer write fixture libraries (e.g. `C:\Allowed`) into the real application database.
 - **No More Console Flash on Copy**: Copying a package (`CTRL+C` or the context menu) no longer briefly pops up a console window. File copying now uses the native Windows clipboard directly instead of launching PowerShell in the background.
@@ -51,6 +49,15 @@
 
 ### Security
 - **Library Optimization Hardening**: Removed an unused internal endpoint that could permanently delete files without going through the Recycle Bin ([#112](https://github.com/FivelSystems/YAVAM/issues/112)). Deleting to the Recycle Bin during Library Optimization now correctly distinguishes "already gone" from "successfully moved to the Recycle Bin" instead of counting both as freed space, and refuses to delete on network or removable drives (where Windows generally has no Recycle Bin and the delete would otherwise be silently permanent) ([#110](https://github.com/FivelSystems/YAVAM/issues/110), [#111](https://github.com/FivelSystems/YAVAM/issues/111)).
+
+## [1.3.25] - 2026-12-30
+
+### Fixed
+- **Reliable Restart After Updating**: YAVAM now restarts even when Windows does not allow the new process to be separated from the old one. If a restart still fails, a message asks you to reopen the app instead of nothing happening.
+- **Failed Update Downloads Keep Your Version**: When the download of an update fails, the installed version is left as it is. Previously an error page from the server could replace it.
+
+### Security
+- **Update Verification**: An update is installed only when its signature matches YAVAM's signing key.
 
 ## [1.3.24] - 2026-11-07
 
