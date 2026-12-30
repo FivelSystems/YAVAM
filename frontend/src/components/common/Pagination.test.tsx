@@ -35,16 +35,15 @@ describe('Pagination', () => {
         expect(current[0]).toHaveTextContent('2');
     });
 
-    it('shows Page N of M and the locale-formatted item range', () => {
+    it('shows the locale-formatted item range and announces the page', () => {
         renderPagination({ currentPage: 2 });
-        const status = screen.getByText(/1,234 *$/, { selector: 'p' });
-        expect(status).toHaveTextContent('Page 2 of 25');
-        expect(status).toHaveTextContent('51-100 of 1,234');
+        expect(screen.getByText('51–100 of 1,234')).toBeInTheDocument();
+        expect(screen.getByText('Page 2 of 25', { selector: '[aria-live]' })).toBeInTheDocument();
     });
 
     it('clamps the item range on the last page', () => {
         renderPagination({ currentPage: 25 });
-        expect(screen.getByText(/1,201-1,234 of 1,234/)).toBeInTheDocument();
+        expect(screen.getByText(/1,201–1,234 of 1,234/)).toBeInTheDocument();
     });
 
     it('navigates with previous, next, first and last', () => {
@@ -206,32 +205,39 @@ describe('Pagination page numbers and ellipsis', () => {
     });
 
     it('shows every number and no ellipsis at exactly the visible limit', () => {
-        renderPagination({ currentPage: 5, totalItems: 450 });
-        expect(pageNumbers()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        renderPagination({ currentPage: 5, totalItems: 350 });
+        expect(pageNumbers()).toEqual([1, 2, 3, 4, 5, 6, 7]);
         expect(gapButtons()).toHaveLength(0);
     });
 
-    it('does not insert an ellipsis for a single hidden page', () => {
-        renderPagination({ currentPage: 1, totalItems: 500 });
-        expect(pageNumbers()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-        expect(gapButtons()).toHaveLength(0);
+    it('keeps the same number of slots on every page and never hides a single page behind a gap', () => {
+        for (let currentPage = 1; currentPage <= 20; currentPage++) {
+            const { unmount } = render(<Pagination currentPage={currentPage} totalItems={1000} itemsPerPage={50} onChange={vi.fn()} />);
+            const numbers = pageNumbers();
+            expect(numbers.length + gapButtons().length).toBe(7);
+            expect(numbers).toContain(currentPage);
+            const hiddenRuns = numbers.slice(1).map((page, i) => page - numbers[i] - 1).filter(hidden => hidden > 0);
+            expect(hiddenRuns).toHaveLength(gapButtons().length);
+            expect(hiddenRuns.every(hidden => hidden > 1)).toBe(true);
+            unmount();
+        }
     });
 
     it('keeps the last page and one trailing ellipsis on the first page of many', () => {
         renderPagination({ currentPage: 1, totalItems: 1000 });
-        expect(pageNumbers()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 20]);
+        expect(pageNumbers()).toEqual([1, 2, 3, 4, 5, 20]);
         expect(gapButtons()).toHaveLength(1);
     });
 
     it('keeps the first page and one leading ellipsis on the last page of many', () => {
         renderPagination({ currentPage: 20, totalItems: 1000 });
-        expect(pageNumbers()).toEqual([1, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+        expect(pageNumbers()).toEqual([1, 16, 17, 18, 19, 20]);
         expect(gapButtons()).toHaveLength(1);
     });
 
     it('shows first, last, the current neighbours and two ellipses in the middle', () => {
         renderPagination({ currentPage: 10, totalItems: 1000 });
-        expect(pageNumbers()).toEqual([1, 6, 7, 8, 9, 10, 11, 12, 13, 14, 20]);
+        expect(pageNumbers()).toEqual([1, 9, 10, 11, 20]);
         expect(gapButtons()).toHaveLength(2);
         expect(screen.getByRole('button', { name: 'Go to page 10' })).toHaveAttribute('aria-current', 'page');
     });
@@ -264,7 +270,7 @@ describe('Pagination out-of-range page', () => {
         rerender(<Pagination currentPage={clamped} totalItems={shrunkTotal} itemsPerPage={50} onChange={onChange} />);
         expect(screen.getByRole('button', { name: 'Go to page 3' })).toHaveAttribute('aria-current', 'page');
         expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
-        expect(screen.getByText(/101-120 of 120/)).toBeInTheDocument();
+        expect(screen.getByText(/101–120 of 120/)).toBeInTheDocument();
     });
 
     it('collapses to nothing when the list shrinks to a single page', () => {

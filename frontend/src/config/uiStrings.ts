@@ -13,6 +13,6 @@ export const PAGINATION_STRINGS = {
     goToPageNumber: (page: number) => `Go to page ${page}`,
     pageOf: (page: string, total: string) => `Page ${page} of ${total}`,
     compactPageOf: (page: string, total: string) => `${page} / ${total}`,
-    itemRange: (first: string, last: string, total: string) => `${first}-${last} of ${total}`,
+    itemRange: (first: string, last: string, total: string) => `${first}–${last} of ${total}`,
     openJumpToPage: (page: string, total: string) => `Page ${page} of ${total}. Jump to page`,
 } as const;
