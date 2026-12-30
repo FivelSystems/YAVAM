@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { initWailsPolyfill } from './wails-polyfill';
 
 describe('Wails Polyfill SSE Logic', () => {
@@ -52,7 +52,16 @@ describe('Wails Polyfill SSE Logic', () => {
         expect(globalThis.EventSource).toHaveBeenCalledTimes(1);
     });
 
-    it('should reconnect on auth:login event', () => {
-        // ... (Similar logic)
+    it('connects right after login even while a pre-login retry is pending', async () => {
+        initWailsPolyfill();
+        window.dispatchEvent(new Event('auth:login'));
+        await vi.advanceTimersByTimeAsync(0);
+        mockEventSource.onerror(new Event('error'));
+        const attemptsBeforeLogin = vi.mocked(globalThis.EventSource).mock.calls.length;
+
+        window.dispatchEvent(new Event('auth:login'));
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(vi.mocked(globalThis.EventSource).mock.calls.length).toBeGreaterThan(attemptsBeforeLogin);
     });
 });

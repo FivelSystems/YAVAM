@@ -31,6 +31,8 @@ export class TicketedEventStream {
     private nextDelayMs = RECONNECT_MIN_DELAY_MS;
     private running = false;
     private attempt = 0;
+    private isOpen = false;
+    private openWaiters: (() => void)[] = [];
 
     constructor(private readonly deps: EventStreamDependencies) {}
 
@@ -49,6 +51,24 @@ export class TicketedEventStream {
             clearTimeout(this.retryTimer);
             this.retryTimer = null;
         }
+    }
+
+    /** Connects now, dropping any pending retry delay left by an earlier failure. */
+    restart(): void {
+        this.stop();
+        this.start();
+    }
+
+    /** Resolves once the stream is open, or after timeoutMs so callers never hang on it. */
+    whenOpen(timeoutMs: number): Promise<void> {
+        if (this.isOpen) return Promise.resolve();
+        return new Promise(resolve => {
+            const timer = setTimeout(resolve, timeoutMs);
+            this.openWaiters.push(() => {
+                clearTimeout(timer);
+                resolve();
+            });
+        });
     }
 
     private async connect(): Promise<void> {
@@ -102,6 +122,8 @@ export class TicketedEventStream {
         source.onopen = () => {
             if (!this.isCurrent(attempt)) return;
             this.nextDelayMs = RECONNECT_MIN_DELAY_MS;
+            this.isOpen = true;
+            this.openWaiters.splice(0).forEach(notify => notify());
         };
         source.onmessage = (event) => {
             if (!this.isCurrent(attempt)) return;
@@ -125,6 +147,7 @@ export class TicketedEventStream {
     }
 
     private closeSource(): void {
+        this.isOpen = false;
         if (!this.source) return;
         this.source.onopen = null;
         this.source.onmessage = null;

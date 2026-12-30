@@ -181,13 +181,13 @@ func (s *Server) corsMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-// Broadcast sends a message to all connected SSE clients
 // BroadcastScanEvent wraps data in the shared models.ScanEvent envelope so
 // clients can ignore events for a library they are not viewing.
 func (s *Server) BroadcastScanEvent(libraryPath, eventType string, data interface{}) {
 	s.Broadcast(eventType, models.ScanEvent{LibraryPath: libraryPath, Payload: data})
 }
 
+// Broadcast sends a message to all connected SSE clients
 func (s *Server) Broadcast(eventType string, data interface{}) {
 	s.clientsMu.Lock()
 	defer s.clientsMu.Unlock()
@@ -248,6 +248,13 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 			s.clientsMu.Unlock()
 			close(clientChan)
 		}()
+
+		// Clients wait for the stream to open before scanning. Sent only after
+		// registration, so an open stream never misses an event.
+		fmt.Fprint(w, ": connected\n\n")
+		if flusher, ok := w.(http.Flusher); ok {
+			flusher.Flush()
+		}
 
 		notify := r.Context().Done()
 		ticker := time.NewTicker(15 * time.Second)

@@ -1,9 +1,11 @@
-﻿import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 import {
     TicketedEventStream,
     RECONNECT_MIN_DELAY_MS,
     RECONNECT_MAX_DELAY_MS,
 } from './ticketedEventStream';
+
+const OPEN_WAIT_MS = 5000;
 
 class FakeEventSource {
     static instances: FakeEventSource[] = [];
@@ -75,6 +77,47 @@ describe('TicketedEventStream', () => {
 
         expect(fetchMock).toHaveBeenCalledTimes(1);
         expect(FakeEventSource.instances).toHaveLength(1);
+    });
+
+    it('restart connects at once instead of waiting for a pending retry', async () => {
+        fetchMock
+            .mockResolvedValueOnce(statusResponse(503))
+            .mockResolvedValueOnce(ticketResponse('ticket-after-login'));
+        stream.start();
+        await flush();
+        expect(FakeEventSource.instances).toHaveLength(0);
+
+        stream.restart();
+        await flush();
+        expect(FakeEventSource.instances).toHaveLength(1);
+
+        await vi.advanceTimersByTimeAsync(RECONNECT_MAX_DELAY_MS);
+        expect(FakeEventSource.instances).toHaveLength(1);
+    });
+
+    it('whenOpen waits for the connection, then resolves immediately', async () => {
+        fetchMock.mockResolvedValue(ticketResponse('ticket-1'));
+        const onOpen = vi.fn();
+        void stream.whenOpen(OPEN_WAIT_MS).then(onOpen);
+        stream.start();
+        await flush();
+        expect(onOpen).not.toHaveBeenCalled();
+
+        lastSource().onopen?.();
+        await flush();
+        expect(onOpen).toHaveBeenCalledTimes(1);
+
+        await stream.whenOpen(OPEN_WAIT_MS).then(onOpen);
+        expect(onOpen).toHaveBeenCalledTimes(2);
+    });
+
+    it('whenOpen gives up after the timeout', async () => {
+        const onSettled = vi.fn();
+        void stream.whenOpen(OPEN_WAIT_MS).then(onSettled);
+        await vi.advanceTimersByTimeAsync(OPEN_WAIT_MS - 1);
+        expect(onSettled).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+        expect(onSettled).toHaveBeenCalledTimes(1);
     });
 
     it('fetches a new ticket for every reconnect', async () => {

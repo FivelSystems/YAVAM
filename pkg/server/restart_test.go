@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"io"
 	"net"
 	"net/http"
 	"runtime"
@@ -61,6 +62,7 @@ func TestStopClosesStreamsThatOutliveTheGracePeriod(t *testing.T) {
 	go func() {
 		response, err := http.DefaultClient.Do(request)
 		if err == nil {
+			_, err = io.Copy(io.Discard, response.Body)
 			response.Body.Close()
 		}
 		streamEnded <- err

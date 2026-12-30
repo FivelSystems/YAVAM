@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { VarPackage, PackageAnalysis, ScanStageProgress, ScanStages, ScanEvent } from '../types';
 import { IDLE_SLOTS, ScanSlots } from '../utils/slotLedger';
 import { fetchWithAuth } from '../services/api';
+import { waitForEventStream } from '../services/wails-polyfill';
 import { normalizePath } from '../utils/normalizePath';
 
 const EMPTY_STAGES: ScanStages = {
@@ -441,6 +442,8 @@ export const usePackages = (activeLibraryPath: string) => {
             if (scanAbortController.current) scanAbortController.current.abort();
             const controller = new AbortController();
             scanAbortController.current = controller;
+            await waitForEventStream();
+            if (controller.signal.aborted || scanSessionId.current !== currentId) return;
             try {
                 await fetchWithAuth(
                     `/api/packages?path=${encodeURIComponent(activeLibraryPath)}&_t=${Date.now()}`,
