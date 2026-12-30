@@ -54,6 +54,10 @@ npx tsc --noEmit     # typecheck
 npm test             # Vitest + React Testing Library
 ```
 
+`wails dev` keeps its data in `devlibrary/.appdata` (git-ignored), never in the real
+`%AppData%\YAVAM`. Set `YAVAM_DATA_DIR` to use another folder. Resolve the data
+folder only through `utils.DataDir()`.
+
 Regenerate Wails bindings after adding/changing exported `App` methods:
 `wails generate module`. Frontend code may also call methods at runtime via
 `window.go.main.App.*` (the existing pattern), so a missing typed binding is not

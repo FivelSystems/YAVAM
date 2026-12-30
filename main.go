@@ -9,6 +9,7 @@ import (
 	"time"
 	"yavam/pkg/manager"
 	"yavam/pkg/services/config"
+	"yavam/pkg/utils"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -19,8 +20,7 @@ import (
 var assets embed.FS
 
 func setupLogging() (*os.File, error) {
-	configDir, _ := os.UserConfigDir()
-	logPath := filepath.Join(configDir, "YAVAM", "application.log")
+	logPath := filepath.Join(utils.DataDir(), "application.log")
 	os.MkdirAll(filepath.Dir(logPath), 0755)
 
 	f, err := os.OpenFile(logPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
@@ -44,8 +44,7 @@ func main() {
 	}
 	log.Printf("[Main] Process started. PID: %d\n", os.Getpid())
 
-	// User Config Dir
-	configDir, _ := os.UserConfigDir()
+	dataPath := utils.DataDir()
 
 	// Custom Flag Parsing for Restart Logic
 	// We parse manually to avoid affecting any Wails internal flags
@@ -62,7 +61,6 @@ func main() {
 
 	if shouldWipe {
 		log.Println("Performing Factory Reset...")
-		dataPath := filepath.Join(configDir, "YAVAM")
 		log.Printf("Target Data Path: %s\n", dataPath)
 
 		// Retry Loop
@@ -83,10 +81,9 @@ func main() {
 		}
 
 		// Also ensure logs dir is gone if we split it
-		os.RemoveAll(filepath.Join(configDir, "YAVAM_Logs"))
+		os.RemoveAll(utils.LegacyLogsDir())
 		log.Println("Factory Reset Logic Complete.")
 	}
-	dataPath := filepath.Join(configDir, "YAVAM")
 	os.MkdirAll(dataPath, 0755)
 	cfgService, err := config.NewFileConfigService(dataPath)
 	if err != nil {

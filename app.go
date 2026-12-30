@@ -103,8 +103,7 @@ func (a *App) startup(ctx context.Context) {
 	}
 
 	// Initialize Auth Service
-	configDir, _ := os.UserConfigDir()
-	authConfigPath := filepath.Join(configDir, "YAVAM", "auth.json")
+	authConfigPath := filepath.Join(a.manager.DataPath, "auth.json")
 	authService, authErr := auth.NewSimpleAuthService(authConfigPath)
 	if authErr != nil {
 		log.Printf("[App] Failed to initialize auth service: %v\n", authErr)
@@ -921,8 +920,7 @@ func (a *App) ImportSettings() error {
 	// For now, let's proceed with UnzipDirectory which is safe against Zip Slip.
 
 	// Restore with file logging
-	configDir, _ := os.UserConfigDir()
-	logPath := filepath.Join(configDir, "YAVAM", "application.log")
+	logPath := filepath.Join(a.manager.DataPath, "application.log")
 	logFile, _ := os.OpenFile(logPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	defer logFile.Close()
 
@@ -937,7 +935,7 @@ func (a *App) ImportSettings() error {
 	logger("[Import] Restoring backup from: %s\n", zipPath)
 
 	// Clean up previous mess (YAVAM_Logs) if exists
-	os.RemoveAll(filepath.Join(configDir, "YAVAM_Logs"))
+	os.RemoveAll(utils.LegacyLogsDir())
 
 	// 2. Wipe current DataPath?
 	// If Unzip fails halfway, we might be in trouble.
