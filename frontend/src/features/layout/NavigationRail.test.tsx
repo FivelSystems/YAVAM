@@ -43,6 +43,23 @@ describe('NavigationRail', () => {
         expect(isPressed('Scenes')).toBe(false);
     });
 
+    it('shows every category again from the Library button', () => {
+        query = 'creator:someone type:scene';
+        render(<NavigationRail onOpenSettings={() => {}} />);
+        fireEvent.click(button('Library'));
+        expect(query).toBe('creator:someone');
+    });
+
+    it.each(['Creators', 'Discover', 'Cleanup', 'Pocket'])('marks %s as coming soon and does nothing when pressed', label => {
+        query = 'type:scene';
+        render(<NavigationRail onOpenSettings={() => {}} />);
+        const planned = button(`${label}, coming soon`);
+        expect(planned.getAttribute('aria-disabled')).toBe('true');
+        expect(planned.title).toBe(`${label}: coming soon`);
+        fireEvent.click(planned);
+        expect(query).toBe('type:scene');
+    });
+
     it('opens and closes the library list from the same button', () => {
         render(<NavigationRail onOpenSettings={() => {}} />);
         const trigger = button('Libraries, now Main');

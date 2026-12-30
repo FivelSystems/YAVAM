@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import clsx from 'clsx';
-import { Box, Clapperboard, Library, LucideIcon, PersonStanding, Plug, Settings, Shirt, UserRound, Waves } from 'lucide-react';
+import { Box, Clapperboard, Compass, LayoutGrid, Library, LucideIcon, PersonStanding, Plug, PocketKnife, Settings, Shirt, Sparkles, UserRound, Users, Waves } from 'lucide-react';
 import { AnchoredMenu } from '../../components/ui/AnchoredMenu';
 import { useFilterContext } from '../../context/FilterContext';
 import { useLibraryContext } from '../../context/LibraryContext';
@@ -23,6 +23,36 @@ const CATEGORIES: { type: string; label: string; Icon: LucideIcon }[] = [
 
 const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400';
 const iconButton = `w-11 h-11 shrink-0 grid place-items-center rounded-lg text-gray-400 hover:text-white hover:bg-gray-700 transition-colors ${focusRing}`;
+
+/** A planned screen. Stays focusable, so its tooltip and label also reach keyboard and screen reader users. */
+const ComingSoonButton = ({ label, Icon }: { label: string; Icon: LucideIcon }) => (
+    <button
+        aria-disabled="true"
+        aria-label={`${label}, coming soon`}
+        title={`${label}: coming soon`}
+        className={`w-11 h-11 shrink-0 grid place-items-center rounded-lg text-gray-600 cursor-not-allowed ${focusRing}`}
+    >
+        <Icon size={21} />
+    </button>
+);
+
+/** The package grid is the only screen so far, so this always marks the current one and shows every category again. */
+const LibraryScreenButton = () => {
+    const { searchQuery, setSearchQuery } = useFilterContext();
+    return (
+        <button
+            onClick={() => setSearchQuery(clearField(searchQuery, 'type'))}
+            aria-current="page"
+            aria-label="Library"
+            title="Library"
+            className={`w-11 h-11 shrink-0 grid place-items-center rounded-lg text-blue-400 bg-blue-600/20 ${focusRing}`}
+        >
+            <LayoutGrid size={21} />
+        </button>
+    );
+};
+
+const RailDivider = () => <hr className="w-7 my-1 shrink-0 border-gray-700" />;
 
 const LibrarySwitcher = () => {
     const { libraries, activeLibIndex } = useLibraryContext();
@@ -101,8 +131,14 @@ const CategoryShortcuts = () => {
 export const NavigationRail = ({ onOpenSettings }: { onOpenSettings: () => void }) => (
     <nav aria-label="Main" className="hidden md:flex relative z-50 w-[60px] shrink-0 flex-col items-center gap-1.5 py-3 bg-gray-800 border-t border-r border-gray-700">
         <LibrarySwitcher />
-        <hr className="w-7 my-1 border-gray-700" />
+        <RailDivider />
+        <LibraryScreenButton />
+        <ComingSoonButton label="Creators" Icon={Users} />
+        <ComingSoonButton label="Discover" Icon={Compass} />
+        <ComingSoonButton label="Cleanup" Icon={Sparkles} />
+        <RailDivider />
         <CategoryShortcuts />
+        <ComingSoonButton label="Pocket" Icon={PocketKnife} />
         <button onClick={onOpenSettings} aria-label="Settings" title="Settings" className={iconButton}>
             <Settings size={21} />
         </button>
