@@ -1,4 +1,4 @@
-﻿
+
 // This polyfill provides Wails-compatible Runtime API for Web Mode
 // It connects to Server-Sent Events (SSE) and dispatches them as Wails Events.
 
@@ -39,6 +39,16 @@ const eventStream = new TicketedEventStream({
     onMessage: dispatchServerEvent,
 });
 
+const EVENT_STREAM_WAIT_MS = 5000;
+
+/**
+ * Web clients receive scan results only through the event stream, so a scan
+ * started before it is open would finish unseen and leave the grid empty.
+ */
+export function waitForEventStream(): Promise<void> {
+    return eventStream.whenOpen(EVENT_STREAM_WAIT_MS);
+}
+
 function disconnectSSE() {
     eventStream.stop();
 }
@@ -59,7 +69,7 @@ function handleLogout() {
 function handleLogin() {
     console.log("[Polyfill] Auth Login detected. Starting SSE.");
     isRevoked = false;
-    connectSSE();
+    eventStream.restart();
 }
 
 export function initWailsPolyfill() {
