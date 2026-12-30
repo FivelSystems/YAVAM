@@ -14,6 +14,11 @@ interface SearchBarProps {
     trailing?: React.ReactNode;
 }
 
+const tokenTone = (token: SearchToken): string => {
+    if (token.op === 'exclude') return 'bg-red-500/15 text-red-300 border-red-500/30';
+    return 'bg-blue-500/15 text-blue-300 border-blue-500/30';
+};
+
 /** The whitespace-delimited word currently under the caret (empty after a space). */
 const currentChunk = (draft: string): string =>
     draft.endsWith(' ') ? '' : (draft.split(/\s+/).pop() ?? '');
@@ -40,7 +45,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({ trailing }) => {
     const { searchQuery, setSearchQuery, inputRef } = useFilterContext();
     const { packages, availableTags } = usePackageContext();
 
-    // Structured filters show as chips in ActiveFilters; free text lives in the input, editable.
+    // Structured filters live as chips; free text lives in the input, editable.
     const initial = useMemo(() => splitQuery(searchQuery), []); // eslint-disable-line react-hooks/exhaustive-deps
     const [chips, setChips] = useState<SearchToken[]>(initial.chips);
     const [draft, setDraft] = useState(initial.text);
@@ -107,8 +112,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({ trailing }) => {
         inputRef.current?.focus();
     };
 
-    const clearText = () => {
-        publish(chips, '');
+    const removeChip = (index: number) => publish(chips.filter((_, i) => i !== index), draft);
+
+    const clearAll = () => {
+        publish([], '');
         inputRef.current?.focus();
     };
 
@@ -160,15 +167,36 @@ export const SearchBar: React.FC<SearchBarProps> = ({ trailing }) => {
 
     return (
         <div className="relative flex-1 min-w-0 md:max-w-2xl">
-            <div className="flex items-center gap-2 bg-gray-700 px-3 h-11 md:h-10 rounded-lg">
+            <div className="flex items-center gap-2 bg-gray-700 px-3 py-1 min-h-[44px] md:min-h-[40px] rounded-lg">
                 <Search size={18} className="text-gray-400 shrink-0" />
 
-                <div className="flex items-center flex-1 min-w-0">
+                <div className="flex md:flex-wrap items-center gap-1.5 flex-1 min-w-0 max-md:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {chips.map((token, i) => (
+                        <span
+                            key={`${token.raw}-${i}`}
+                            className={clsx(
+                                'inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-md border text-xs font-medium max-w-full max-md:shrink-0',
+                                tokenTone(token),
+                            )}
+                            title={token.raw}
+                        >
+                            <span className="truncate">{token.raw}</span>
+                            <button
+                                type="button"
+                                onClick={() => removeChip(i)}
+                                className="shrink-0 rounded hover:bg-black/20 p-0.5"
+                                aria-label={`Remove ${token.raw}`}
+                            >
+                                <X size={12} />
+                            </button>
+                        </span>
+                    ))}
+
                     <input
                         id="search-input"
                         ref={inputRef}
-                        className="bg-transparent outline-none text-sm placeholder-gray-500 text-gray-200 flex-1 min-w-0 text-ellipsis"
-                        placeholder="Search…  try creator:  tag:  -status:corrupt"
+                        className="bg-transparent outline-none text-sm placeholder-gray-500 text-gray-200 flex-1 min-w-[8rem] py-0.5"
+                        placeholder={chips.length ? 'Search text…  or add a filter' : 'Search…  try creator:  tag:  -status:corrupt'}
                         value={draft}
                         onChange={e => { publish(chips, e.target.value); setHighlight(-1); setIsOpen(true); }}
                         onFocus={() => { clearTimeout(blurTimer.current); setIsOpen(true); }}
@@ -179,12 +207,12 @@ export const SearchBar: React.FC<SearchBarProps> = ({ trailing }) => {
                     />
                 </div>
 
-                {draft && (
+                {(chips.length > 0 || draft) && (
                     <button
                         type="button"
-                        onClick={clearText}
+                        onClick={clearAll}
                         className="p-1 rounded text-gray-500 hover:text-white transition-colors shrink-0"
-                        title="Clear search text"
+                        title="Clear search"
                     >
                         <X size={15} />
                     </button>

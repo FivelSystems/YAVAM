@@ -12,7 +12,6 @@ import { addToken, clearField, hasToken, parseSearchQuery } from '../../utils/se
 import { CATEGORIES, useCategoryShortcuts } from '../library/categories';
 import { FilterPanel } from '../library/FilterPanel';
 import { ATTENTION_STATUSES, needsAttention } from '../library/packageFacets';
-import { ActiveFilters } from '../library/search/ActiveFilters';
 import { SearchBar } from '../library/search/SearchBar';
 import { SidebarGroupMenu, SidebarGroupType } from '../library/SidebarGroupMenu';
 import { LibrarySwitcher } from './LibrarySwitcher';
@@ -216,7 +215,6 @@ export const FilterToolbar = ({ viewMode, setViewMode, gridSize, setGridSize }: 
                     <ScanControls />
                 </div>
             )}
-            <ActiveFilters />
         </header>
     );
 };

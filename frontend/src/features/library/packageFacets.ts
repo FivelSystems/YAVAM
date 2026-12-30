@@ -33,9 +33,6 @@ export const ATTENTION_STATUSES: string[] = [
 export const needsAttention = (pkg: VarPackage): boolean =>
     !!(pkg.isCorrupt || pkg.missingDeps?.length || pkg.isDuplicate || pkg.isExactDuplicate);
 
-export const statusLabel = (value: string): string | undefined =>
-    value === STATUS_FILTERS.CORRUPT ? 'Corrupt' : STATUS_FACETS.find(facet => facet.value === value)?.label;
-
 const countBy = (packages: VarPackage[], keyOf: (pkg: VarPackage) => string): [string, number][] => {
     const counts = new Map<string, number>();
     packages.forEach(pkg => counts.set(keyOf(pkg), (counts.get(keyOf(pkg)) ?? 0) + 1));

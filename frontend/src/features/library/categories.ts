@@ -13,8 +13,6 @@ export const CATEGORIES: { type: string; label: string; Icon: LucideIcon }[] = [
     { type: 'Plugin', label: 'Plugins', Icon: Plug },
 ];
 
-export const hasCategoryShortcut = (type: string) => CATEGORIES.some(category => category.type.toLowerCase() === type.toLowerCase());
-
 /** Browses one category at a time: picking one replaces the previous, picking it again shows everything. */
 export const useCategoryShortcuts = () => {
     const { searchQuery, setSearchQuery } = useFilterContext();

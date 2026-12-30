@@ -70,22 +70,18 @@ describe('FilterToolbar', () => {
         expect(button('Filters, 1 active')).toBeInTheDocument();
     });
 
-    it('shows a filter as a chip that removes it', () => {
-        shared.query = 'creator:creator status:enabled';
+    it('writes what is picked into the search bar as a search term, and removes it there', () => {
         render(toolbar);
-        press(button('Remove filter Creator'));
-        expect(shared.query).toBe('status:enabled');
-        press(button('Remove filter Enabled'));
+        press(openFilters().getByRole('button', { name: /^Disabled/ }));
+        expect(screen.getByText('status:disabled')).toBeInTheDocument();
+        press(button('Remove status:disabled'));
         expect(shared.query).toBe('');
-        expect(screen.queryByRole('group', { name: 'Active filters' })).toBeNull();
     });
 
-    it('gives a chip only to categories without a shortcut', () => {
-        shared.query = 'type:look type:morph -type:scene';
+    it('marks what was typed in the search bar as picked in the panel', () => {
         render(toolbar);
-        expect(screen.queryByRole('button', { name: 'Remove filter Look' })).toBeNull();
-        expect(button('Remove filter morph')).toBeInTheDocument();
-        expect(button('Remove filter Not scene')).toBeInTheDocument();
+        fireEvent.change(screen.getByPlaceholderText(/Search/), { target: { value: 'status:disabled' } });
+        expect(isPressed(openFilters().getByRole('button', { name: /^Disabled/ }))).toBe(true);
     });
 
     // #53: the option used to vanish with its last package, leaving a filter nothing could switch off.
