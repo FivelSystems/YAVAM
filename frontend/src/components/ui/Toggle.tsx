@@ -46,6 +46,9 @@ export const Toggle = ({
 
             <button
                 type="button"
+                role="switch"
+                aria-checked={checked}
+                aria-label={label}
                 onClick={() => !disabled && onChange(!checked)}
                 className={clsx(
                     "relative inline-flex items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900",

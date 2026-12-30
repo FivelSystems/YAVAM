@@ -1,0 +1,174 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { buildMatcher, parseSearchQuery } from '../../utils/search';
+import { FilterToolbar } from './FilterToolbar';
+
+const shared = vi.hoisted(() => ({
+    query: '',
+    packages: [] as any[],
+    listeners: new Set<() => void>(),
+    pressShortcut: (_e: any) => {},
+    setQuery(next: string) { this.query = next; this.listeners.forEach(notify => notify()); },
+}));
+const matching = () => shared.packages.filter(buildMatcher(parseSearchQuery(shared.query)));
+
+vi.mock('../../context/FilterContext', async () => {
+    const { useRef, useSyncExternalStore } = await import('react');
+    const subscribe = (notify: () => void) => { shared.listeners.add(notify); return () => { shared.listeners.delete(notify); }; };
+    return {
+        useFilterContext: () => ({
+            searchQuery: useSyncExternalStore(subscribe, () => shared.query),
+            setSearchQuery: (next: string) => shared.setQuery(next),
+            filteredPkgs: matching(),
+            inputRef: useRef(null),
+            sortMode: 'name-asc',
+            handleSortChange: vi.fn(),
+        }),
+    };
+});
+vi.mock('../../context/PackageContext', () => ({
+    usePackageContext: () => ({ packages: shared.packages, availableTags: [], creatorStatus: {}, typeStatus: {}, loading: false, scanPackages: vi.fn() }),
+}));
+vi.mock('../../context/KeybindContext', () => ({
+    useKeybindSubscription: (_id: string, callback: (e: any) => void) => { shared.pressShortcut = callback; },
+}));
+const handleSidebarAction = vi.fn();
+vi.mock('../../context/ActionContext', () => ({
+    useActionContext: () => ({ handleSidebarAction, handleDeleteClick: vi.fn() }),
+}));
+vi.mock('./LibrarySwitcher', () => ({ LibrarySwitcher: () => <button>Libraries</button> }));
+
+const pkg = (name: string, overrides: object = {}) => ({
+    filePath: `C:/lib/Creator.${name}.1.var`, fileName: `Creator.${name}.1.var`, size: 1, type: 'Look', isEnabled: true, isCorrupt: false,
+    meta: { creator: 'Creator', packageName: name, version: '1', dependencies: {} }, ...overrides,
+});
+const toolbar = <FilterToolbar viewMode="grid" setViewMode={() => {}} gridSize={200} setGridSize={() => {}} />;
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const press = (el: HTMLElement) => { fireEvent.mouseDown(el); fireEvent.click(el); };
+const openFilters = () => { press(button(/^Filters/)); return within(screen.getByRole('dialog', { name: 'Filters' })); };
+const isPressed = (el: HTMLElement) => el.getAttribute('aria-pressed') === 'true';
+
+const usePhoneWidth = () => {
+    window.matchMedia = ((media: string) => ({ media, matches: media === '(max-width: 767px)', addEventListener() {}, removeEventListener() {} })) as any;
+};
+
+describe('FilterToolbar', () => {
+    beforeEach(() => {
+        shared.query = '';
+        shared.packages = [pkg('Fine'), pkg('Off', { isEnabled: false })];
+        handleSidebarAction.mockClear();
+    });
+    // @ts-ignore
+    afterEach(() => { delete window.matchMedia; });
+
+    it('keeps filters behind one button and out of the page until it is pressed', () => {
+        render(toolbar);
+        expect(screen.queryByText('Status')).toBeNull();
+        press(openFilters().getByRole('button', { name: /^Disabled/ }));
+        expect(shared.query).toBe('status:disabled');
+        expect(screen.getByText('1 of 2 packages')).toBeInTheDocument();
+        expect(button('Filters, 1 active')).toBeInTheDocument();
+    });
+
+    it('shows a filter as a chip that removes it', () => {
+        shared.query = 'creator:creator status:enabled';
+        render(toolbar);
+        press(button('Remove filter Creator'));
+        expect(shared.query).toBe('status:enabled');
+        press(button('Remove filter Enabled'));
+        expect(shared.query).toBe('');
+        expect(screen.queryByRole('group', { name: 'Active filters' })).toBeNull();
+    });
+
+    it('gives a chip only to categories without a shortcut', () => {
+        shared.query = 'type:look type:morph -type:scene';
+        render(toolbar);
+        expect(screen.queryByRole('button', { name: 'Remove filter Look' })).toBeNull();
+        expect(button('Remove filter morph')).toBeInTheDocument();
+        expect(button('Remove filter Not scene')).toBeInTheDocument();
+    });
+
+    // #53: the option used to vanish with its last package, leaving a filter nothing could switch off.
+    it('keeps an emptied status listed while it is filtered by', () => {
+        shared.query = 'status:enabled';
+        shared.packages = [pkg('Off', { isEnabled: false })];
+        render(toolbar);
+        const enabled = openFilters().getByRole('button', { name: /^Enabled/ });
+        expect(enabled).toHaveTextContent('0');
+        press(enabled);
+        expect(shared.query).toBe('');
+    });
+
+    // #56: these used to be missing in browsers. #58: favourites is a switch, not a button that only changes colour.
+    it('offers rating and favourites without the desktop bridge', () => {
+        // @ts-ignore
+        delete window.go;
+        render(toolbar);
+        const panel = openFilters();
+        press(panel.getByTitle('Rate 4 stars'));
+        press(panel.getByRole('switch', { name: 'Only favourites' }));
+        expect(shared.query).toBe('rating:4 favorite:true');
+    });
+
+    describe('need attention', () => {
+        it('is absent when nothing needs attention', () => {
+            render(toolbar);
+            expect(screen.queryByRole('button', { name: /need attention/ })).toBeNull();
+        });
+
+        it('shows exactly the packages it counts, whatever status was picked, and undoes itself', () => {
+            shared.packages.push(
+                pkg('Missing', { missingDeps: ['a'] }), pkg('Old', { isDuplicate: true }),
+                pkg('Copy', { isExactDuplicate: true, isDuplicate: true }), pkg('Broken', { isCorrupt: true }),
+            );
+            shared.query = 'status:enabled';
+            render(toolbar);
+            press(button('4 need attention'));
+            expect(matching().map(p => p.meta.packageName)).toEqual(['Missing', 'Old', 'Copy', 'Broken']);
+            expect(isPressed(button('4 need attention'))).toBe(true);
+            press(button('4 need attention'));
+            expect(shared.query).toBe('');
+        });
+    });
+
+    it('runs a bulk action from the right-click menu of a filter value', () => {
+        render(toolbar);
+        fireEvent.contextMenu(openFilters().getByRole('button', { name: /^Creator/ }));
+        press(screen.getByRole('menuitem', { name: 'Disable All' }));
+        expect(handleSidebarAction).toHaveBeenCalledWith('disable-all', 'creator', 'Creator');
+    });
+
+    it('opens with the shortcut, then leaves the key to move inside the panel', () => {
+        render(toolbar);
+        const tab = { preventDefault: vi.fn() };
+        act(() => shared.pressShortcut(tab));
+        expect(screen.getByRole('dialog', { name: 'Filters' })).toHaveFocus();
+        act(() => shared.pressShortcut(tab));
+        expect(screen.getByRole('dialog', { name: 'Filters' })).toBeInTheDocument();
+        expect(tab.preventDefault).toHaveBeenCalledTimes(1);
+        fireEvent.keyDown(document, { key: 'Escape' });
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(button(/^Filters/)).toHaveFocus();
+    });
+
+    it('stays open while the grid scrolls behind it', () => {
+        render(toolbar);
+        openFilters();
+        fireEvent.scroll(document.body);
+        expect(screen.getByRole('dialog', { name: 'Filters' })).toBeInTheDocument();
+        fireEvent.mouseDown(document.body);
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('holds libraries and categories on phones', () => {
+        usePhoneWidth();
+        shared.query = 'type:hair';
+        render(toolbar);
+        expect(button('Libraries')).toBeInTheDocument();
+        expect(isPressed(button('Hair'))).toBe(true);
+        press(button('All'));
+        expect(shared.query).toBe('');
+        press(button('Scenes'));
+        expect(shared.query.toLowerCase()).toBe('type:scene');
+    });
+});

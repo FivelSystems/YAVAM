@@ -29,8 +29,6 @@ interface FilterContextType {
     pendingCount: number;
     clearFilters: () => void;
     handleSortChange: (m: string) => void;
-    isSortDropdownOpen: boolean;
-    setIsSortDropdownOpen: (v: boolean) => void;
     currentPage: number;
     goToPage: (page: number) => void;
     /**

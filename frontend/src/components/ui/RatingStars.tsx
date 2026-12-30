@@ -6,10 +6,10 @@ interface RatingStarsProps {
     /** Current rating, 0-5. 0 means unrated. */
     value: number;
     /** Receives the clicked star's value (1-5). Click-the-active-star-to-clear is
-     * the caller's responsibility (sidebar/menu both already resolve that), so this
+     * the caller's responsibility (filter panel and menu both already resolve that), so this
      * always reports the raw star number. */
     onChange: (n: number) => void;
-    /** Star icon size in px. Sidebar uses a slightly larger size than menus. */
+    /** Star icon size in px. The filter panel uses a slightly larger size than menus. */
     size?: number;
     /** Shows a trailing "clear" text link when a rating is set. */
     showClearButton?: boolean;
@@ -19,7 +19,7 @@ interface RatingStarsProps {
 
 /**
  * Shared 5-star rating control: hovering previews the star count, clicking commits
- * it. Used by both the sidebar's Rating filter and the right-click menu's
+ * it. Used by both the filter panel's Rating filter and the right-click menu's
  * rate-this-package row — previously two near-identical components.
  */
 export const RatingStars = ({ value, onChange, size = 18, showClearButton = false, gapClassName = 'gap-1' }: RatingStarsProps) => {

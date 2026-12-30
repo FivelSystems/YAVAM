@@ -1,239 +1,222 @@
-import React from 'react';
-import { clsx } from 'clsx';
-import { AnimatePresence, motion } from 'framer-motion';
-import {
-    X, LayoutGrid, List, RefreshCw, PanelLeft,
-    ArrowUpDown, ArrowUpAZ, ArrowDownZA, ArrowDownWideNarrow, ArrowUpNarrowWide, Calendar
-} from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import clsx from 'clsx';
+import { AlertTriangle, LayoutGrid, List, RefreshCw, SlidersHorizontal, X } from 'lucide-react';
 import { ScanProgressBar } from '../../components/common/ScanProgressBar';
+import { Popover } from '../../components/ui/Popover';
+import { STATUS_FILTERS } from '../../constants';
 import { useFilterContext } from '../../context/FilterContext';
+import { useKeybindSubscription } from '../../context/KeybindContext';
 import { usePackageContext } from '../../context/PackageContext';
+import { useIsPhone } from '../../hooks/useIsPhone';
+import { addToken, clearField, hasToken, parseSearchQuery } from '../../utils/search';
+import { CATEGORIES, useCategoryShortcuts } from '../library/categories';
+import { FilterPanel } from '../library/FilterPanel';
+import { ATTENTION_STATUSES, needsAttention } from '../library/packageFacets';
+import { ActiveFilters } from '../library/search/ActiveFilters';
 import { SearchBar } from '../library/search/SearchBar';
+import { SidebarGroupMenu, SidebarGroupType } from '../library/SidebarGroupMenu';
+import { LibrarySwitcher } from './LibrarySwitcher';
+import { SortMenu } from './SortMenu';
+
+const GRID_SIZE_PX = { min: 100, max: 300, step: 10 };
+
+type ViewMode = 'grid' | 'list';
 
 interface FilterToolbarProps {
-    isSidebarOpen: boolean;
-    setIsSidebarOpen: (val: boolean) => void;
-    viewMode: 'grid' | 'list';
-    setViewMode: (val: 'grid' | 'list') => void;
+    viewMode: ViewMode;
+    setViewMode: (val: ViewMode) => void;
+    gridSize: number;
+    setGridSize: (val: number) => void;
 }
 
-export const FilterToolbar: React.FC<FilterToolbarProps> = ({
-    isSidebarOpen, setIsSidebarOpen,
-    viewMode, setViewMode
-}) => {
-    // Consume Logic Contexts
-    const {
-        sortMode, isSortDropdownOpen, setIsSortDropdownOpen, handleSortChange,
-        filteredPkgs
-    } = useFilterContext();
+const iconButton = 'w-10 h-10 shrink-0 grid place-items-center rounded-lg text-gray-400 hover:text-white hover:bg-gray-700 transition-colors';
 
-    // PackageContext provides scanStages (three-phase) and loading state
-    const { loading, scanStages, scanPackages, cancelScan } = usePackageContext();
+const ResultCount = () => {
+    const { packages } = usePackageContext();
+    const { filteredPkgs, searchQuery } = useFilterContext();
+    const total = `${packages.length.toLocaleString()} ${packages.length === 1 ? 'package' : 'packages'}`;
+    return (
+        <span aria-live="polite" className="text-xs text-gray-400 whitespace-nowrap tabular-nums">
+            {searchQuery.trim() ? `${filteredPkgs.length.toLocaleString()} of ${total}` : total}
+        </span>
+    );
+};
 
-    const sortOptions = [
-        { id: 'name-asc', label: 'Name (A-Z)', icon: <ArrowUpAZ size={14} /> },
-        { id: 'name-desc', label: 'Name (Z-A)', icon: <ArrowDownZA size={14} /> },
-        { id: 'size-desc', label: 'Size (Largest)', icon: <ArrowDownWideNarrow size={14} /> },
-        { id: 'size-asc', label: 'Size (Smallest)', icon: <ArrowUpNarrowWide size={14} /> },
-        { id: 'date-newest', label: 'Date (Newest)', icon: <Calendar size={14} /> },
-        { id: 'date-oldest', label: 'Date (Oldest)', icon: <Calendar size={14} /> },
-    ];
+const FiltersButton = () => {
+    const { packages } = usePackageContext();
+    const { searchQuery } = useFilterContext();
+    const [isOpen, setIsOpen] = useState(false);
+    const [groupMenu, setGroupMenu] = useState<{ x: number; y: number; groupType: SidebarGroupType; key: string } | null>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const wrapperRef = useRef<HTMLDivElement>(null);
+    const filterCount = parseSearchQuery(searchQuery).tokens.filter(t => t.field !== 'text').length;
+
+    useKeybindSubscription('toggle_sidebar', e => {
+        // The default key is Tab, which moves between the controls while the panel has focus.
+        if (isOpen && wrapperRef.current?.contains(document.activeElement)) return;
+        e.preventDefault();
+        setIsOpen(!isOpen);
+    }, [isOpen]);
+
+    const openGroupMenu = (e: React.MouseEvent, groupType: SidebarGroupType, key: string) => {
+        e.preventDefault();
+        setGroupMenu({ x: e.clientX, y: e.clientY, groupType, key });
+    };
 
     return (
-        <header className="relative flex flex-col bg-gray-800 border-b border-gray-700 shadow-md z-30 shrink-0">
-            <div className="flex flex-col md:flex-row md:justify-between items-center p-4 gap-4 md:gap-0">
+        <div ref={wrapperRef} className="relative shrink-0">
+            <button
+                ref={triggerRef}
+                onClick={() => setIsOpen(!isOpen)}
+                onContextMenu={e => openGroupMenu(e, 'status', STATUS_FILTERS.ALL)}
+                aria-haspopup="dialog"
+                aria-expanded={isOpen}
+                aria-label={filterCount > 0 ? `Filters, ${filterCount} active` : 'Filters'}
+                title="Filters. Right-click for actions on all packages."
+                className={clsx(
+                    'relative h-11 md:h-10 px-3 inline-flex items-center gap-2 rounded-lg text-sm font-medium transition-colors',
+                    filterCount > 0 || isOpen ? 'bg-blue-600/20 text-blue-300 hover:bg-blue-600/30' : 'bg-gray-700 text-gray-300 hover:bg-gray-600 hover:text-white',
+                )}
+            >
+                <SlidersHorizontal size={17} />
+                <span className="hidden md:inline">Filters</span>
+                {filterCount > 0 && (
+                    <span className="min-w-[18px] h-[18px] px-1 grid place-items-center rounded-full bg-blue-600 text-white text-[11px] tabular-nums max-md:absolute max-md:-top-1 max-md:-right-1">{filterCount}</span>
+                )}
+            </button>
+            <Popover isOpen={isOpen} title="Filters" onClose={() => setIsOpen(false)} triggerRef={triggerRef} align="right" className="w-[420px]">
+                <FilterPanel onFacetContextMenu={openGroupMenu} onClose={() => setIsOpen(false)} />
+            </Popover>
+            {/* Outside the panel, because pressing a menu item closes the panel first. */}
+            {groupMenu && (
+                <SidebarGroupMenu
+                    anchor={groupMenu}
+                    groupType={groupMenu.groupType}
+                    groupKey={groupMenu.key}
+                    packages={packages}
+                    onClose={() => setGroupMenu(null)}
+                />
+            )}
+        </div>
+    );
+};
 
-                {/* Left Group: Toggle + Search */}
-                <div className="flex items-center gap-3 w-full md:flex-1 md:min-w-0 md:mr-8">
-                    {/* Mobile Toggle */}
-                    <button
-                        onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                        className="p-2 -ml-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors shrink-0 md:hidden"
-                        title="Toggle Sidebar"
-                    >
-                        <PanelLeft size={20} />
-                    </button>
-                    {/* Desktop Toggle */}
-                    <button
-                        onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                        className="hidden md:block p-2 -ml-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors shrink-0"
-                        title="Toggle Sidebar"
-                    >
-                        <PanelLeft size={20} />
-                    </button>
+/** Gathers every package with a problem. Absent while there are none. */
+const AttentionButton = () => {
+    const { packages } = usePackageContext();
+    const { searchQuery, setSearchQuery } = useFilterContext();
+    const total = useMemo(() => packages.filter(needsAttention).length, [packages]);
+    if (total === 0) return null;
 
-                    {/* Tokenised search: chips + autocomplete. Each token commits deliberately
-                        (Enter/space/pick), so free typing never thrashes the grid mid-scan. */}
-                    <SearchBar
-                        trailing={
-                            <div className="hidden md:block relative">
-                                <button
-                                    onClick={() => setIsSortDropdownOpen(!isSortDropdownOpen)}
-                                    className={clsx(
-                                        "p-1 rounded hover:bg-gray-600 text-gray-400 hover:text-white transition-colors",
-                                        isSortDropdownOpen && "bg-gray-600 text-white"
-                                    )}
-                                    title="Sort Options"
-                                >
-                                    <ArrowUpDown size={16} />
-                                </button>
-                                <AnimatePresence>
-                                    {isSortDropdownOpen && (
-                                        <motion.div
-                                            initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                                            exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                                            className="absolute right-0 top-full mt-2 w-48 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 overflow-hidden"
-                                        >
-                                            <div className="flex flex-col py-1">
-                                                {sortOptions.map(opt => (
-                                                    <button
-                                                        key={opt.id}
-                                                        onClick={() => {
-                                                            handleSortChange(opt.id);
-                                                            setIsSortDropdownOpen(false);
-                                                        }}
-                                                        className={clsx(
-                                                            "flex items-center gap-2 px-3 py-2 text-sm text-left hover:bg-gray-700 transition-colors",
-                                                            sortMode === opt.id ? "text-blue-400 bg-blue-400/10" : "text-gray-300"
-                                                        )}
-                                                    >
-                                                        {opt.icon}
-                                                        <span>{opt.label}</span>
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </motion.div>
-                                    )}
-                                </AnimatePresence>
-                                {isSortDropdownOpen && (
-                                    <div
-                                        className="fixed inset-0 z-40 bg-transparent"
-                                        onClick={() => setIsSortDropdownOpen(false)}
-                                    />
-                                )}
-                            </div>
-                        }
-                    />
-                </div>
+    const isOn = ATTENTION_STATUSES.every(status => hasToken(searchQuery, 'status', status));
+    // Statuses add up, so any other picked one would dilute the result.
+    const queryWithoutStatus = clearField(searchQuery, 'status');
+    const toggle = () => setSearchQuery(isOn ? queryWithoutStatus : ATTENTION_STATUSES.reduce((query, status) => addToken(query, 'status', status), queryWithoutStatus));
 
-                {/* Right Group: Actions */}
-                <div className="flex items-center justify-between w-full md:w-auto md:justify-end gap-4 shrink-0">
+    return (
+        <button
+            onClick={toggle}
+            aria-pressed={isOn}
+            aria-label={`${total.toLocaleString()} need attention`}
+            title="Missing dependencies, version conflicts, duplicates and corrupt packages"
+            className={clsx(
+                'h-10 px-3 shrink-0 inline-flex items-center gap-1.5 rounded-lg border text-sm transition-colors',
+                isOn ? 'bg-yellow-500 border-yellow-400 text-gray-900' : 'bg-yellow-500/10 border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/20',
+            )}
+        >
+            <AlertTriangle size={15} />
+            <span className="tabular-nums">{total.toLocaleString()}</span>
+            <span className="hidden min-[1100px]:inline">need attention</span>
+        </button>
+    );
+};
 
-                    {/* Mobile-Only Group for Sorting/Tags/View */}
-                    <div className="flex items-center gap-2 md:hidden">
-                        {/* Mobile Sorting */}
-                        <div className="relative shrink-0">
-                            <button
-                                onClick={() => setIsSortDropdownOpen(!isSortDropdownOpen)}
-                                className={clsx(
-                                    "p-2 rounded-lg bg-gray-700 text-gray-400 hover:text-white transition-colors",
-                                    isSortDropdownOpen && "bg-gray-600 text-white"
-                                )}
-                                title="Sort Options"
-                            >
-                                <ArrowUpDown size={18} />
-                            </button>
-                            <AnimatePresence>
-                                {isSortDropdownOpen && (
-                                    <motion.div
-                                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                                        className="absolute left-0 top-full mt-2 w-48 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 overflow-hidden"
-                                        style={{ left: 0 }}
-                                    >
-                                        <div className="flex flex-col py-1">
-                                            {sortOptions.map(opt => (
-                                                <button
-                                                    key={opt.id}
-                                                    onClick={() => {
-                                                        handleSortChange(opt.id);
-                                                        setIsSortDropdownOpen(false);
-                                                    }}
-                                                    className={clsx(
-                                                        "flex items-center gap-2 px-3 py-2 text-sm text-left hover:bg-gray-700 transition-colors",
-                                                        sortMode === opt.id ? "text-blue-400 bg-blue-400/10" : "text-gray-300"
-                                                    )}
-                                                >
-                                                    {opt.icon}
-                                                    <span>{opt.label}</span>
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
-                            {/* Mobile Sort Backdrop */}
-                            {isSortDropdownOpen && (
-                                <div
-                                    className="fixed inset-0 z-40 bg-transparent"
-                                    onClick={() => setIsSortDropdownOpen(false)}
+const ViewToggle = ({ viewMode, setViewMode }: Pick<FilterToolbarProps, 'viewMode' | 'setViewMode'>) => (
+    <div role="group" aria-label="View" className="shrink-0 flex items-center gap-1 bg-gray-700 p-1 rounded-lg">
+        {([['grid', 'Grid view', LayoutGrid], ['list', 'List view', List]] as const).map(([mode, label, Icon]) => (
+            <button
+                key={mode}
+                onClick={() => setViewMode(mode)}
+                aria-pressed={viewMode === mode}
+                aria-label={label}
+                title={label}
+                className={clsx('p-1.5 rounded transition-colors', viewMode === mode ? 'bg-gray-600 text-white shadow' : 'text-gray-400 hover:text-gray-200')}
+            >
+                <Icon size={18} />
+            </button>
+        ))}
+    </div>
+);
+
+const ScanControls = () => {
+    const { loading, scanStages, scanPackages, cancelScan } = usePackageContext();
+    if (!loading) {
+        return <button onClick={() => scanPackages()} aria-label="Refresh packages" title="Refresh packages" className={iconButton}><RefreshCw size={18} /></button>;
+    }
+    return (
+        <div className="shrink-0 flex items-center gap-1">
+            <ScanProgressBar stages={scanStages} variant="circular" />
+            <button onClick={() => cancelScan()} aria-label="Cancel scan" title="Cancel scan" className={clsx(iconButton, 'hover:text-red-500 hover:bg-red-500/10')}><X size={18} /></button>
+        </div>
+    );
+};
+
+const CategoryRow = () => {
+    const { isActive, isShowingAll, pick, showAll } = useCategoryShortcuts();
+    const chip = (isOn: boolean) => clsx('h-10 px-3 shrink-0 inline-flex items-center gap-1.5 rounded-lg text-sm transition-colors', isOn ? 'bg-blue-600 text-white' : 'bg-gray-700/60 text-gray-300');
+    return (
+        <div role="group" aria-label="Categories" className="flex gap-1.5">
+            <button aria-pressed={isShowingAll} onClick={showAll} className={chip(isShowingAll)}>All</button>
+            {CATEGORIES.map(({ type, label, Icon }) => (
+                <button key={type} aria-pressed={isActive(type)} onClick={() => pick(type)} className={chip(isActive(type))}><Icon size={15} />{label}</button>
+            ))}
+        </div>
+    );
+};
+
+/** Search, filters, sorting and view of the package grid. Phones get a second, scrolling row that also holds the categories. */
+export const FilterToolbar = ({ viewMode, setViewMode, gridSize, setGridSize }: FilterToolbarProps) => {
+    const isPhone = useIsPhone();
+    const view = <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />;
+
+    return (
+        <header className="relative z-30 shrink-0 bg-gray-800 border-b border-gray-700 shadow-md">
+            <div className="flex items-center gap-2 px-3 md:px-4 py-3">
+                {isPhone && <LibrarySwitcher />}
+                <SearchBar trailing={!isPhone && <ResultCount />} />
+                <FiltersButton />
+                {!isPhone && (
+                    <>
+                        <AttentionButton />
+                        <div className="ml-auto shrink-0 flex items-center gap-2">
+                            <SortMenu />
+                            {view}
+                            {viewMode === 'grid' && (
+                                <input
+                                    type="range"
+                                    {...GRID_SIZE_PX}
+                                    value={gridSize}
+                                    onChange={e => setGridSize(Number(e.target.value))}
+                                    aria-label="Image size"
+                                    title="Image size"
+                                    className="hidden min-[1100px]:block w-24 h-2 rounded-lg appearance-none cursor-pointer bg-gray-700 accent-blue-500"
                                 />
                             )}
+                            <ScanControls />
                         </div>
-
-                        <div className="flex items-center gap-1 bg-gray-700 p-1 rounded-lg">
-                            <button onClick={() => setViewMode('grid')} className={clsx("p-1.5 rounded", viewMode === 'grid' ? "bg-gray-600 text-white" : "text-gray-400")}><LayoutGrid size={18} /></button>
-                            <button onClick={() => setViewMode('list')} className={clsx("p-1.5 rounded", viewMode === 'list' ? "bg-gray-600 text-white" : "text-gray-400")}><List size={18} /></button>
-                        </div>
-                    </div>
-
-                    {/* Desktop Only Controls */}
-                    <div className="hidden md:flex items-center gap-4">
-                        <div className="flex items-center gap-1 bg-gray-700 p-1 rounded-lg">
-                            <button
-                                onClick={() => setViewMode('grid')}
-                                className={clsx("p-1.5 rounded transition-all", viewMode === 'grid' ? "bg-gray-600 text-white shadow" : "text-gray-400 hover:text-gray-200")}
-                                title="Grid View"
-                            >
-                                <LayoutGrid size={18} />
-                            </button>
-                            <button
-                                onClick={() => setViewMode('list')}
-                                className={clsx("p-1.5 rounded transition-all", viewMode === 'list' ? "bg-gray-600 text-white shadow" : "text-gray-400 hover:text-gray-200")}
-                                title="List View"
-                            >
-                                <List size={18} />
-                            </button>
-                        </div>
-
-                        <div className="w-px h-6 bg-gray-700"></div>
-                    </div>
-
-                    {/* Progress & Refresh */}
-                    <div className="flex items-center gap-4 text-sm text-gray-400 ml-auto md:ml-0">
-                        {loading ? (
-                            <>
-                                <div className="md:hidden">
-                                    <ScanProgressBar stages={scanStages} variant="circular" />
-                                </div>
-                                <div className="hidden md:block">
-                                    <ScanProgressBar stages={scanStages} variant="linear" />
-                                </div>
-                            </>
-                        ) : (
-                            <span className="hidden sm:inline">{filteredPkgs.length} packages found</span>
-                        )}
-                        <button
-                            onClick={() => scanPackages()}
-                            className="p-2 hover:bg-gray-700 rounded-lg text-gray-400 hover:text-white transition-colors"
-                            title="Refresh Packages"
-                        >
-                            <RefreshCw size={20} className={loading ? "animate-spin" : ""} />
-                        </button>
-                        {loading && (
-                            <button
-                                onClick={() => cancelScan()}
-                                className="p-2 hover:bg-red-500/10 rounded-lg text-gray-400 hover:text-red-500 transition-colors"
-                                title="Cancel Scan"
-                            >
-                                <X size={20} />
-                            </button>
-                        )}
-                    </div>
-                </div>
+                    </>
+                )}
             </div>
+            {isPhone && (
+                <div className="flex items-center gap-1.5 px-3 pb-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <AttentionButton />
+                    <SortMenu />
+                    <CategoryRow />
+                    {view}
+                    <ScanControls />
+                </div>
+            )}
+            <ActiveFilters />
         </header>
     );
 };

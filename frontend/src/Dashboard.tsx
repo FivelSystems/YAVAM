@@ -1,7 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import TitleBar from './components/layout/TitleBar';
-import Sidebar from './features/library/Sidebar';
-import { SidebarContainer } from './features/layout/SidebarContainer';
 import { NavigationRail } from './features/layout/NavigationRail';
 import { FilterToolbar } from './features/layout/FilterToolbar';
 import { PackageLayout } from './features/layout/PackageLayout';
@@ -39,7 +37,6 @@ const DashboardContent = () => {
     const {
         viewMode, setViewMode,
         gridSize, setGridSize,
-        isSidebarOpen, setIsSidebarOpen,
         minimizeOnClose, setMinimizeOnClose
     } = useLayoutSettings();
 
@@ -167,7 +164,6 @@ const DashboardContent = () => {
         locatePackage(finalPkg.filePath, activeLibraryPath);
     };
     // -- Keybinds --
-    useKeybindSubscription('toggle_sidebar', () => setIsSidebarOpen(prev => !prev), [setIsSidebarOpen]);
     useKeybindSubscription('toggle_settings', () => setIsSettingsOpen(prev => !prev), [setIsSettingsOpen]);
     useKeybindSubscription('random_pkg', () => {
         if (filteredPkgs.length === 0) return;
@@ -198,23 +194,18 @@ const DashboardContent = () => {
         >
             <TitleBar />
 
-            <div className="flex-1 flex overflow-hidden relative">
+            <div className="flex-1 min-h-0 flex flex-col-reverse md:flex-row overflow-hidden relative">
                 {/* Drag Overlay */}
                 <DragDropOverlay onDrop={handleDrop} />
 
                 <NavigationRail onOpenSettings={() => setIsSettingsOpen(true)} />
 
-                {/* Sidebar */}
-                <SidebarContainer isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen}>
-                    <Sidebar onOpenSettings={() => setIsSettingsOpen(true)} />
-                </SidebarContainer>
-
-                <div className="flex-1 flex flex-col min-w-0 bg-gray-900 relative transition-all duration-300">
+                <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-gray-900 relative">
                     <FilterToolbar
-                        isSidebarOpen={isSidebarOpen}
-                        setIsSidebarOpen={setIsSidebarOpen}
                         viewMode={viewMode}
                         setViewMode={setViewMode}
+                        gridSize={gridSize}
+                        setGridSize={setGridSize}
                     />
 
                     <PackageLayout

@@ -1,18 +1,25 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render as renderElement, screen, fireEvent } from '@testing-library/react';
+import { ActiveFilters } from './ActiveFilters';
 import { SearchBar } from './SearchBar';
 
-// Back the filter context with a real hook so setSearchQuery re-renders the bar.
+const shared = vi.hoisted(() => ({ query: '', listeners: new Set<() => void>() }));
+
+// One real query shared by the field and the chips below it.
 vi.mock('../../../context/FilterContext', async () => {
     const React = await import('react');
+    const subscribe = (notify: () => void) => { shared.listeners.add(notify); return () => { shared.listeners.delete(notify); }; };
     return {
-        useFilterContext: () => {
-            const [searchQuery, setSearchQuery] = React.useState('');
-            const inputRef = React.useRef<HTMLInputElement>(null);
-            return { searchQuery, setSearchQuery, inputRef };
-        },
+        useFilterContext: () => ({
+            searchQuery: React.useSyncExternalStore(subscribe, () => shared.query),
+            setSearchQuery: (next: string) => { shared.query = next; shared.listeners.forEach(notify => notify()); },
+            inputRef: React.useRef<HTMLInputElement>(null),
+        }),
     };
 });
+
+beforeEach(() => { shared.query = ''; });
+const render = (searchBar: React.ReactElement) => renderElement(<>{searchBar}<ActiveFilters /></>);
 
 vi.mock('../../../context/PackageContext', () => ({
     usePackageContext: () => ({
@@ -53,7 +60,7 @@ describe('SearchBar', () => {
         const input = getInput();
         fireEvent.change(input, { target: { value: 'creator:shaper' } });
         fireEvent.keyDown(input, { key: ' ' });
-        expect(screen.getByText('creator:shaper')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Remove filter shaper' })).toBeInTheDocument();
         expect(input.value).toBe('');
     });
 
@@ -62,7 +69,7 @@ describe('SearchBar', () => {
         const input = getInput();
         fireEvent.change(input, { target: { value: 'red creator:shaper' } });
         fireEvent.keyDown(input, { key: ' ' });
-        expect(screen.getByText('creator:shaper')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Remove filter shaper' })).toBeInTheDocument();
         expect(input.value).toBe('red');
     });
 
@@ -72,12 +79,12 @@ describe('SearchBar', () => {
         // Typing a bare word that matches a creator does not auto-apply on Enter…
         fireEvent.change(input, { target: { value: 'shap' } });
         fireEvent.keyDown(input, { key: 'Enter' });
-        expect(screen.queryByText('creator:shaper')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Remove filter shaper' })).not.toBeInTheDocument();
         expect(input.value).toBe('shap');
         // …but clicking the suggestion promotes it to a chip.
         fireEvent.change(input, { target: { value: 'shap' } });
         fireEvent.click(screen.getByText('shaper'));
-        expect(screen.getByText('creator:shaper')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Remove filter shaper' })).toBeInTheDocument();
     });
 
     it('completes a field prefix then its value from suggestions', () => {
@@ -85,7 +92,7 @@ describe('SearchBar', () => {
         const input = getInput();
         fireEvent.change(input, { target: { value: 'creator:dna' } });
         fireEvent.click(screen.getByText('dnaddr'));
-        expect(screen.getByText('creator:dnaddr')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Remove filter dnaddr' })).toBeInTheDocument();
     });
 
     it('removes a chip via its remove button', () => {
@@ -93,8 +100,8 @@ describe('SearchBar', () => {
         const input = getInput();
         fireEvent.change(input, { target: { value: 'creator:shaper' } });
         fireEvent.keyDown(input, { key: ' ' });
-        fireEvent.click(screen.getByRole('button', { name: /remove creator:shaper/i }));
-        expect(screen.queryByText('creator:shaper')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Remove filter shaper' }));
+        expect(screen.queryByRole('button', { name: 'Remove filter shaper' })).not.toBeInTheDocument();
     });
 
     it('removes the last chip on Backspace when the box is empty', () => {
@@ -103,6 +110,6 @@ describe('SearchBar', () => {
         fireEvent.change(input, { target: { value: 'creator:shaper' } });
         fireEvent.keyDown(input, { key: ' ' });
         fireEvent.keyDown(input, { key: 'Backspace' });
-        expect(screen.queryByText('creator:shaper')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Remove filter shaper' })).not.toBeInTheDocument();
     });
 });

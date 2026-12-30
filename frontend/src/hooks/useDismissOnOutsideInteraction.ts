@@ -6,6 +6,8 @@ export interface DismissOptions {
     onDismiss: () => void;
     /** Listeners are attached only while enabled. Default `true`. */
     enabled?: boolean;
+    /** Turn off for overlays whose trigger never scrolls away, so the page scrolling behind them is harmless. Default `true`. */
+    closesOnScroll?: boolean;
 }
 
 const isInside = (insideRefs: React.RefObject<HTMLElement>[], target: Node | null): boolean => {
@@ -21,7 +23,7 @@ const isInside = (insideRefs: React.RefObject<HTMLElement>[], target: Node | nul
  * `onDismiss` is read through a ref so listeners attach once per `enabled`
  * toggle, not on every render of a caller that passes an inline arrow.
  */
-export const useDismissOnOutsideInteraction = ({ insideRefs, onDismiss, enabled = true }: DismissOptions): void => {
+export const useDismissOnOutsideInteraction = ({ insideRefs, onDismiss, enabled = true, closesOnScroll = true }: DismissOptions): void => {
     const onDismissRef = useRef(onDismiss);
     onDismissRef.current = onDismiss;
 
@@ -60,7 +62,7 @@ export const useDismissOnOutsideInteraction = ({ insideRefs, onDismiss, enabled 
         document.addEventListener('touchstart', onPointerDown);
         document.addEventListener('keydown', onKeyDown);
         window.addEventListener('resize', onResize);
-        window.addEventListener('scroll', onScroll, true);
+        if (closesOnScroll) window.addEventListener('scroll', onScroll, true);
         return () => {
             document.removeEventListener('mousedown', onPointerDown);
             document.removeEventListener('touchstart', onPointerDown);
@@ -69,7 +71,7 @@ export const useDismissOnOutsideInteraction = ({ insideRefs, onDismiss, enabled 
             window.removeEventListener('scroll', onScroll, true);
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [enabled, ...insideRefs]);
+    }, [enabled, closesOnScroll, ...insideRefs]);
 };
 
 export default useDismissOnOutsideInteraction;
