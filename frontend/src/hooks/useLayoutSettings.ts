@@ -12,8 +12,7 @@ export interface LayoutSettings {
 export const useLayoutSettings = (): LayoutSettings => {
     // -- State Initialization (Lazy Load) --
     const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
-        return (localStorage.getItem('layout_viewMode') as 'grid' | 'list') ||
-            (window.innerWidth < 768 ? 'list' : 'grid');
+        return (localStorage.getItem('layout_viewMode') as 'grid' | 'list') || 'grid';
     });
 
     const [gridSize, setGridSize] = useState(() => {

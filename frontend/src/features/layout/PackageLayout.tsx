@@ -241,7 +241,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
                 <ScanPendingNotice count={pendingCount} />
 
                 {/* CardGrid Container */}
-                <div ref={scrollContainerRef} className="flex-1 overflow-auto p-4 custom-scrollbar">
+                <div ref={scrollContainerRef} className="flex-1 overflow-auto md:p-4 custom-scrollbar">
                     {!hostLibrariesLoaded ? (libraryLoadFailed ? null : <LibrariesLoadingNotice />)
                     : libraries.length === 0 ? <NoLibrariesNotice onAddLibrary={canAddLibrary ? browseAndAdd : undefined} />
                     : scanSlots.phase === 'held' ? <ScanHoldNotice stages={scanStages} /> : <CardGrid
