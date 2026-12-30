@@ -19,16 +19,24 @@ func TestDataDirHonoursOverride(t *testing.T) {
 	}
 }
 
-func TestDataDirDefault(t *testing.T) {
-	t.Setenv(dataDirEnvVar, "")
+func TestDefaultDataDirIsUserDataOnlyInReleases(t *testing.T) {
 	configDir, err := os.UserConfigDir()
 	if err != nil {
 		t.Skip("no user config dir")
 	}
-	userData := filepath.Join(configDir, "YAVAM")
+	isUserData := defaultDataDir() == filepath.Join(configDir, "YAVAM")
 
-	isUserData := DataDir() == userData
-	if isUserData == isDevBuild {
-		t.Errorf("DataDir() = %q with isDevBuild=%v", DataDir(), isDevBuild)
+	if isUserData != defaultsToUserData {
+		t.Errorf("defaultDataDir() = %q, want user data folder: %v", defaultDataDir(), defaultsToUserData)
 	}
+}
+
+func TestDataDirRefusesUserDataInTests(t *testing.T) {
+	t.Setenv(dataDirEnvVar, "")
+	defer func() {
+		if recover() == nil {
+			t.Error("DataDir() returned a folder in a test that did not set one")
+		}
+	}()
+	DataDir()
 }
