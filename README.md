@@ -76,9 +76,9 @@ anytime — your data is always kept.
 This is built with **Wails** (Go + React + TypeScript). We keep the codebase clean and modular!
 
 ### Prerequisites
-- **Go**: v1.21 or higher
-- **Node.js**: v20+
-- **Wails CLI**: `go install github.com/wailsapp/wails/v2/cmd/wails@latest`
+- **Go**: v1.26 or higher
+- **Node.js**: v22.12 or higher
+- **Wails CLI**: `go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.7`
 
 ### If you want to use my setup:
 1. Install [Scoop](https://scoop.sh/)
@@ -88,8 +88,7 @@ This is built with **Wails** (Go + React + TypeScript). We keep the codebase cle
 ```powershell
 irm -useb get.scoop.sh | iex
 scoop install git go nodejs-lts
-go install github.com/wailsapp/wails/v2/cmd/wails@latest
-go get modernc.org/sqlite
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.7
 ```
 
 ### Build It
