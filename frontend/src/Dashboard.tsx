@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import TitleBar from './components/layout/TitleBar';
 import Sidebar from './features/library/Sidebar';
 import { SidebarContainer } from './features/layout/SidebarContainer';
+import { NavigationRail } from './features/layout/NavigationRail';
 import { FilterToolbar } from './features/layout/FilterToolbar';
 import { PackageLayout } from './features/layout/PackageLayout';
 import { SystemModals } from './features/system/SystemModals';
@@ -200,6 +201,8 @@ const DashboardContent = () => {
             <div className="flex-1 flex overflow-hidden relative">
                 {/* Drag Overlay */}
                 <DragDropOverlay onDrop={handleDrop} />
+
+                <NavigationRail onOpenSettings={() => setIsSettingsOpen(true)} />
 
                 {/* Sidebar */}
                 <SidebarContainer isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen}>

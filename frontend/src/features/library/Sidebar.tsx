@@ -1,7 +1,6 @@
-import { ChevronDown, ChevronRight, Layers, Package, Settings, Trash2, GripVertical, Heart, Boxes, Users, Tags, Scale, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Package, Settings, Heart, Boxes, Users, Tags, Scale, X } from 'lucide-react';
 import clsx from 'clsx';
-import { useMemo, useState, useEffect } from 'react';
-import { Reorder, useDragControls } from "framer-motion";
+import { useMemo, useState } from 'react';
 import { usePackageContext } from '../../context/PackageContext';
 import { useFilterContext } from '../../context/FilterContext';
 import { useLibraryContext } from '../../context/LibraryContext';
@@ -10,43 +9,9 @@ import { hasToken, toggleToken, getRating, setRating, licenseSlug, isNonRedistri
 import { FilterDropdown, FilterOption, badgeTone } from '../../components/ui/FilterDropdown';
 import { Toggle } from '../../components/ui/Toggle';
 import { RatingStars } from '../../components/ui/RatingStars';
-import { getStoredToken } from '../../services/auth';
+import { libraryName } from '../../utils/libraryName';
+import { LibraryList } from './LibraryList';
 import { SidebarGroupMenu, SidebarGroupType, isStandalone } from './SidebarGroupMenu';
-
-// Simple Library Item Component
-const SidebarLibraryItem = ({ lib, isActive, count, onSelect, onRemove }: { lib: string, isActive: boolean, count?: number, onSelect: () => void, onRemove?: (lib: string) => void }) => {
-    const controls = useDragControls();
-    return (
-        <Reorder.Item value={lib} dragListener={false} dragControls={controls} className="relative" layout>
-            <div className={clsx("flex items-center group px-2 py-1.5 rounded hover:bg-gray-700 cursor-pointer overflow-hidden select-none border border-transparent", isActive ? "bg-blue-600/10 border-blue-600/20" : "")}>
-                <div
-                    onPointerDown={(e) => controls.start(e)}
-                    className="mr-2 cursor-grab text-gray-500 hover:text-gray-200 active:cursor-grabbing p-0.5 rounded touch-none flex items-center justify-center shrink-0"
-                >
-                    <GripVertical size={14} />
-                </div>
-
-                <div className="flex-1 min-w-0" onClick={onSelect}>
-                    <div className={clsx("text-sm font-medium truncate flex justify-between items-center", isActive ? "text-blue-400" : "text-gray-300")}>
-                        <span className="truncate">{lib.split(/[/\\]/).pop()}</span>
-                        {count !== undefined && <span className="text-[10px] bg-gray-900/50 text-gray-400 px-1.5 rounded-full ml-1">{count}</span>}
-                    </div>
-                    <div className="text-[10px] text-gray-600 truncate" title={lib}>{lib}</div>
-                </div>
-
-                {onRemove && (
-                    <button
-                        onClick={(e) => { e.stopPropagation(); onRemove(lib); }}
-                        className="p-1.5 text-gray-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all shrink-0"
-                        title="Remove Library"
-                    >
-                        <Trash2 size={14} />
-                    </button>
-                )}
-            </div>
-        </Reorder.Item>
-    );
-};
 
 type SidebarProps = {
     // UI Only Props
@@ -70,53 +35,13 @@ const Sidebar = ({ onOpenSettings }: SidebarProps) => {
     const favoriteActive = hasToken(searchQuery, 'favorite', 'true');
     const toggleFavorite = () => setSearchQuery(toggleToken(searchQuery, 'favorite', 'true'));
 
-    const {
-        libraries, activeLibIndex, selectLibrary,
-        removeLibrary, reorderLibraries, browseAndAdd
-    } = useLibraryContext();
+    const { libraries, activeLibIndex, selectLibrary } = useLibraryContext();
 
     // Local State
     const [isLibDropdownOpen, setIsLibDropdownOpen] = useState(false);
     const [contextMenu, setContextMenu] = useState<{ open: boolean, x: number, y: number, groupType: SidebarGroupType, key: string } | null>(null);
-    const [libraryCounts, setLibraryCounts] = useState<Record<string, number>>({});
-
-    // Fetch Library Counts (Unified)
-    useEffect(() => {
-        if (!libraries || libraries.length === 0) return;
-
-        const fetchCounts = async () => {
-            try {
-                let counts: Record<string, number> = {};
-                // @ts-ignore
-                if (window.go && window.go.main && window.go.main.App) {
-                    // Desktop
-                    // @ts-ignore
-                    counts = await window.go.main.App.GetLibraryCounts(libraries);
-                } else {
-                    // Web
-                    const res = await fetch('/api/library/counts', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${getStoredToken() || ''}`
-                        },
-                        body: JSON.stringify({ libraries })
-                    });
-                    if (res.ok) {
-                        counts = await res.json();
-                    }
-                }
-                setLibraryCounts(counts);
-            } catch (e) {
-                console.error("Failed to fetch library counts:", e);
-            }
-        };
-
-        fetchCounts();
-    }, [libraries, packages]);
-
     const currentLibPath = libraries && libraries[activeLibIndex] ? libraries[activeLibIndex] : "No Library Selected";
-    const currentLibName = currentLibPath.split(/[/\\]/).pop() || "Library";
+    const currentLibName = libraryName(currentLibPath);
 
     const handleContextMenu = (e: React.MouseEvent, groupType: SidebarGroupType, key: string) => {
         e.preventDefault();
@@ -206,8 +131,8 @@ const Sidebar = ({ onOpenSettings }: SidebarProps) => {
 
     return (
         <aside className="w-64 h-full bg-gray-800 border-r border-gray-700 flex flex-col shadow-xl z-20">
-            {/* Header */}
-            <div className="p-4 border-b border-gray-700 bg-gray-800/50">
+            {/* On desktop widths the navigation rail holds these controls. */}
+            <div className="md:hidden p-4 border-b border-gray-700 bg-gray-800/50">
                 <div className="flex items-center gap-2 mb-2">
                     <div className="bg-blue-600 p-1.5 rounded-lg shrink-0">
                         <Package className="text-white" size={20} />
@@ -249,34 +174,7 @@ const Sidebar = ({ onOpenSettings }: SidebarProps) => {
                             <>
                                 <div className="fixed inset-0 z-10" onClick={() => setIsLibDropdownOpen(false)}></div>
                                 <div className="absolute top-full left-0 mt-2 w-72 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-20 py-2 flex flex-col max-h-[80vh] overflow-y-auto">
-                                    <Reorder.Group
-                                        axis="y"
-                                        values={libraries}
-                                        onReorder={(newOrder) => reorderLibraries && reorderLibraries(newOrder)}
-                                        className="flex flex-col gap-0.5 px-1"
-                                        layoutScroll
-                                    >
-                                        {libraries.map((lib, idx) => (
-                                            <SidebarLibraryItem
-                                                key={lib}
-                                                lib={lib}
-                                                isActive={idx === activeLibIndex}
-                                                count={libraryCounts[lib]}
-                                                onSelect={() => { selectLibrary(idx); setIsLibDropdownOpen(false); }}
-                                                onRemove={removeLibrary}
-                                            />
-                                        ))}
-                                    </Reorder.Group>
-                                    <div className="border-t border-gray-700/50 mt-1 pt-1 px-1 pb-1">
-                                        {browseAndAdd && (
-                                            <button
-                                                onClick={() => { browseAndAdd(); setIsLibDropdownOpen(false); }}
-                                                className="w-full px-2 py-1.5 text-xs bg-gray-700 hover:bg-gray-600 text-blue-400 rounded transition-colors flex items-center justify-center gap-1.5"
-                                            >
-                                                <Layers size={12} /> Add Library
-                                            </button>
-                                        )}
-                                    </div>
+                                    <LibraryList onDone={() => setIsLibDropdownOpen(false)} />
                                 </div>
                             </>
                         )}
