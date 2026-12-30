@@ -1,3 +1,4 @@
+import { canonicalStatus } from './vocabulary';
 import { ParsedQuery, SearchToken, TokenField, TokenOp } from './types';
 
 const KNOWN_FIELDS: readonly TokenField[] = [
@@ -49,6 +50,10 @@ const parseChunk = (chunk: string): SearchToken | null => {
         if ((KNOWN_FIELDS as readonly string[]).includes(maybeField)) {
             const value = body.slice(colon + 1).trim();
             if (!value) return null;
+            if (maybeField === 'status') {
+                const status = canonicalStatus(value.toLowerCase());
+                return { field: 'status', op, value: status, raw: `${chunk.slice(0, chunk.indexOf(':'))}:${status}` };
+            }
             return { field: maybeField as TokenField, op, value: value.toLowerCase(), raw: chunk };
         }
     }

@@ -48,22 +48,18 @@ const isStandalone = (pkg: VarPackage): boolean => {
     return !deps || Object.keys(deps).length === 0;
 };
 
-const matchStatus = (value: string, pkg: VarPackage): boolean => {
+export const matchStatus = (value: string, pkg: VarPackage): boolean => {
     const corrupt = !!pkg.isCorrupt;
     switch (value) {
         case 'enabled': return pkg.isEnabled && !corrupt;
         case 'disabled': return !pkg.isEnabled && !corrupt;
-        case 'missing':
-        case 'missing-deps': return !!pkg.missingDeps?.length && !corrupt;
+        case 'missing': return !!pkg.missingDeps?.length && !corrupt;
         case 'corrupt': return corrupt;
-        case 'duplicate':
-        case 'conflict':
-        case 'version-conflicts': return !!pkg.isDuplicate && !corrupt;
-        case 'exact-duplicate':
-        case 'exact-duplicates': return !!pkg.isExactDuplicate && !corrupt;
+        case 'obsolete': return !!pkg.isDuplicate && !corrupt;
+        case 'duplicate': return !!pkg.isExactDuplicate && !corrupt;
         case 'removable': return !!pkg.isRemovable && !corrupt;
         // No dependants (removable) and no dependencies (standalone) are the two
-        // orthogonal dependency-relationship axes surfaced in the sidebar.
+        // orthogonal dependency-relationship axes offered in the filter panel.
         case 'standalone': return isStandalone(pkg) && !corrupt;
         // hidden/visible depend on the dependency-visibility mode, which is not
         // built yet — treat as non-constraining for now.
@@ -74,7 +70,7 @@ const matchStatus = (value: string, pkg: VarPackage): boolean => {
 /**
  * Evaluate a `rating:` value against the package's stored rating. Supports an
  * exact value (`rating:3`) or a single bound (`rating:>=4`, `rating:<2`). The
- * sidebar star emits the exact form; the bounded forms are search-only.
+ * filter panel stars emit the exact form; the bounded forms are search-only.
  */
 const matchRating = (value: string, pkg: VarPackage): boolean => {
     const rating = pkg.rating ?? 0;
@@ -90,7 +86,7 @@ const matchRating = (value: string, pkg: VarPackage): boolean => {
     }
 };
 
-const matchType = (value: string, pkg: VarPackage): boolean => {
+export const matchType = (value: string, pkg: VarPackage): boolean => {
     if (pkg.categories && pkg.categories.length > 0) {
         return pkg.categories.some(c => c.toLowerCase() === value);
     }

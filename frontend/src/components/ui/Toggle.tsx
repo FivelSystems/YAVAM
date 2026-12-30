@@ -5,6 +5,8 @@ interface ToggleProps {
     onChange: (checked: boolean) => void;
     label?: string; // Optional side label
     description?: string; // Optional description
+    /** Names the switch when its visible label is outside this component. */
+    ariaLabel?: string;
     /** Optional leading icon, rendered before the label (e.g. a Heart for favourites). */
     icon?: React.ReactNode;
     disabled?: boolean;
@@ -17,6 +19,7 @@ export const Toggle = ({
     onChange,
     label,
     description,
+    ariaLabel = label,
     icon,
     disabled = false,
     variant = 'primary',
@@ -46,6 +49,9 @@ export const Toggle = ({
 
             <button
                 type="button"
+                role="switch"
+                aria-checked={checked}
+                aria-label={ariaLabel}
                 onClick={() => !disabled && onChange(!checked)}
                 className={clsx(
                     "relative inline-flex items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900",

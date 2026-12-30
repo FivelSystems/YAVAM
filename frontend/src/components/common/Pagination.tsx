@@ -8,9 +8,14 @@ import { PageJumpForm } from './PageJumpForm';
 import { PAGINATION_STRINGS as strings } from '../../config/uiStrings';
 import { FIRST_PAGE, clampPage, lastPage } from '../../utils/pagination';
 
-const MAX_VISIBLE_PAGE_BUTTONS = 9;
-const CONTROL_ICON_SIZE = 16;
+/** Numbers and gaps together. The row keeps this length, so the arrows stay under the pointer while paging. */
+const MAX_SLOTS = 7;
+/** First or last page, the gap and the pages up to the middle slot. */
+const EDGE_PAGES = MAX_SLOTS - 2;
+const CONTROL_ICON_SIZE = 18;
 const POPOVER_WIDTH_CLASS = 'w-64';
+/** `Button` rings on every focus, which would leave an outline on the last clicked control. */
+const KEYBOARD_FOCUS_ONLY = 'focus:ring-0 focus:ring-offset-0 focus-visible:ring-2 focus-visible:ring-blue-400';
 
 interface PaginationProps {
     currentPage: number;
@@ -21,28 +26,24 @@ interface PaginationProps {
 
 type PageSlot = { kind: 'page'; page: number } | { kind: 'gap'; key: string };
 
-const buildPageSlots = (currentPage: number, totalPages: number): PageSlot[] => {
-    let startPage = Math.max(FIRST_PAGE, currentPage - Math.floor(MAX_VISIBLE_PAGE_BUTTONS / 2));
-    const endPage = Math.min(totalPages, startPage + MAX_VISIBLE_PAGE_BUTTONS - 1);
-    startPage = Math.max(FIRST_PAGE, endPage - MAX_VISIBLE_PAGE_BUTTONS + 1);
+const pageRange = (first: number, last: number): PageSlot[] =>
+    Array.from({ length: last - first + 1 }, (_, offset) => ({ kind: 'page', page: first + offset }));
 
-    const slots: PageSlot[] = [];
-    if (startPage > FIRST_PAGE) {
-        slots.push({ kind: 'page', page: FIRST_PAGE });
-        if (startPage > FIRST_PAGE + 1) slots.push({ kind: 'gap', key: 'gap-start' });
-    }
-    for (let page = startPage; page <= endPage; page++) slots.push({ kind: 'page', page });
-    if (endPage < totalPages) {
-        if (endPage < totalPages - 1) slots.push({ kind: 'gap', key: 'gap-end' });
-        slots.push({ kind: 'page', page: totalPages });
-    }
-    return slots;
+const buildPageSlots = (currentPage: number, totalPages: number): PageSlot[] => {
+    if (totalPages <= MAX_SLOTS) return pageRange(FIRST_PAGE, totalPages);
+
+    const first = pageRange(FIRST_PAGE, FIRST_PAGE);
+    const last = pageRange(totalPages, totalPages);
+    const gap = (key: string): PageSlot => ({ kind: 'gap', key });
+    if (currentPage < EDGE_PAGES) return [...pageRange(FIRST_PAGE, EDGE_PAGES), gap('gap-end'), ...last];
+    if (currentPage > totalPages - EDGE_PAGES + 1) return [...first, gap('gap-start'), ...pageRange(totalPages - EDGE_PAGES + 1, totalPages)];
+    return [...first, gap('gap-start'), ...pageRange(currentPage - 1, currentPage + 1), gap('gap-end'), ...last];
 };
 
 /**
- * Page controls plus the "where am I" text. Below `md` it is previous / next
+ * Page controls. Below `md` it is previous / next
  * around a tappable `Page N of M` that opens the jump sheet; from `md` up it
- * shows numbered buttons whose gaps open the jump popover.
+ * shows the item range and, centred, numbered buttons whose gaps open the jump popover.
  */
 export const Pagination: React.FC<PaginationProps> = ({ currentPage, totalItems, itemsPerPage, onChange }) => {
     const totalPages = lastPage(totalItems, itemsPerPage);
@@ -77,44 +78,44 @@ export const Pagination: React.FC<PaginationProps> = ({ currentPage, totalItems,
             <Button
                 key={page}
                 size="icon"
-                variant={isActive ? 'primary' : 'secondary'}
+                variant={isActive ? 'primary' : 'ghost'}
                 onClick={() => onChange(page)}
                 aria-current={isActive ? 'page' : undefined}
                 aria-label={strings.goToPageNumber(page)}
-                className={clsx(isActive && 'font-bold ring-2 ring-white/80 ring-offset-1 ring-offset-gray-900 underline underline-offset-4')}
+                className={clsx(KEYBOARD_FOCUS_ONLY, 'md:min-w-8 md:px-2 md:text-sm tabular-nums', isActive && 'font-semibold')}
             >
-                {page}
+                {numberFormat.format(page)}
             </Button>
         );
     };
 
     return (
-        <div className="flex items-center justify-between gap-4 w-full select-none">
-            <p className="hidden md:block text-xs text-gray-400 whitespace-nowrap" aria-live="polite">
-                <span className="font-medium text-gray-200">{strings.pageOf(formattedPage, formattedTotalPages)}</span>
-                <span className="mx-2 text-gray-600" aria-hidden="true">|</span>
+        <div className="md:grid md:grid-cols-[1fr_auto_1fr] items-center gap-4 w-full select-none">
+            <p className="hidden md:block text-xs text-gray-400 whitespace-nowrap tabular-nums">
                 {strings.itemRange(numberFormat.format(firstItem), numberFormat.format(lastItem), numberFormat.format(totalItems))}
             </p>
+            <span className="sr-only" aria-live="polite">{strings.pageOf(formattedPage, formattedTotalPages)}</span>
 
             <nav aria-label={strings.navigationLabel} className="flex items-center justify-between gap-2 md:gap-1 w-full md:w-auto">
                 <Button
                     size="icon"
-                    variant="secondary"
+                    variant="ghost"
                     onClick={() => onChange(FIRST_PAGE)}
                     disabled={isFirst}
                     title={strings.firstPage}
                     aria-label={strings.firstPage}
-                    className="hidden md:inline-flex"
+                    className={clsx(KEYBOARD_FOCUS_ONLY, 'hidden md:inline-flex')}
                 >
                     <ChevronsLeft size={CONTROL_ICON_SIZE} />
                 </Button>
                 <Button
                     size="icon"
-                    variant="secondary"
+                    variant="ghost"
                     onClick={() => onChange(currentPage - 1)}
                     disabled={isFirst}
                     title={strings.previousPage}
                     aria-label={strings.previousPage}
+                    className={KEYBOARD_FOCUS_ONLY}
                 >
                     <ChevronLeft size={CONTROL_ICON_SIZE} />
                 </Button>
@@ -142,6 +143,7 @@ export const Pagination: React.FC<PaginationProps> = ({ currentPage, totalItems,
                                 title={strings.jumpToPage}
                                 aria-label={strings.jumpToPage}
                                 aria-haspopup="dialog"
+                                className={KEYBOARD_FOCUS_ONLY}
                             >
                                 ...
                             </Button>
@@ -150,22 +152,23 @@ export const Pagination: React.FC<PaginationProps> = ({ currentPage, totalItems,
 
                 <Button
                     size="icon"
-                    variant="secondary"
+                    variant="ghost"
                     onClick={() => onChange(currentPage + 1)}
                     disabled={isLast}
                     title={strings.nextPage}
                     aria-label={strings.nextPage}
+                    className={KEYBOARD_FOCUS_ONLY}
                 >
                     <ChevronRight size={CONTROL_ICON_SIZE} />
                 </Button>
                 <Button
                     size="icon"
-                    variant="secondary"
+                    variant="ghost"
                     onClick={() => onChange(totalPages)}
                     disabled={isLast}
                     title={strings.lastPage}
                     aria-label={strings.lastPage}
-                    className="hidden md:inline-flex"
+                    className={clsx(KEYBOARD_FOCUS_ONLY, 'hidden md:inline-flex')}
                 >
                     <ChevronsRight size={CONTROL_ICON_SIZE} />
                 </Button>

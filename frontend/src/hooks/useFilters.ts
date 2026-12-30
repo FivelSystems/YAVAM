@@ -8,19 +8,17 @@ import {
 
 export const useFilters = (packages: VarPackage[], scanSlots: ScanSlots = IDLE_SLOTS) => {
     // The tokenised query is the single source of truth for filtering. The
-    // sidebar composes it (status:/creator:/type: tokens) exactly like the
+    // filter panel composes it (status:/creator:/type: tokens) exactly like the
     // searchbar chips do, so there is no parallel filter state to keep in sync.
     const [searchQuery, setSearchQuery] = useState("");
     const inputRef = useRef<HTMLInputElement>(null);
 
     // Sort State
     const [sortMode, setSortMode] = useState<string>(localStorage.getItem("sortMode") || 'name-asc');
-    const [isSortDropdownOpen, setIsSortDropdownOpen] = useState(false);
 
     const handleSortChange = (mode: string) => {
         setSortMode(mode);
         localStorage.setItem("sortMode", mode);
-        setIsSortDropdownOpen(false);
     };
 
     const ledgerRef = useRef<SlotLedger | null>(null);
@@ -57,7 +55,6 @@ export const useFilters = (packages: VarPackage[], scanSlots: ScanSlots = IDLE_S
     return {
         searchQuery, setSearchQuery, inputRef,
         sortMode, setSortMode,
-        isSortDropdownOpen, setIsSortDropdownOpen,
         handleSortChange,
         filteredPkgs: slotView.packages,
         pendingCount: slotView.pendingCount,

@@ -1,6 +1,7 @@
 # Design: Left sidebar filter panel layout
 
-> **Status:** Implemented on `feature/ui-rework`.
+> **Status:** Superseded. The side panel was replaced by the navigation rail and the
+> search bar's Filters panel (`frontend/src/features/library/FilterPanel.tsx`).
 > **Roadmap:** [Smart search + sidebar redesign](../roadmap/search.md) (the
 > icon-only sidebar described there is a later, larger rework; this spec covers
 > the current full-width sidebar's filter panel and is a compatible stepping

@@ -1,8 +1,8 @@
 import { parseSearchQuery, buildQueryString } from './parse';
-import { TokenField } from './types';
+import { SearchToken, TokenField } from './types';
 
 /**
- * Query-string editing helpers shared by the searchbar chips and the sidebar,
+ * Query-string editing helpers shared by the search bar and the filter panel,
  * so both compose the *same* tokenised query instead of parallel filter state.
  * Each function takes and returns a raw query string; combining semantics stay
  * in the matcher (same field ORs, different fields AND).
@@ -23,13 +23,13 @@ export const hasToken = (query: string, field: TokenField, value: string): boole
 export const hasField = (query: string, field: TokenField): boolean =>
     parseSearchQuery(query).tokens.some(t => t.op === 'require' && t.field === field);
 
+/** Add a `require` token, lifting an exclusion of the same value: both together would match nothing. */
 export const addToken = (query: string, field: TokenField, value: string): string => {
     if (hasToken(query, field, value)) return query;
-    const tokens = [
-        ...parseSearchQuery(query).tokens,
-        ...parseSearchQuery(formatChunk(field, value)).tokens,
-    ];
-    return buildQueryString(tokens);
+    const kept = parseSearchQuery(query).tokens.filter(
+        t => !(t.op === 'exclude' && t.field === field && t.value === value.toLowerCase()),
+    );
+    return buildQueryString([...kept, ...parseSearchQuery(formatChunk(field, value)).tokens]);
 };
 
 export const removeToken = (query: string, field: TokenField, value: string): string => {
@@ -44,6 +44,12 @@ export const toggleToken = (query: string, field: TokenField, value: string): st
     hasToken(query, field, value)
         ? removeToken(query, field, value)
         : addToken(query, field, value);
+
+/** Switch a token between "only these" and "not these". */
+export const invertToken = (token: SearchToken): SearchToken =>
+    token.op === 'exclude'
+        ? { ...token, op: 'require', raw: token.raw.slice(1) }
+        : { ...token, op: 'exclude', raw: `-${token.raw.replace(/^\+/, '')}` };
 
 /** Drop every `require` token of a field (e.g. "All Packages" clearing `status:`). */
 export const clearField = (query: string, field: TokenField): string =>

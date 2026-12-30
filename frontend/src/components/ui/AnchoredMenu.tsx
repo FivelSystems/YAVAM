@@ -13,6 +13,9 @@ interface AnchoredMenuProps {
      * `AnchoredMenu` only while open; there is no "mounted but closed" state. */
     anchor: { x: number; y: number };
     onClose: () => void;
+    /** The button that toggles this popover. Pressing it is not an outside press,
+     * so its own handler can close the popover instead of reopening it. */
+    triggerRef?: React.RefObject<HTMLElement>;
     children: React.ReactNode;
     /** Width stays caller-defined (56 vs 40 Tailwind units today). */
     className?: string;
@@ -31,7 +34,7 @@ const MenuCloseContext = createContext<() => void>(() => {});
  * `ContextMenu` and `SidebarGroupMenu` compose {@link MenuItem} and
  * {@link MenuDivider} as children.
  */
-export const AnchoredMenu = ({ anchor, onClose, children, className, role = 'menu', ariaLabel }: AnchoredMenuProps) => {
+export const AnchoredMenu = ({ anchor, onClose, triggerRef, children, className, role = 'menu', ariaLabel }: AnchoredMenuProps) => {
     const ref = useRef<HTMLDivElement>(null);
     const [position, setPosition] = useState({ top: anchor.y, left: anchor.x });
     const [maxHeight, setMaxHeight] = useState(() => window.innerHeight - 2 * EDGE_INSET_PX);
@@ -57,7 +60,7 @@ export const AnchoredMenu = ({ anchor, onClose, children, className, role = 'men
         setMaxHeight(viewportHeight - 2 * EDGE_INSET_PX);
     }, [anchor.x, anchor.y]);
 
-    useDismissOnOutsideInteraction({ insideRefs: [ref], onDismiss: onClose });
+    useDismissOnOutsideInteraction({ insideRefs: triggerRef ? [ref, triggerRef] : [ref], onDismiss: onClose });
 
     return createPortal(
         <MenuCloseContext.Provider value={onClose}>

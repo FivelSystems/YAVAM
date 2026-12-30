@@ -1,12 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 
 export interface LayoutSettings {
     viewMode: 'grid' | 'list';
     setViewMode: (v: 'grid' | 'list') => void;
     gridSize: number;
     setGridSize: (v: number) => void;
-    isSidebarOpen: boolean;
-    setIsSidebarOpen: React.Dispatch<React.SetStateAction<boolean>>;
     minimizeOnClose: boolean;
     setMinimizeOnClose: (v: boolean) => void;
 }
@@ -22,33 +20,6 @@ export const useLayoutSettings = (): LayoutSettings => {
         const stored = localStorage.getItem('layout_gridSize');
         return stored ? parseInt(stored, 10) : 200;
     });
-
-    // The sidebar is navigation state, not a persisted display preference — it
-    // gates access to the library switcher itself, unlike viewMode/gridSize/
-    // sortMode. Desktop always starts open; mobile always starts closed. Either
-    // can still be toggled within the session, that toggle just isn't remembered
-    // across loads or breakpoint crossings.
-    const [isSidebarOpen, _setIsSidebarOpen] = useState(() => window.innerWidth > 768);
-    const isMobileRef = useRef(window.innerWidth <= 768);
-
-    const setIsSidebarOpen: React.Dispatch<React.SetStateAction<boolean>> = (value) => {
-        _setIsSidebarOpen(prev => (typeof value === 'function' ? (value as (p: boolean) => boolean)(prev) : value));
-    };
-
-    // Pure CSS (Tailwind `md:` classes) already reacts live to resizing; this
-    // only re-syncs the JS-computed open/closed state, which is otherwise fixed
-    // at mount — closing the drawer when live-resizing into mobile, and
-    // reopening it when resizing back out to desktop.
-    useEffect(() => {
-        const handleResize = () => {
-            const isMobile = window.innerWidth <= 768;
-            if (isMobile === isMobileRef.current) return;
-            isMobileRef.current = isMobile;
-            _setIsSidebarOpen(!isMobile);
-        };
-        window.addEventListener('resize', handleResize);
-        return () => window.removeEventListener('resize', handleResize);
-    }, []);
 
     const [minimizeOnClose, setMinimizeOnClose] = useState(() => {
         return localStorage.getItem('app_minimizeOnClose') === 'true';
@@ -76,7 +47,6 @@ export const useLayoutSettings = (): LayoutSettings => {
     return {
         viewMode, setViewMode,
         gridSize, setGridSize,
-        isSidebarOpen, setIsSidebarOpen,
         minimizeOnClose, setMinimizeOnClose
     };
 };

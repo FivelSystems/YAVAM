@@ -4,7 +4,7 @@
 > **Now / Next / Later** — plus **Ideas**, and each links to a per-capability file.
 > Forward-looking ideas and plans live here; `TODO.md` is only for tasks doable today.
 >
-> Baseline v1.3.19 → milestone `2.0`. Last updated: 2026-07-03.
+> Baseline v1.3.19 → milestone `2.0`. Last updated: 2026-12-30.
 
 ## Status legend
 
@@ -38,13 +38,13 @@ Every capability carries a status, shown in its header and the tables below:
 | Status | Capability | Targets | Notes |
 |---|---|---|---|
 | 🔨 | [SQLite foundation + card rework](roadmap/sqlite-foundation.md) | 2.0 | Foundational. Finishing the P0 regression below. |
+| 🔨 | [Smart search + sidebar redesign](roadmap/search.md) | 2.0 | Search bar, filters and navigation menu are on `main`; the creator view is next. |
 | 🔨 | Update channels (Stable/Unstable) | — | Off-roadmap; landed on `main`, verifying. See [RELEASING.md](RELEASING.md). |
 
 ## Next
 
 | Status | Capability | Targets | Notes |
 |---|---|---|---|
-| 📋 | [Smart search + sidebar redesign](roadmap/search.md) | 2.0 | Highest-value layer on the DB; searchbar first, then creator view. |
 | 📋 | [Favourites, ratings, license filter](roadmap/ratings-favorites.md) | 2.0 | Thin layer on the same DB. |
 
 ## Later

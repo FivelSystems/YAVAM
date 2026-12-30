@@ -1,23 +1,22 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { clsx } from 'clsx';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Search, X, Hash } from 'lucide-react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { Button } from '../../../components/ui/Button';
+import { STATUS_FILTERS } from '../../../constants';
 import { useFilterContext } from '../../../context/FilterContext';
+import { useKeybindSubscription } from '../../../context/KeybindContext';
 import { usePackageContext } from '../../../context/PackageContext';
-import { parseSearchQuery, buildQueryString } from '../../../utils/search';
+import { useDismissOnOutsideInteraction } from '../../../hooks/useDismissOnOutsideInteraction';
+import { useIsPhone } from '../../../hooks/useIsPhone';
+import { PackageGroupType } from '../../../utils/packageGroup';
+import { buildQueryString, invertToken, licenseSlug, parseSearchQuery, SearchToken, TokenField } from '../../../utils/search';
 import { getSuggestions, SearchVocabulary, Suggestion } from '../../../utils/search/suggest';
-import { licenseSlug } from '../../../utils/search/license';
-import { SearchToken } from '../../../utils/search/types';
+import { FilterPanel } from '../FilterPanel';
+import { countMatches } from '../packageFacets';
+import { SidebarGroupMenu } from '../SidebarGroupMenu';
+import { FoldedTerms, SearchTerm, TermRuler, useFoldedCount } from './SearchTerm';
 
-interface SearchBarProps {
-    /** Rendered at the right edge inside the pill (e.g. the sort control). */
-    trailing?: React.ReactNode;
-}
-
-const tokenTone = (token: SearchToken): string => {
-    if (token.op === 'exclude') return 'bg-red-500/15 text-red-300 border-red-500/30';
-    return 'bg-blue-500/15 text-blue-300 border-blue-500/30';
-};
+const SURFACE_GAP_PX = 8;
 
 /** The whitespace-delimited word currently under the caret (empty after a space). */
 const currentChunk = (draft: string): string =>
@@ -33,26 +32,48 @@ const isStructuredToken = (chunk: string): boolean => {
     return !!token && token.field !== 'text' && !!token.value;
 };
 
-const splitQuery = (query: string): { chips: SearchToken[]; text: string } => {
-    const tokens = parseSearchQuery(query).tokens;
+const splitQuery = (query: string): { terms: SearchToken[]; text: string } => {
+    const { tokens } = parseSearchQuery(query);
     return {
-        chips: tokens.filter(t => t.field !== 'text'),
+        terms: tokens.filter(t => t.field !== 'text'),
         text: tokens.filter(t => t.field === 'text').map(t => t.raw).join(' '),
     };
 };
 
-export const SearchBar: React.FC<SearchBarProps> = ({ trailing }) => {
-    const { searchQuery, setSearchQuery, inputRef } = useFilterContext();
-    const { packages, availableTags } = usePackageContext();
+const ResultCount = () => {
+    const { packages } = usePackageContext();
+    const { filteredPkgs, searchQuery } = useFilterContext();
+    const total = packages.length.toLocaleString();
+    return (
+        <span aria-live="polite" className="hidden min-[900px]:inline shrink-0 text-xs text-gray-400 whitespace-nowrap tabular-nums">
+            {searchQuery.trim() ? `${filteredPkgs.length.toLocaleString()} of ${total}` : `${total} ${packages.length === 1 ? 'package' : 'packages'}`}
+        </span>
+    );
+};
 
-    // Structured filters live as chips; free text lives in the input, editable.
+/**
+ * The only filter engine. Terms are typed, picked from the suggestions or picked
+ * from the filter panel, and always end up in the bar. Suggestions and panel
+ * share one surface below it and are never open together.
+ */
+export const SearchBar = () => {
+    const { searchQuery, setSearchQuery, inputRef, filteredPkgs } = useFilterContext();
+    const { packages, availableTags } = usePackageContext();
+    const isPhone = useIsPhone();
+
+    // Finished filters live as terms; free text lives in the input, editable.
     const initial = useMemo(() => splitQuery(searchQuery), []); // eslint-disable-line react-hooks/exhaustive-deps
-    const [chips, setChips] = useState<SearchToken[]>(initial.chips);
+    const [terms, setTerms] = useState<SearchToken[]>(initial.terms);
     const [draft, setDraft] = useState(initial.text);
-    const [isOpen, setIsOpen] = useState(false);
+    const [surface, setSurface] = useState<'closed' | 'suggestions' | 'filters'>('closed');
     const [highlight, setHighlight] = useState(-1);
-    const blurTimer = useRef<ReturnType<typeof setTimeout>>();
+    const [phoneSurfaceTop, setPhoneSurfaceTop] = useState(0);
+    const [groupMenu, setGroupMenu] = useState<{ x: number; y: number; groupType: PackageGroupType; key: string } | null>(null);
+    const rootRef = useRef<HTMLDivElement>(null);
+    const panelRef = useRef<HTMLDivElement>(null);
     const pushedRef = useRef(searchQuery);
+    const { lineRef, rulerRef, foldedCount } = useFoldedCount(terms, isPhone, !!draft);
+    const isFiltersOpen = surface === 'filters';
 
     const vocab = useMemo<SearchVocabulary>(() => {
         const creators = Array.from(
@@ -70,190 +91,254 @@ export const SearchBar: React.FC<SearchBarProps> = ({ trailing }) => {
         return { creators, types: Array.from(typeSet).sort(), tags: availableTags, licenses };
     }, [packages, availableTags]);
 
-    // Publish chips + free text as one query. Free text filters live as typed;
-    // structured tokens (chips, or one still in the box) also contribute.
-    const publish = (nextChips: SearchToken[], nextDraft: string) => {
-        setChips(nextChips);
+    // Publish terms + free text as one query. Free text filters live as typed;
+    // structured tokens (terms, or one still in the box) also contribute.
+    const publish = (nextTerms: SearchToken[], nextDraft: string) => {
+        setTerms(nextTerms);
         setDraft(nextDraft);
-        const query = [buildQueryString(nextChips), nextDraft.trim()].filter(Boolean).join(' ');
+        const query = [buildQueryString(nextTerms), nextDraft.trim()].filter(Boolean).join(' ');
         pushedRef.current = query;
         setSearchQuery(query);
     };
 
-    // Re-derive local state when the query is changed elsewhere (e.g. Clear all).
+    // Re-derive local state when the query is changed elsewhere (e.g. the filter panel).
     useEffect(() => {
         if (searchQuery === pushedRef.current) return;
-        const { chips: c, text } = splitQuery(searchQuery);
-        setChips(c);
+        const { terms: nextTerms, text } = splitQuery(searchQuery);
+        setTerms(nextTerms);
         setDraft(text);
         pushedRef.current = searchQuery;
     }, [searchQuery]);
 
+    useDismissOnOutsideInteraction({
+        insideRefs: [rootRef],
+        onDismiss: () => setSurface('closed'),
+        enabled: surface !== 'closed',
+        closesOnScroll: false,
+    });
+
+    useLayoutEffect(() => {
+        if (surface === 'closed') return;
+        setPhoneSurfaceTop((rootRef.current?.getBoundingClientRect().bottom ?? 0) + SURFACE_GAP_PX);
+        if (surface === 'filters') panelRef.current?.focus();
+    }, [surface, isPhone]);
+
+    useKeybindSubscription('toggle_sidebar', e => {
+        // The default key is Tab, which moves between the controls while the panel has focus.
+        if (isFiltersOpen && rootRef.current?.contains(document.activeElement)) return;
+        e.preventDefault();
+        setSurface(isFiltersOpen ? 'closed' : 'filters');
+    }, [isFiltersOpen]);
+
     const chunk = currentChunk(draft);
+    const isSuggesting = surface === 'suggestions';
     const suggestions = useMemo(
-        () => (isOpen ? getSuggestions(chunk, vocab) : []),
-        [isOpen, chunk, vocab],
+        () => (isSuggesting ? getSuggestions(chunk, vocab) : []).map(suggestion => ({
+            ...suggestion,
+            // How many packages have the value, also while excluding it.
+            total: suggestion.kind === 'value' ? countMatches(packages, suggestion.insertText.replace(/^[-+]/, '')) : undefined,
+        })),
+        [isSuggesting, chunk, vocab, packages],
     );
 
-    const liftToken = (token: SearchToken) => publish([...chips, token], stripLastChunk(draft));
+    const liftToken = (token: SearchToken) => {
+        publish([...terms.filter(t => t.raw !== token.raw), token], stripLastChunk(draft));
+        setHighlight(-1);
+    };
 
     const applySuggestion = (s: Suggestion) => {
         const head = stripLastChunk(draft);
         // A field completion (`creator:`) keeps the caret so a value can follow.
         if (s.insertText.endsWith(':')) {
-            publish(chips, (head ? `${head} ` : '') + s.insertText);
+            publish(terms, (head ? `${head} ` : '') + s.insertText);
             setHighlight(-1);
-            inputRef.current?.focus();
-            return;
+        } else {
+            const token = parseSearchQuery(s.insertText).tokens[0];
+            if (token) liftToken(token);
         }
-        const token = parseSearchQuery(s.insertText).tokens[0];
-        if (token) liftToken(token);
-        setHighlight(-1);
         inputRef.current?.focus();
     };
 
-    const removeChip = (index: number) => publish(chips.filter((_, i) => i !== index), draft);
+    const typeField = (field: TokenField) => {
+        publish(terms, `${draft.trim()} ${field}:`.trim());
+        setSurface('suggestions');
+        inputRef.current?.focus();
+    };
 
     const clearAll = () => {
         publish([], '');
-        inputRef.current?.focus();
+        if (!isFiltersOpen) inputRef.current?.focus();
+    };
+
+    const openGroupMenu = (e: React.MouseEvent, groupType: PackageGroupType, key: string) => {
+        e.preventDefault();
+        setGroupMenu({ x: e.clientX, y: e.clientY, groupType, key });
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-        const active = suggestions.length > 0 && isOpen;
-
-        if (e.key === 'ArrowDown' && active) {
+        if (e.key === 'ArrowDown' && suggestions.length > 0) {
             e.preventDefault();
             setHighlight(h => Math.min(h + 1, suggestions.length - 1));
             return;
         }
-        if (e.key === 'ArrowUp' && active) {
+        if (e.key === 'ArrowUp' && suggestions.length > 0) {
             e.preventDefault();
             setHighlight(h => Math.max(h - 1, 0));
             return;
         }
         if (e.key === 'Enter') {
             e.preventDefault();
-            if (active && highlight >= 0 && suggestions[highlight]) {
+            if (highlight >= 0 && suggestions[highlight]) {
                 applySuggestion(suggestions[highlight]);
                 return;
             }
             // Nothing chosen: promote a completed field token, else just accept
-            // the free text (it already filters) and close the dropdown.
+            // the free text (it already filters) and close the suggestions.
             if (isStructuredToken(chunk)) liftToken(parseSearchQuery(chunk).tokens[0]);
-            setIsOpen(false);
+            setSurface('closed');
             return;
         }
         if (e.key === 'Escape') {
-            if (isOpen) setIsOpen(false);
-            else if (draft) publish(chips, '');
+            if (surface !== 'closed') setSurface('closed');
+            else if (draft) publish(terms, '');
             return;
         }
-        // Space chips a completed field token; between words it is a normal space.
+        // Space finishes a completed field token; between words it is a normal space.
         if (e.key === ' ') {
             const quotesBalanced = (draft.match(/"/g)?.length ?? 0) % 2 === 0;
             if (quotesBalanced && isStructuredToken(chunk)) {
                 e.preventDefault();
                 liftToken(parseSearchQuery(chunk).tokens[0]);
-                setHighlight(-1);
             }
             return;
         }
-        if (e.key === 'Backspace' && draft === '' && chips.length > 0) {
+        if (e.key === 'Backspace' && draft === '' && terms.length > 0) {
             e.preventDefault();
-            publish(chips.slice(0, -1), '');
+            publish(terms.slice(0, -1), '');
         }
     };
 
+    const renderTerm = (token: SearchToken) => (
+        <SearchTerm
+            key={token.raw.replace(/^[-+]/, '')}
+            token={token}
+            onFlip={() => publish(terms.map(t => (t === token ? invertToken(t) : t)), draft)}
+            onRemove={() => publish(terms.filter(t => t !== token), draft)}
+        />
+    );
+    const foldedTerms = terms.slice(0, foldedCount);
+    const placeholder = terms.length > 0 ? (isPhone ? '' : 'Add more') : isPhone ? 'Search' : 'Search packages, creators or tags';
+    const surfaceShape = 'z-50 bg-gray-800 border border-gray-700 rounded-lg shadow-xl max-md:fixed max-md:inset-x-3 md:absolute md:top-full md:mt-2 md:left-0 md:right-0 md:min-w-[480px]';
+
     return (
-        <div className="relative w-full md:max-w-2xl">
-            <div className="flex items-center gap-2 bg-gray-700 px-3 py-2 rounded-lg">
-                <Search size={18} className="text-gray-400 shrink-0" />
-
-                <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
-                    {chips.map((token, i) => (
-                        <span
-                            key={`${token.raw}-${i}`}
-                            className={clsx(
-                                'inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-md border text-xs font-medium max-w-full',
-                                tokenTone(token),
-                            )}
-                            title={token.raw}
-                        >
-                            <span className="truncate">{token.raw}</span>
-                            <button
-                                type="button"
-                                onClick={() => removeChip(i)}
-                                className="shrink-0 rounded hover:bg-black/20 p-0.5"
-                                aria-label={`Remove ${token.raw}`}
-                            >
-                                <X size={12} />
-                            </button>
-                        </span>
-                    ))}
-
+        <div ref={rootRef} className="relative min-w-0 flex-1 md:flex-[6_1_420px] md:max-w-[900px]">
+            {isPhone && isFiltersOpen && <div className="fixed inset-0 z-40 bg-black/60" onClick={() => setSurface('closed')} />}
+            <div className={clsx('flex items-center gap-2 h-11 md:h-10 pl-3 pr-1 bg-gray-700 rounded-lg ring-1', surface === 'closed' ? 'ring-transparent' : 'relative z-50 ring-blue-500/60')}>
+                <Search size={18} className={clsx('text-gray-400 shrink-0', terms.length > 0 && 'max-md:hidden')} />
+                <div ref={lineRef} className="flex items-center gap-1.5 flex-1 min-w-0 h-full overflow-hidden">
+                    {foldedTerms.length > 0 && <FoldedTerms terms={foldedTerms} onOpen={() => setSurface('filters')} />}
+                    {terms.slice(foldedCount).map(renderTerm)}
                     <input
                         id="search-input"
                         ref={inputRef}
-                        className="bg-transparent outline-none text-sm placeholder-gray-500 text-gray-200 flex-1 min-w-[8rem] py-0.5"
-                        placeholder={chips.length ? 'Search text…  or add a filter' : 'Search…  try creator:  tag:  -status:corrupt'}
+                        className="flex-1 min-w-[40px] h-full bg-transparent outline-none text-sm text-ellipsis placeholder-gray-500 text-gray-200"
+                        placeholder={placeholder}
+                        aria-label="Search packages"
                         value={draft}
-                        onChange={e => { publish(chips, e.target.value); setHighlight(-1); setIsOpen(true); }}
-                        onFocus={() => { clearTimeout(blurTimer.current); setIsOpen(true); }}
-                        onBlur={() => { blurTimer.current = setTimeout(() => setIsOpen(false), 150); }}
+                        onChange={e => { publish(terms, e.target.value); setHighlight(-1); setSurface('suggestions'); }}
+                        onFocus={() => setSurface('suggestions')}
+                        onBlur={() => setSurface(current => (current === 'suggestions' ? 'closed' : current))}
                         onKeyDown={handleKeyDown}
                         autoComplete="off"
+                        autoCapitalize="none"
                         spellCheck={false}
                     />
                 </div>
-
-                {(chips.length > 0 || draft) && (
-                    <button
-                        type="button"
-                        onClick={clearAll}
-                        className="p-1 rounded text-gray-500 hover:text-white transition-colors shrink-0"
-                        title="Clear search"
-                    >
+                {!isPhone && <ResultCount />}
+                {(terms.length > 0 || draft) && (
+                    <button type="button" onClick={clearAll} aria-label="Clear search" title="Clear search" className="p-1.5 rounded text-gray-400 hover:text-white transition-colors shrink-0">
                         <X size={15} />
                     </button>
                 )}
-
-                {trailing && <div className="shrink-0">{trailing}</div>}
+                <button
+                    type="button"
+                    onMouseDown={e => e.preventDefault()}
+                    onClick={() => { inputRef.current?.blur(); setSurface(isFiltersOpen ? 'closed' : 'filters'); }}
+                    onContextMenu={e => openGroupMenu(e, 'status', STATUS_FILTERS.ALL)}
+                    aria-expanded={isFiltersOpen}
+                    aria-label="Filters"
+                    title="Filters. Right-click for actions on all packages."
+                    className={clsx(
+                        'h-9 md:h-8 px-2.5 shrink-0 inline-flex items-center gap-2 rounded-md text-sm font-medium transition-colors',
+                        isFiltersOpen ? 'bg-blue-600 text-white' : 'bg-gray-600/70 text-gray-200 hover:bg-gray-600 hover:text-white',
+                    )}
+                >
+                    <SlidersHorizontal size={16} />
+                    <span className="hidden min-[1100px]:inline">Filters</span>
+                </button>
             </div>
+            <TermRuler terms={terms} rulerRef={rulerRef} />
 
-            <AnimatePresence>
-                {isOpen && suggestions.length > 0 && (
-                    <motion.ul
-                        initial={{ opacity: 0, y: -4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -4 }}
-                        transition={{ duration: 0.12 }}
-                        className="absolute left-0 right-0 top-full mt-2 z-50 max-h-72 overflow-y-auto bg-gray-800 border border-gray-700 rounded-lg shadow-xl py-1 custom-scrollbar"
-                    >
-                        {suggestions.map((s, i) => (
-                            <li key={`${s.insertText}-${i}`}>
-                                <button
-                                    type="button"
-                                    // Keep focus on the input so onBlur doesn't close before the click lands.
-                                    onMouseDown={e => e.preventDefault()}
-                                    onClick={() => applySuggestion(s)}
-                                    onMouseEnter={() => setHighlight(i)}
-                                    className={clsx(
-                                        'w-full flex items-center gap-2 px-3 py-1.5 text-sm text-left transition-colors',
-                                        i === highlight ? 'bg-blue-600/20 text-blue-200' : 'text-gray-300 hover:bg-gray-700',
-                                    )}
-                                >
-                                    {s.kind === 'field'
-                                        ? <Search size={13} className="text-gray-500 shrink-0" />
-                                        : <Hash size={13} className="text-gray-500 shrink-0" />}
-                                    <span className="truncate">{s.label}</span>
-                                    {s.detail && <span className="ml-auto text-xs text-gray-500 shrink-0">{s.detail}</span>}
-                                </button>
-                            </li>
-                        ))}
-                    </motion.ul>
-                )}
-            </AnimatePresence>
+            {suggestions.length > 0 && (
+                <ul className={clsx(surfaceShape, 'max-h-80 overflow-y-auto py-1 custom-scrollbar')} style={isPhone ? { top: phoneSurfaceTop } : undefined}>
+                    {suggestions.map((s, i) => (
+                        <li key={s.insertText}>
+                            <button
+                                type="button"
+                                // Keep focus on the input so onBlur doesn't close before the click lands.
+                                onMouseDown={e => e.preventDefault()}
+                                onClick={() => applySuggestion(s)}
+                                onMouseEnter={() => setHighlight(i)}
+                                className={clsx(
+                                    'w-full min-h-[44px] md:min-h-[34px] flex items-center px-3 text-sm text-left transition-colors',
+                                    i === highlight ? 'bg-blue-600/20 text-blue-200' : 'text-gray-200 hover:bg-gray-700',
+                                )}
+                            >
+                                <span className="text-gray-500 shrink-0">{s.field}:</span>
+                                {s.kind === 'value' && <span className="truncate">{s.label}</span>}
+                                <span className="ml-auto pl-3 text-xs text-gray-500 shrink-0 tabular-nums">{s.total?.toLocaleString() ?? s.detail}</span>
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+
+            {isFiltersOpen && (
+                <div
+                    ref={panelRef}
+                    role="dialog"
+                    aria-label="Filters"
+                    tabIndex={-1}
+                    className={clsx(surfaceShape, 'flex flex-col outline-none md:max-h-[min(620px,calc(100vh-8rem))]')}
+                    style={isPhone ? { top: phoneSurfaceTop, maxHeight: `calc(100dvh - ${phoneSurfaceTop}px - env(safe-area-inset-bottom) - ${SURFACE_GAP_PX}px)` } : undefined}
+                >
+                    <FilterPanel
+                        foldedTerms={foldedTerms.length > 0 && foldedTerms.map(renderTerm)}
+                        onFacetContextMenu={openGroupMenu}
+                        onTypeField={typeField}
+                    />
+                    {/* Only a phone hides the packages behind the panel. Elsewhere they change beside it. */}
+                    {isPhone && (
+                        <footer className="shrink-0 flex gap-2 p-3 border-t border-gray-700">
+                            <Button variant="secondary" onClick={clearAll} disabled={!searchQuery.trim()}>Clear</Button>
+                            <Button variant="primary" onClick={() => setSurface('closed')} className="flex-1">
+                                Show {filteredPkgs.length.toLocaleString()} {filteredPkgs.length === 1 ? 'package' : 'packages'}
+                            </Button>
+                        </footer>
+                    )}
+                </div>
+            )}
+
+            {/* Outside the panel, because pressing a menu item closes the panel first. */}
+            {groupMenu && (
+                <SidebarGroupMenu
+                    anchor={groupMenu}
+                    groupType={groupMenu.groupType}
+                    groupKey={groupMenu.key}
+                    packages={packages}
+                    onClose={() => setGroupMenu(null)}
+                />
+            )}
         </div>
     );
 };

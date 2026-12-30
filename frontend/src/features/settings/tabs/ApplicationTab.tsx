@@ -6,6 +6,7 @@ import { UpdatesSection } from '../components/UpdatesSection';
 import { Toggle } from '../../../components/ui/Toggle';
 import { Input } from '../../../components/ui/Input';
 import { Slider } from '../../../components/ui/Slider';
+import { useMenuNames } from '../../../hooks/useMenuNames';
 import { motion } from 'framer-motion';
 import { Trash2 } from 'lucide-react';
 
@@ -49,6 +50,8 @@ const ApplicationTab = ({
     setMaxToasts,
     addToast
 }: ApplicationTabProps) => {
+    const { hasNames, setHasNames } = useMenuNames();
+
     // ── Thumbnail cache ───────────────────────────────────────────────────────
     const [cacheSize, setCacheSize] = useState<number | null>(null);
     const [cacheClearing, setCacheClearing] = useState(false);
@@ -110,6 +113,13 @@ const ApplicationTab = ({
                                     label={`${gridSize}px`}
                                 />
                             </div>
+                        </SettingItem>
+
+                        <SettingItem
+                            title="Names in the Menu"
+                            tooltip="Off shows icons only."
+                        >
+                            <Toggle checked={hasNames} onChange={setHasNames} ariaLabel="Names in the Menu" />
                         </SettingItem>
 
                         <SettingItem

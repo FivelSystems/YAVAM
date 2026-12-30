@@ -18,9 +18,15 @@ export const DEFAULT_KEYBINDS: KeybindDefinition[] = [
     // Navigation
     {
         id: "toggle_sidebar",
-        label: "Toggle Sidebar",
+        label: "Toggle Filters",
         category: "navigation",
         defaultKeys: ["TAB"]
+    },
+    {
+        id: "toggle_menu_names",
+        label: "Fold or Unfold Menu",
+        category: "navigation",
+        defaultKeys: ["B"]
     },
     {
         id: "focus_search",

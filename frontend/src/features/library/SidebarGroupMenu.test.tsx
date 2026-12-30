@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { VarPackage } from '../../types';
 import { STATUS_FILTERS } from '../../constants';
-import { isPackageInContext, isStandalone, SidebarGroupMenu } from './SidebarGroupMenu';
+import { SidebarGroupMenu } from './SidebarGroupMenu';
 
 const handleSidebarAction = vi.fn();
 const handleDeleteClick = vi.fn();
@@ -26,56 +26,6 @@ const makePkg = (overrides: Partial<VarPackage> = {}): VarPackage => ({
     scanPhase: 'analyzed',
     meta: { creator: 'Creator', packageName: 'Pkg', version: '1', dependencies: {} },
     ...overrides,
-});
-
-describe('isStandalone', () => {
-    it('is true when a package declares no dependencies', () => {
-        expect(isStandalone(makePkg({ meta: { creator: 'c', packageName: 'p', version: '1' } }))).toBe(true);
-        expect(isStandalone(makePkg({ meta: { creator: 'c', packageName: 'p', version: '1', dependencies: {} } }))).toBe(true);
-    });
-
-    it('is false when a package declares at least one dependency', () => {
-        expect(isStandalone(makePkg({ meta: { creator: 'c', packageName: 'p', version: '1', dependencies: { 'Other.Dep.1': {} } } }))).toBe(false);
-    });
-});
-
-describe('isPackageInContext', () => {
-    it('matches by creator', () => {
-        const pkg = makePkg({ meta: { creator: 'Alice', packageName: 'p', version: '1' } });
-        expect(isPackageInContext(pkg, 'creator', 'Alice')).toBe(true);
-        expect(isPackageInContext(pkg, 'creator', 'Bob')).toBe(false);
-    });
-
-    it('matches by type', () => {
-        const pkg = makePkg({ type: 'Clothing' });
-        expect(isPackageInContext(pkg, 'type', 'Clothing')).toBe(true);
-        expect(isPackageInContext(pkg, 'type', 'Scene')).toBe(false);
-    });
-
-    it('matches the "all" status bucket unconditionally', () => {
-        expect(isPackageInContext(makePkg(), 'status', STATUS_FILTERS.ALL)).toBe(true);
-    });
-
-    it('matches enabled/disabled status, excluding corrupt packages', () => {
-        expect(isPackageInContext(makePkg({ isEnabled: true }), 'status', STATUS_FILTERS.ENABLED)).toBe(true);
-        expect(isPackageInContext(makePkg({ isEnabled: true, isCorrupt: true }), 'status', STATUS_FILTERS.ENABLED)).toBe(false);
-        expect(isPackageInContext(makePkg({ isEnabled: false }), 'status', STATUS_FILTERS.DISABLED)).toBe(true);
-    });
-
-    it('matches the corrupt status bucket', () => {
-        expect(isPackageInContext(makePkg({ isCorrupt: true }), 'status', STATUS_FILTERS.CORRUPT)).toBe(true);
-        expect(isPackageInContext(makePkg({ isCorrupt: false }), 'status', STATUS_FILTERS.CORRUPT)).toBe(false);
-    });
-
-    it('matches the standalone status bucket via isStandalone, excluding corrupt packages', () => {
-        const standalonePkg = makePkg({ meta: { creator: 'c', packageName: 'p', version: '1' } });
-        expect(isPackageInContext(standalonePkg, 'status', STATUS_FILTERS.STANDALONE)).toBe(true);
-        expect(isPackageInContext({ ...standalonePkg, isCorrupt: true }, 'status', STATUS_FILTERS.STANDALONE)).toBe(false);
-    });
-
-    it('returns false for an unknown group type', () => {
-        expect(isPackageInContext(makePkg(), 'status', 'not-a-real-bucket')).toBe(false);
-    });
 });
 
 describe('SidebarGroupMenu dividers (fix: no divider next to an empty section)', () => {

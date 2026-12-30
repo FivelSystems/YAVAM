@@ -1,18 +1,20 @@
 # Smart search + left sidebar redesign
 
-> **Status:** 📋 Todo · **Horizon:** Next · **Targets:** 2.0 · **Depends on:** [SQLite foundation](sqlite-foundation.md).
+> **Status:** 🔨 Building · **Horizon:** Now · **Targets:** 2.0 · **Depends on:** [SQLite foundation](sqlite-foundation.md).
 > [Roadmap index](../ROADMAP.md) · **Spec:** [design/search-syntax.md](../design/search-syntax.md).
 
-The highest-value layer on the DB. Ships in two parts: the **searchbar** first,
-then the **sidebar / creator view**.
+The highest-value layer on the DB. Ships in two parts: the **searchbar**
+and navigation menu, which are on `main`, then the **creator view**.
 
 ## Delivers
 
 - Tokenised searchbar with autocomplete (grammar in the
   [spec](../design/search-syntax.md)).
-- Icon-only left sidebar with drag-to-reorder icons (order persisted in the DB).
+- A navigation menu on the left that folds to icons, and a bar at the bottom on phones.
+  Drag-to-reorder icons are still to come.
 - Tags moved into search (`tag:dress`); no separate tag section.
-- Size, license, and multi-select filters plus a "reset all" control.
+- Size, license, and multi-select filters plus a "reset all" control, in one panel that
+  opens from the search bar.
 - **Creator view:** a grid of square `CreatorCard`s (own component, never a
   `PackageCard` variant), each a 2×2 thumbnail quadrant that cycles on hover and
   drills into that creator's packages.
