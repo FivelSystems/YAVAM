@@ -30,6 +30,17 @@ describe('KeybindProvider', () => {
         expect(onFire).not.toHaveBeenCalled();
     });
 
+    it('leaves Escape to an open menu that claimed it', () => {
+        const claim = (e: KeyboardEvent) => e.preventDefault();
+        document.addEventListener('keydown', claim);
+        const { onFire } = renderProbe('clear_selection');
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+        document.removeEventListener('keydown', claim);
+        expect(onFire).not.toHaveBeenCalled();
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+        expect(onFire).toHaveBeenCalledTimes(1);
+    });
+
     it('dispatches the privacy keybind from outside a text field', () => {
         const { onFire } = renderProbe('toggle_privacy');
         fireEvent.keyDown(document.body, { key: 'v' });
