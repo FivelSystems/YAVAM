@@ -15,6 +15,9 @@ export type FacetMenuHandler = (e: React.MouseEvent, groupType: PackageGroupType
 const BULK_ACTION_GROUPS: Partial<Record<TokenField, PackageGroupType>> = { status: 'status', type: 'type', creator: 'creator' };
 const chipShape = 'h-9 md:h-7 px-2.5 inline-flex items-center gap-1.5 rounded-md border text-sm md:text-xs font-medium transition-colors';
 
+const countTone = (tone: Facet['tone']) =>
+    tone === 'error' ? 'text-red-400' : tone === 'warning' ? 'text-yellow-400' : 'opacity-60';
+
 const Section = ({ title, fields, children }: { title: string; fields?: string; children: React.ReactNode }) => (
     <section aria-label={title} className="grid gap-2 md:grid-cols-[88px_minmax(0,1fr)] md:gap-3">
         <h3 className="max-md:flex items-baseline gap-2 md:pt-1 text-sm font-medium text-gray-200">
@@ -40,7 +43,7 @@ export const FilterPanel = ({ foldedTerms, onFacetContextMenu, onTypeField }: Fi
     const rating = getRating(searchQuery);
     const { tokens } = parseSearchQuery(searchQuery);
 
-    const renderChip = ({ field, value, label, count }: Facet) => {
+    const renderChip = ({ field, value, label, count, tone }: Facet) => {
         const isOn = hasToken(searchQuery, field, value);
         const exclusion = tokens.find(t => t.op === 'exclude' && t.field === field && t.value === value.toLowerCase());
         // A value that just emptied out stays while it is filtered by, or nothing here could switch it off (#53).
@@ -58,7 +61,7 @@ export const FilterPanel = ({ foldedTerms, onFacetContextMenu, onTypeField }: Fi
                 className={clsx(chipShape, isOn || exclusion ? termTone(!!exclusion) : 'bg-gray-700/60 border-transparent text-gray-300 hover:bg-gray-700 hover:text-white')}
             >
                 {exclusion && '− '}{label}
-                <span className="opacity-60 tabular-nums">{count.toLocaleString()}</span>
+                <span className={clsx('tabular-nums', countTone(tone))}>{count.toLocaleString()}</span>
             </button>
         );
     };

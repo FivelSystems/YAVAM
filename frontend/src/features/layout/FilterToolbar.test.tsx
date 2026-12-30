@@ -112,6 +112,17 @@ describe('FilterToolbar', () => {
         expect(isPressed(openFilters().getByRole('button', { name: 'Missing dependencies, 1' }))).toBe(true);
     });
 
+    it('colours the counts of problems and of licenses that cannot be downloaded again', () => {
+        shared.packages = [pkg('Paid', { licenseType: 'PC', missingDeps: ['a'] }), pkg('Free', { licenseType: 'CC BY', isDuplicate: true })];
+        render(toolbar);
+        const panel = openFilters();
+        const countClass = (name: string) => panel.getByRole('button', { name }).querySelector('span')?.className;
+        expect(countClass('PC, 1')).toContain('text-yellow-400');
+        expect(countClass('CC BY, 1')).not.toContain('text-yellow-400');
+        expect(countClass('Missing dependencies, 1')).toContain('text-red-400');
+        expect(countClass('Obsolete, 1')).toContain('text-yellow-400');
+    });
+
     it('marks an excluded value in the panel and lifts the exclusion when pressed', () => {
         shared.query = '-status:disabled';
         render(toolbar);

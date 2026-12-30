@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { usePackageContext } from '../../context/PackageContext';
 import { VarPackage } from '../../types';
-import { buildMatcher, licenseSlug, parseSearchQuery, TokenField } from '../../utils/search';
+import { buildMatcher, isNonRedistributableLicense, licenseSlug, parseSearchQuery, TokenField } from '../../utils/search';
 import { SIZE_TERMS, STATUS_TERMS } from '../../utils/search/vocabulary';
 
 /** One value that can be filtered by, and how many packages have it. */
@@ -10,7 +10,16 @@ export interface Facet {
     value: string;
     label: string;
     count: number;
+    /** Colours the count when these packages have a problem or cannot be downloaded again for free. */
+    tone?: FacetTone;
 }
+
+type FacetTone = 'normal' | 'warning' | 'error';
+
+const STATUS_TONES: Record<string, FacetTone> = { missing: 'error', corrupt: 'error', obsolete: 'warning', duplicate: 'warning' };
+
+const withTone = (facets: Facet[], toneOf: (value: string) => FacetTone | undefined): Facet[] =>
+    facets.map(facet => ({ ...facet, tone: toneOf(facet.value) }));
 
 export const countMatches = (packages: VarPackage[], term: string): number =>
     packages.filter(buildMatcher(parseSearchQuery(term))).length;
@@ -32,18 +41,18 @@ const foundFacets = (packages: VarPackage[], field: TokenField, labelsOf: (pkg: 
 };
 
 export const usePackageFacets = () => {
-    const { packages } = usePackageContext();
+    const { packages, creatorStatus, typeStatus } = usePackageContext();
     return useMemo(() => {
         // Corrupt packages have no readable content, so only their own status counts them.
         const readable = packages.filter(p => !p.isCorrupt);
         return {
-            status: fixedFacets(packages, 'status', STATUS_TERMS),
-            category: foundFacets(readable, 'type', p => (p.categories?.length ? p.categories : [p.type])),
-            creator: foundFacets(packages, 'creator', p => [p.meta.creator]),
+            status: withTone(fixedFacets(packages, 'status', STATUS_TERMS), value => STATUS_TONES[value]),
+            category: withTone(foundFacets(readable, 'type', p => (p.categories?.length ? p.categories : [p.type])), value => typeStatus[value]),
+            creator: withTone(foundFacets(packages, 'creator', p => [p.meta.creator]), value => creatorStatus[value]),
             favorite: fixedFacets(packages, 'favorite', [{ value: 'true', label: 'Favourites' }]),
             size: fixedFacets(packages, 'size', SIZE_TERMS),
             tag: foundFacets(readable, 'tag', p => p.tags ?? []),
-            license: foundFacets(packages, 'license', p => [p.licenseType?.trim() || 'Unspecified'], licenseSlug),
+            license: withTone(foundFacets(packages, 'license', p => [p.licenseType?.trim() || 'Unspecified'], licenseSlug), slug => (isNonRedistributableLicense(slug) ? 'warning' : undefined)),
         };
-    }, [packages]);
+    }, [packages, creatorStatus, typeStatus]);
 };
