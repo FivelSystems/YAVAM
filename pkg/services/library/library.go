@@ -1,7 +1,6 @@
 package library
 
 import (
-	"os"
 	"path/filepath"
 	"yavam/pkg/cache"
 	"yavam/pkg/database"
@@ -9,6 +8,7 @@ import (
 	"yavam/pkg/parser"
 	"yavam/pkg/scanner"
 	"yavam/pkg/services/system"
+	"yavam/pkg/utils"
 )
 
 type defaultLibraryService struct {
@@ -26,7 +26,7 @@ type defaultLibraryService struct {
 }
 
 // NewLibraryService constructs a defaultLibraryService.
-// The thumbnail cache is stored in %AppData%/YAVAM/thumbnails/ and is created if absent.
+// The thumbnail cache is stored in the data directory's thumbnails/ folder and is created if absent.
 // Pass a *database.DB to enable scan persistence; pass nil to disable it (e.g. in tests).
 func NewLibraryService(sys system.SystemService, fileSystem fs.FileSystem, db *database.DB) LibraryService {
 	if fileSystem == nil {
@@ -34,12 +34,8 @@ func NewLibraryService(sys system.SystemService, fileSystem fs.FileSystem, db *d
 	}
 
 	// Build thumbnail cache directory.
-	var tc *cache.ThumbnailCache
-	configDir, err := os.UserConfigDir()
-	if err == nil {
-		thumbDir := filepath.Join(configDir, "YAVAM", "thumbnails")
-		tc, _ = cache.NewThumbnailCache(thumbDir) // non-fatal if it fails
-	}
+	thumbDir := filepath.Join(utils.DataDir(), "thumbnails")
+	tc, _ := cache.NewThumbnailCache(thumbDir) // non-fatal if it fails
 
 	return &defaultLibraryService{
 		scanner:    scanner.NewScanner(),
