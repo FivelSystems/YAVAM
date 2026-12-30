@@ -1,6 +1,9 @@
 # Anchored menu primitive
 
-> **Status:** Done — implemented per the [Architecture decision](#architecture-decision) (issue #94)
+> **Status:** Done — implemented per the [Architecture decision](#architecture-decision) (issue #94).
+> `Sidebar.tsx` and `FilterDropdown.tsx`, named throughout, have since been replaced by the
+> navigation rail and the search bar's Filters panel. `SidebarGroupMenu` is now opened from
+> that panel (`frontend/src/features/library/search/SearchBar.tsx`).
 
 ## Problem
 
