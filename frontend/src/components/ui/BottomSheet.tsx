@@ -26,10 +26,13 @@ export const BottomSheet = ({ isOpen, title, onClose, children }: BottomSheetPro
 
     useEffect(() => {
         const handleEscape = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') onClose();
+            if (e.key !== 'Escape') return;
+            e.preventDefault();
+            onClose();
         };
-        if (isOpen) window.addEventListener('keydown', handleEscape);
-        return () => window.removeEventListener('keydown', handleEscape);
+        // Capture phase: runs before the app's own shortcuts, which also listen on the window.
+        if (isOpen) window.addEventListener('keydown', handleEscape, true);
+        return () => window.removeEventListener('keydown', handleEscape, true);
     }, [isOpen, onClose]);
 
     return createPortal(
