@@ -6,6 +6,15 @@
 
 # Changelog
 
+## [1.3.25] - 2026-12-30
+
+### Fixed
+- **Reliable Restart After Updating**: YAVAM now restarts even when Windows does not allow the new process to be separated from the old one. If a restart still fails, a message asks you to reopen the app instead of nothing happening.
+- **Failed Update Downloads Keep Your Version**: When the download of an update fails, the installed version is left as it is. Previously an error page from the server could replace it.
+
+### Security
+- **Update Verification**: An update is installed only when its signature matches YAVAM's signing key.
+
 ## [1.3.24] - 2026-11-07
 
 ### Fixed
