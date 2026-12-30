@@ -882,7 +882,7 @@ func (a *App) IsServerRunning() bool {
 }
 
 // RestartApp restarts the application
-func (a *App) RestartApp() {
+func (a *App) RestartApp() error {
 	a.isQuitting = true // Force quit mode for restart
 	var args []string
 	if a.pendingFactoryReset {
@@ -890,9 +890,13 @@ func (a *App) RestartApp() {
 	}
 
 	// Use unified restart logic
-	utils.RestartApplication(func() {
+	err := utils.RestartApplication(func() {
 		runtime.Quit(a.ctx)
 	}, args...)
+	if err != nil {
+		a.isQuitting = false
+	}
+	return err
 }
 
 // GetChangelog returns the markdown content for the current version
@@ -1019,6 +1023,8 @@ func (a *App) ImportSettings() error {
 
 	logger("[Import] Restore complete. Restarting...\n")
 	// 5. Restart
-	a.RestartApp()
+	if err := a.RestartApp(); err != nil {
+		return fmt.Errorf("settings restored, but YAVAM could not restart: %w", err)
+	}
 	return nil
 }

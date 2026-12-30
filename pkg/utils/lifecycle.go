@@ -1,11 +1,11 @@
 package utils
 
 import (
+	"errors"
 	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -44,37 +44,9 @@ func RestartApplication(exitFunc func(), extraArgs ...string) error {
 	// We do NOT use HideWindow here, as verified by recent fixes.
 	log.Printf("[Restart] Spawning new process: %s\n", executable)
 
-	var cmd *exec.Cmd
-
-	if runtime.GOOS == "windows" {
-		// CREATE_NEW_PROCESS_GROUP: new process group so Ctrl+C signals are isolated.
-		// createBreakawayFromJob: escape the parent's Job Object so the child
-		//   survives after the parent (Wails/WebView2) exits.
-		cmd = exec.Command(executable, append([]string{"--yavam-wait-for-exit"}, extraArgs...)...)
-		cmd.SysProcAttr = &syscall.SysProcAttr{
-			CreationFlags: syscall.CREATE_NEW_PROCESS_GROUP | createBreakawayFromJob,
-		}
-	} else {
-		// Linux/Mac standard execution
-		cmd = exec.Command(executable)
-		cmd.Args = append(cmd.Args, "--yavam-wait-for-exit")
-		cmd.Args = append(cmd.Args, extraArgs...)
-	}
-
-	// IMPORTANT: Do not pipe std streams, as closure by parent can kill child
-	cmd.Stdin = nil
-	cmd.Stdout = nil
-	cmd.Stderr = nil
-
-	if err := cmd.Start(); err != nil {
+	if err := startDetached(executable, append([]string{"--yavam-wait-for-exit"}, extraArgs...)); err != nil {
 		log.Printf("[Restart] Failed to start process: %v\n", err)
 		return err
-	}
-	log.Printf("[Restart] Process started successfully (PID: %d)\n", cmd.Process.Pid)
-
-	// Detach process (Go specific release of handle)
-	if cmd.Process != nil {
-		cmd.Process.Release()
 	}
 
 	// Schedule exit
@@ -94,4 +66,28 @@ func RestartApplication(exitFunc func(), extraArgs ...string) error {
 	}
 
 	return nil
+}
+
+// startDetached launches the executable so that it outlives this process.
+// Windows denies the breakaway when this process belongs to a job that does not
+// allow it, so the launch is retried inside the job rather than not at all.
+func startDetached(executable string, args []string) error {
+	err := startProcess(executable, args, syscall.CREATE_NEW_PROCESS_GROUP|createBreakawayFromJob)
+	if errors.Is(err, syscall.ERROR_ACCESS_DENIED) {
+		log.Println("[Restart] Breakaway from the job was denied. Retrying without it...")
+		err = startProcess(executable, args, syscall.CREATE_NEW_PROCESS_GROUP)
+	}
+	return err
+}
+
+// startProcess leaves the standard streams unset because a pipe closed by the
+// exiting parent can kill the child.
+func startProcess(executable string, args []string, creationFlags uint32) error {
+	cmd := exec.Command(executable, args...)
+	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: creationFlags}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	log.Printf("[Restart] Process started successfully (PID: %d)\n", cmd.Process.Pid)
+	return cmd.Process.Release()
 }

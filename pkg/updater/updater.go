@@ -2,6 +2,7 @@ package updater
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -301,23 +302,10 @@ func ApplyUpdate(downloadUrl string) error {
 }
 
 func applyUpdateTo(downloadUrl, targetPath string) error {
-	// 1. Download to .new file
 	newFile := targetPath + ".new"
-	resp, err := http.Get(downloadUrl)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-
-	out, err := os.Create(newFile)
-	if err != nil {
-		return err
-	}
-
-	_, err = io.Copy(out, resp.Body)
-	out.Close()
-	if err != nil {
-		return err
+	if err := downloadTo(downloadUrl, newFile); err != nil {
+		os.Remove(newFile)
+		return fmt.Errorf("failed to download the update: %w", err)
 	}
 
 	// 2. Rename current to .old
@@ -338,6 +326,30 @@ func applyUpdateTo(downloadUrl, targetPath string) error {
 		return fmt.Errorf("failed to install new exe: %w", err)
 	}
 
+	return nil
+}
+
+func downloadTo(downloadUrl, path string) error {
+	resp, err := http.Get(downloadUrl)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("server answered %s", resp.Status)
+	}
+
+	out, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	written, copyErr := io.Copy(out, resp.Body)
+	if err := errors.Join(copyErr, out.Close()); err != nil {
+		return err
+	}
+	if written == 0 {
+		return errors.New("the downloaded file is empty")
+	}
 	return nil
 }
 

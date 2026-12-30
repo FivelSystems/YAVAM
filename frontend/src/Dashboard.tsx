@@ -25,6 +25,7 @@ import { VarPackage } from './types';
 import { useDragDrop } from './hooks/useDragDrop';
 import { usePrivacySettings } from './hooks/usePrivacySettings';
 import { useLayoutSettings } from './hooks/useLayoutSettings';
+import { installUpdateAndRestart } from './services/installUpdate';
 
 const DashboardContent = () => {
     // -- UI State (View & Settings) --
@@ -97,18 +98,8 @@ const DashboardContent = () => {
     const handleUpdate = async () => {
         if (!updateInfo) return;
         setIsUpdating(true);
-        try {
-            // @ts-ignore
-            await window.go.main.App.ApplyUpdate(updateInfo.downloadUrl);
-            addToast("Update installed! Restarting...", "success");
-            // Give UI a moment to show toast then restart
-            setTimeout(() => {
-                // @ts-ignore
-                window.go.main.App.RestartApp();
-            }, 1000);
-        } catch (err) {
-            console.error("Update failed:", err);
-            addToast("Update failed: " + err, "error");
+        // @ts-ignore
+        if (!await installUpdateAndRestart(window.go.main.App, updateInfo.downloadUrl, addToast)) {
             setIsUpdating(false);
             setShowUpdateModal(false);
         }

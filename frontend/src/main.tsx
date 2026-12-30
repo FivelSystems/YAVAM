@@ -142,7 +142,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
                                                     window.go.main.App.ClearAppData()
                                                         .then(() => {
                                                             // @ts-ignore
-                                                            window.go.main.App.RestartApp();
+                                                            return window.go.main.App.RestartApp();
                                                         })
                                                         .catch((err: any) => console.error("Reset failed", err));
                                                 }

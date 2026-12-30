@@ -5,6 +5,7 @@ import { HTMLMotionProps } from 'framer-motion';
 import Modal from '../../../components/ui/Modal';
 import { SettingGroup } from './SettingGroup';
 import { UpgradeModal } from '../../packages/UpgradeModal';
+import { installUpdateAndRestart } from '../../../services/installUpdate';
 
 type Channel = 'stable' | 'unstable';
 type ToastFn = (msg: string, type?: 'info' | 'success' | 'warning' | 'error') => void;
@@ -84,12 +85,7 @@ export function UpdatesSection({ addToast, variants }: UpdatesSectionProps) {
         const a = appApi();
         if (!a || !installInfo) return;
         setInstalling(true);
-        try {
-            await a.ApplyUpdate(installInfo.downloadUrl);
-            addToast('Update installed! Restarting...', 'success');
-            setTimeout(() => a.RestartApp?.(), 1000);
-        } catch (e) {
-            addToast('Update failed: ' + e, 'error');
+        if (!await installUpdateAndRestart(a, installInfo.downloadUrl, addToast)) {
             setInstalling(false);
             setInstallInfo(null);
         }
