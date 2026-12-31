@@ -18,6 +18,12 @@ type PackageAnalysis struct {
 	ReferencedBy    []string `json:"referencedBy,omitempty"`
 }
 
+// hasComparableIdentity reports whether p can be a duplicate or another version
+// of something: files without a creator and name would all look like one package.
+func hasComparableIdentity(p models.VarPackage) bool {
+	return !p.IsCorrupt && p.Meta.Creator != "" && p.Meta.PackageName != ""
+}
+
 // LinkPass runs full dependency, duplicate and orphan analysis over all scanned packages.
 //
 // Dependencies are resolved against the packages in pkgs themselves.
@@ -37,10 +43,10 @@ func LinkPass(pkgs []models.VarPackage) []PackageAnalysis {
 	}
 	groups := make(map[string]*group)
 	for _, p := range pkgs {
-		if p.IsCorrupt {
+		if !hasComparableIdentity(p) {
 			continue
 		}
-		key := strings.ToLower(p.Meta.Creator + "." + p.Meta.PackageName)
+		key :=strings.ToLower(p.Meta.Creator + "." + p.Meta.PackageName)
 		if _, ok := groups[key]; !ok {
 			groups[key] = &group{}
 		}
@@ -118,7 +124,7 @@ func LinkPass(pkgs []models.VarPackage) []PackageAnalysis {
 	}
 	exactCounts := make(map[string]int)
 	for _, p := range pkgs {
-		if !p.IsCorrupt {
+		if hasComparableIdentity(p) {
 			exactCounts[exactKey(p)]++
 		}
 	}
@@ -175,7 +181,7 @@ func LinkPass(pkgs []models.VarPackage) []PackageAnalysis {
 				a.ObsoletedBy = rd
 			}
 		}
-		if exactCounts[exactKey(p)] > 1 {
+		if hasComparableIdentity(p) && exactCounts[exactKey(p)] > 1 {
 			a.IsExactDuplicate = true
 			if a.ObsoletedBy == "" {
 				a.ObsoletedBy = "Identical copy exists in library"

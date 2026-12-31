@@ -57,6 +57,7 @@
 - **Escape Closes One Thing at a Time**: Pressing Escape in a menu or a phone sheet also cleared the selection and closed the details panel behind it. It now closes only the menu or sheet.
 - **Hidden Names in the Details Panel**: The privacy options that hide package and creator names now also apply to the details panel.
 - **Bulk Actions on Packages Without Dependencies**: Enable All, Disable All and the other right-click actions did nothing for the *Standalone* status. Bulk actions now reach exactly the packages the filter shows.
+- **Safer Library Optimization ([#86](https://github.com/FivelSystems/YAVAM/issues/86))**: Optimizing no longer keeps an unreadable newer version in place of a working older one, treats unrelated files without a readable name as copies of each other, or keeps a disabled copy when an enabled one exists. If the version to keep cannot be enabled, its other versions are left alone, and packages that could not be enabled or disabled are now listed as errors.
 - **Add Library Hidden in Browsers ([#99](https://github.com/FivelSystems/YAVAM/issues/99))**: The library list no longer offers **Add Library** in a browser, where it did nothing. Libraries are added in the desktop app.
 
 ### Security
