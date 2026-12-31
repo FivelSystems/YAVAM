@@ -120,14 +120,28 @@ describe('NavigationRail', () => {
 
     it('shows the name of a pointed-at icon only while folded', () => {
         render(<NavigationRail onOpenSettings={() => {}} />);
-        fireEvent.pointerOver(button('Creators, coming soon'));
+        fireEvent.pointerMove(button('Creators, coming soon'));
         expect(screen.queryByText('Creators: coming soon')).toBeNull();
 
         fireEvent.click(button('Fold the menu'));
-        fireEvent.pointerOver(button('Creators, coming soon'));
+        fireEvent.pointerMove(button('Creators, coming soon'));
         expect(screen.getByText('Creators: coming soon')).toBeTruthy();
         fireEvent.pointerLeave(screen.getByRole('navigation'));
         expect(screen.queryByText('Creators: coming soon')).toBeNull();
+    });
+
+    it('keeps the name up between two icons, and drops it when the pointer rests on empty space', () => {
+        render(<NavigationRail onOpenSettings={() => {}} />);
+        fireEvent.click(button('Fold the menu'));
+        const rail = screen.getByRole('navigation');
+        button('Scenes').getBoundingClientRect = () => new DOMRect(8, 100, 48, 40);
+
+        fireEvent.pointerMove(button('Scenes'), { clientY: 120 });
+        fireEvent.pointerMove(rail, { clientY: 150 });
+        expect(screen.getByText('Scenes')).toBeTruthy();
+
+        fireEvent.pointerMove(rail, { clientY: 300 });
+        expect(screen.queryByText('Scenes')).toBeNull();
     });
 
     it('hides and shows the names by swiping on phones, apart from the desktop choice', () => {
