@@ -464,6 +464,27 @@ export const usePackageActions = (
     }, [activeLibraryPath, addToast, addProgressToast, updateToast, completeProgressToast, removeToast, scanPackages, setSelectedIds, setSelectedPackage, setPackages]);
 
 
+    // Unread packages are not known to be healthy yet, so none may be picked as the copy to keep.
+    const openOptimization = useCallback((targets: VarPackage[], nothingFoundMessage: string, targetPackage?: VarPackage) => {
+        if (packages.some(p => p.scanPhase === 'discovered')) {
+            addToast("Some packages have not been read yet. Let the library scan finish, then try again.", 'warning');
+            return;
+        }
+
+        const { mergePlan, resolveGroups } = buildOptimizationPlan(targets, packages, activeLibraryPath);
+        if (mergePlan.length === 0 && resolveGroups.length === 0) {
+            addToast(nothingFoundMessage, 'info');
+            return;
+        }
+
+        setOptimizationData({ open: true, mergePlan, resolveGroups, targetPackage, forceGlobalMode: true });
+    }, [packages, activeLibraryPath, addToast]);
+
+    const handleLibraryCleanup = useCallback(
+        () => openOptimization(packages, "Nothing to clean up: no duplicates or older versions found."),
+        [openOptimization, packages]
+    );
+
     // -- Bulk Operations --
 
     const handleSidebarAction = useCallback(async (action: 'enable-all' | 'disable-all' | 'resolve-all' | 'install-all', groupType: 'creator' | 'type' | 'status', key: string) => {
@@ -472,19 +493,7 @@ export const usePackageActions = (
         if (targets.length === 0) return;
 
         if (action === 'resolve-all') {
-            const { mergePlan, resolveGroups } = buildOptimizationPlan(targets, packages, activeLibraryPath);
-
-            if (mergePlan.length === 0 && resolveGroups.length === 0) {
-                addToast("No solvable issues (merges or conflicts) found", 'info');
-                return;
-            }
-
-            setOptimizationData({
-                open: true,
-                mergePlan: mergePlan,
-                resolveGroups: resolveGroups,
-                forceGlobalMode: true
-            });
+            openOptimization(targets, "No solvable issues (merges or conflicts) found");
             return;
         }
 
@@ -511,7 +520,7 @@ export const usePackageActions = (
         }
 
         scanPackages();
-    }, [packages, activeLibraryPath, addToast, togglePackage, setLoading, setScanProgress, scanPackages]);
+    }, [packages, openOptimization, addToast, togglePackage, setLoading, setScanProgress, scanPackages]);
 
 
     // -- Utility Actions --
@@ -632,22 +641,10 @@ export const usePackageActions = (
     }, [packages, activeLibraryPath, setLoading, addToast, scanPackages]);
 
 
-    const handleSingleResolve = useCallback((pkg: VarPackage) => {
-        const { mergePlan, resolveGroups } = buildOptimizationPlan([pkg], packages, activeLibraryPath);
-
-        if (mergePlan.length === 0 && resolveGroups.length === 0) {
-            addToast("No actionable conflicts or duplicates found.", "info");
-            return;
-        }
-
-        setOptimizationData({
-            open: true,
-            mergePlan: mergePlan,
-            resolveGroups: resolveGroups,
-            targetPackage: pkg,
-            forceGlobalMode: true
-        });
-    }, [packages, activeLibraryPath, addToast]);
+    const handleSingleResolve = useCallback(
+        (pkg: VarPackage) => openOptimization([pkg], "No actionable conflicts or duplicates found.", pkg),
+        [openOptimization]
+    );
 
 
     const handleConfirmOptimization = useCallback(async (enableMerge: boolean, resolutionStrategy: 'latest' | 'manual' | 'none' | 'delete-older', manualPlan: ManualPlan) => {
@@ -917,6 +914,7 @@ export const usePackageActions = (
         togglePackage,
         handleBulkToggle,
         handleSidebarAction,
+        handleLibraryCleanup,
         handleGetDependencyStatus,
         handleInstantMerge,
         handleSingleResolve,

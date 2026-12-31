@@ -123,7 +123,7 @@ const DashboardContent = () => {
     const {
         handleBulkToggle, handleOpenFolder, setInstallModal, handleCopyPath,
         handleCopyFiles, handleCutFile, handleDeleteClick, handleInstantMerge, handleSingleResolve,
-        setPackageRating, setPackageFavorite
+        handleLibraryCleanup, setPackageRating, setPackageFavorite
     } = useActionContext();
 
     // Drag & Drop (Upload)
@@ -198,7 +198,7 @@ const DashboardContent = () => {
                 {/* Drag Overlay */}
                 <DragDropOverlay onDrop={handleDrop} />
 
-                <NavigationRail onOpenSettings={() => setIsSettingsOpen(true)} />
+                <NavigationRail onOpenCleanup={handleLibraryCleanup} onOpenSettings={() => setIsSettingsOpen(true)} />
 
                 <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-gray-900 relative">
                     <FilterToolbar

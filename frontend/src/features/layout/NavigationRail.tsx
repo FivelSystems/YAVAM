@@ -91,7 +91,7 @@ const useNamesSwipe = (setHasNames: (next: boolean) => void) => {
  * only icons, unfolded their names too. The package grid is the only screen so
  * far, so Library always marks the current one and shows every category again.
  */
-export const NavigationRail = ({ onOpenSettings }: { onOpenSettings: () => void }) => {
+export const NavigationRail = ({ onOpenCleanup, onOpenSettings }: { onOpenCleanup: () => void; onOpenSettings: () => void }) => {
     const isPhone = useIsPhone();
     const { showAll } = useCategoryShortcuts();
     const { hasNames, setHasNames } = useMenuNames();
@@ -124,7 +124,7 @@ export const NavigationRail = ({ onOpenSettings }: { onOpenSettings: () => void 
             <NavButton label="Library" Icon={LayoutGrid} hasName={hasNames} onClick={showAll} isCurrent />
             <NavButton label="Creators" Icon={Users} hasName={hasNames} isComingSoon />
             <NavButton label="Discover" Icon={Compass} hasName={hasNames} isComingSoon />
-            <NavButton label="Cleanup" Icon={Sparkles} hasName={hasNames} isComingSoon />
+            <NavButton label="Cleanup" Icon={Sparkles} hasName={hasNames} onClick={onOpenCleanup} />
             {!isPhone && <><RailDivider /><CategoryShortcuts hasNames={hasNames} /></>}
             <NavButton label="Pocket" Icon={PocketKnife} hasName={hasNames} isComingSoon />
             <NavButton label="Settings" Icon={Settings} hasName={hasNames} onClick={onOpenSettings} />

@@ -12,6 +12,7 @@ interface ActionContextType {
     togglePackage: (pkg: any, merge?: boolean, silent?: boolean) => Promise<void>;
     handleBulkToggle: (pkg: any) => Promise<void>;
     handleSidebarAction: (action: 'enable-all' | 'disable-all' | 'resolve-all' | 'install-all', groupType: 'creator' | 'type' | 'status', key: string) => Promise<void>;
+    handleLibraryCleanup: () => void;
     handleGetDependencyStatus: (depId: string) => 'valid' | 'mismatch' | 'missing' | 'scanning' | 'system' | 'corrupt' | 'disabled';
     handleInstantMerge: (pkg: any, inPlace: boolean) => Promise<void>;
     handleSingleResolve: (pkg: any) => void;
