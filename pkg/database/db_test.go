@@ -439,6 +439,16 @@ func TestGetPackagesByLibraryPath(t *testing.T) {
 // on replace, and that reverse lookups are keyed on family.
 func TestReplaceDependencies(t *testing.T) {
 	db := tempDB(t)
+	libraryID, err := db.EnsureLibrary("D:/Lib")
+	if err != nil {
+		t.Fatalf("EnsureLibrary: %v", err)
+	}
+	for _, key := range []string{"A.Pkg.1", "B.Pkg.1"} {
+		if err := db.UpsertPackage(PackageRow{LibraryID: libraryID, RelPath: key + ".var", FileName: key + ".var",
+			PackageKey: key, CategoriesJSON: "[]", TagsJSON: "[]", ScannedAt: Now()}); err != nil {
+			t.Fatalf("UpsertPackage: %v", err)
+		}
+	}
 
 	// "a.pkg" needs two deps, "b.pkg" needs one; all versioned per real ids.
 	edges := []DependencyRow{

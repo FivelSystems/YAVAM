@@ -139,6 +139,54 @@ func TestReverseDependencyIsDistinctPerPackageCrossLibrary(t *testing.T) {
 	}
 }
 
+// TestUsedByOnlyListsPackagesInALibrary covers GitHub #60: a package that left
+// every library must stop counting as a user, without waiting for a rescan.
+func TestUsedByOnlyListsPackagesInALibrary(t *testing.T) {
+	db := newGraphTestDB(t)
+	base := mkPkg("Studio", "Base", "1")
+	// The non-ASCII name guards the case folding: SQLite only lowers ASCII, and
+	// losing this edge would mark Base as safe to remove.
+	kept := mkPkg("ÄRTIST", "Kept", "1", "Studio.Base.latest")
+	deleted := mkPkg("Studio", "Deleted", "1", "Studio.Base.latest")
+	inRemovedLibrary := mkPkg("Other", "Scene", "1", "Studio.Base.latest")
+
+	store := func(path string, scannedAt int64, pkgs ...models.VarPackage) int64 {
+		id, err := db.EnsureLibrary(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range pkgs {
+			row := packageToRow(p, id, path)
+			row.ScannedAt = scannedAt
+			if err := db.UpsertPackage(row); err != nil {
+				t.Fatal(err)
+			}
+		}
+		persistDependencies(db, pkgs)
+		return id
+	}
+	usedByBase := func() []string {
+		return AnalyzePackages([]models.VarPackage{base}, db)[0].ReferencedBy
+	}
+
+	mainID := store("D:/Main", 100, deleted)
+	store("D:/Main", 200, base, kept)
+	store("D:/Removed", 200, inRemovedLibrary)
+	if got := usedByBase(); len(got) != 3 {
+		t.Fatalf("used by = %v, want all 3 while they exist", got)
+	}
+
+	if err := db.DeletePackagesOlderThan(mainID, 200); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.DeleteLibrary("D:/Removed"); err != nil {
+		t.Fatal(err)
+	}
+	if got := usedByBase(); len(got) != 1 || got[0] != "ärtist.kept" {
+		t.Fatalf("used by = %v, want only the package still in a library", got)
+	}
+}
+
 // TestLocateDependenciesCrossLibrary verifies a dependency/dependent id resolves
 // to the library that actually holds it — the backend for click-to-jump.
 func TestLocateDependenciesCrossLibrary(t *testing.T) {

@@ -180,3 +180,109 @@ describe('usePackageActions optimization merge (web mode)', () => {
         expect(result.current.optimizationProgress.errors.some(e => e.includes('A.B.1.var'))).toBe(true);
     });
 });
+
+describe('usePackageActions optimization safety', () => {
+    const fetchMock = vi.fn();
+    const REMOVED_PATHS = () => fetchMock.mock.calls
+        .filter(([url]) => url === '/api/delete')
+        .map(([, init]) => JSON.parse(init.body).filePath);
+
+    const makeVersion = (relativePath: string, version: string, extra: Partial<VarPackage> = {}): VarPackage => ({
+        filePath: `${LIBRARY}/${relativePath}`,
+        fileName: relativePath.split('/').pop()!,
+        isEnabled: !relativePath.endsWith('.disabled'),
+        size: 1000,
+        meta: { creator: 'A', packageName: 'B', version },
+        ...extra
+    } as VarPackage);
+
+    const makeUnnamed = (fileName: string): VarPackage =>
+        makeVersion(fileName, '', { meta: { creator: '', packageName: '', version: '' } } as Partial<VarPackage>);
+
+    beforeEach(() => {
+        stubMemoryLocalStorage();
+        fetchMock.mockReset();
+        fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
+            const body = JSON.parse(init.body as string);
+            if (url === '/api/toggle') {
+                const newPath = body.enable ? body.filePath.replace(/\.disabled$/, '') : `${body.filePath}.disabled`;
+                return jsonResponse(200, { success: true, newPath });
+            }
+            return jsonResponse(200, { success: true, collisions: [] });
+        });
+        vi.stubGlobal('fetch', fetchMock);
+        vi.spyOn(console, 'error').mockImplementation(() => { });
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    it('never treats unrelated files without a readable name as copies of each other', () => {
+        const packages = [makeUnnamed('first.var'), makeUnnamed('second.var')];
+        const { result } = setup(packages);
+
+        act(() => result.current.handleSingleResolve(packages[0]));
+
+        expect(result.current.optimizationData.mergePlan).toEqual([]);
+        expect(result.current.optimizationData.resolveGroups).toEqual([]);
+    });
+
+    it('does not merge unrelated unnamed files in place', async () => {
+        const packages = [makeUnnamed('first.var'), makeUnnamed('second.var')];
+        const { result } = setup(packages);
+
+        await act(async () => { await result.current.handleInstantMerge(packages[0], true); });
+
+        expect(REMOVED_PATHS()).toEqual([]);
+    });
+
+    it('never keeps an unreadable newer version over a healthy older one', async () => {
+        const healthy = makeVersion('A.B.1.var', '1');
+        const broken = makeVersion('A.B.2.var', '2', { isCorrupt: true, size: 10 });
+        const { result } = setup([healthy, broken]);
+
+        act(() => result.current.handleSingleResolve(healthy));
+        await act(async () => { await result.current.handleConfirmOptimization(true, 'delete-older', {}); });
+
+        expect(REMOVED_PATHS()).toEqual([]);
+    });
+
+    it('keeps the enabled copy when the library root only holds a disabled one', () => {
+        const disabledInRoot = makeVersion('A.B.1.var.disabled', '1');
+        const enabledInFolder = makeVersion('sub/A.B.1.var', '1');
+        const { result } = setup([disabledInRoot, enabledInFolder]);
+
+        act(() => result.current.handleSingleResolve(disabledInRoot));
+
+        expect(result.current.optimizationData.mergePlan[0].keep.filePath).toBe(enabledInFolder.filePath);
+    });
+
+    it('reports a refused rename instead of claiming success', async () => {
+        const older = makeVersion('A.B.1.var', '1');
+        const newer = makeVersion('A.B.2.var', '2');
+        fetchMock.mockResolvedValue(jsonResponse(409, { success: false, message: REFUSAL }));
+        const { result, addToast } = setup([older, newer]);
+
+        act(() => result.current.handleSingleResolve(older));
+        await act(async () => { await result.current.handleConfirmOptimization(false, 'latest', {}); });
+
+        expect(result.current.optimizationProgress.errors.some(e => e.includes('A.B.1.var'))).toBe(true);
+        expect(addToast).not.toHaveBeenCalledWith('Optimization Completed Successfully', 'success');
+    });
+
+    it('leaves the older versions alone when the newest one cannot be enabled', async () => {
+        const older = makeVersion('A.B.1.var', '1');
+        const newer = makeVersion('A.B.2.var.disabled', '2');
+        fetchMock.mockImplementation(async (url: string) => url === '/api/toggle'
+            ? jsonResponse(409, { success: false, message: REFUSAL })
+            : jsonResponse(200, { success: true }));
+        const { result } = setup([older, newer]);
+
+        act(() => result.current.handleSingleResolve(older));
+        await act(async () => { await result.current.handleConfirmOptimization(false, 'delete-older', {}); });
+
+        expect(REMOVED_PATHS()).toEqual([]);
+    });
+});

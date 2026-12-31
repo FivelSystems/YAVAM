@@ -622,23 +622,56 @@ func (db *DB) GetPresentFamilies() (map[string]bool, error) {
 	return out, rows.Err()
 }
 
-// GetReverseDependencyFamilies returns, for each dependency family, the distinct
-// dependent families that require it — the "used by" graph, version-agnostic and
-// spanning all libraries.
-func (db *DB) GetReverseDependencyFamilies() (map[string][]string, error) {
-	rows, err := db.conn.Query(`SELECT DISTINCT dependency_family, dependent_family FROM dependencies`)
+// presentPackageKeys returns the lower-cased key of every package in any library.
+// Keys are folded in Go because SQLite's LOWER only handles ASCII, while
+// dependent keys are stored fully lower-cased.
+func (db *DB) presentPackageKeys() (map[string]bool, error) {
+	rows, err := db.conn.Query(`SELECT DISTINCT package_key FROM packages WHERE package_key <> ''`)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	out := make(map[string][]string)
+	keys := make(map[string]bool)
 	for rows.Next() {
-		var dependency, dependent string
-		if err := rows.Scan(&dependency, &dependent); err != nil {
+		var key string
+		if err := rows.Scan(&key); err != nil {
 			return nil, err
 		}
-		out[dependency] = append(out[dependency], dependent)
+		keys[strings.ToLower(key)] = true
+	}
+	return keys, rows.Err()
+}
+
+// GetReverseDependencyFamilies returns, for each dependency family, the distinct
+// dependent families that require it — the "used by" graph, version-agnostic and
+// spanning all libraries. Edges outlive the package that declared them, so only
+// dependents still present in a library count.
+func (db *DB) GetReverseDependencyFamilies() (map[string][]string, error) {
+	present, err := db.presentPackageKeys()
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.conn.Query(`SELECT DISTINCT dependency_family, dependent_family, dependent_key FROM dependencies`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	type edge struct{ dependency, dependent string }
+	seen := make(map[edge]bool)
+	out := make(map[string][]string)
+	for rows.Next() {
+		var e edge
+		var dependentKey string
+		if err := rows.Scan(&e.dependency, &e.dependent, &dependentKey); err != nil {
+			return nil, err
+		}
+		if seen[e] || !present[dependentKey] {
+			continue
+		}
+		seen[e] = true
+		out[e.dependency] = append(out[e.dependency], e.dependent)
 	}
 	return out, rows.Err()
 }

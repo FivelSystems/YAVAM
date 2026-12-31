@@ -3,6 +3,7 @@ import { VarPackage } from '../types';
 import { ManualPlan } from '../features/settings/OptimizationModal';
 import { fetchWithAuth } from '../services/api';
 import { isPackageInGroup } from '../utils/packageGroup';
+import { buildOptimizationPlan, findIdenticalCopies, isInLibraryRoot } from '../utils/optimizationPlan';
 
 // Wails rejects with a plain string; the web client throws an Error built from the server's message.
 export function describeBackendError(error: unknown): string {
@@ -197,25 +198,28 @@ export const usePackageActions = (
         });
     }, [setSelectedIds, setSelectedPackage]);
 
+    const applyToggle = useCallback(async (pkg: VarPackage, merge = false) => {
+        const newPath = await requestToggle(pkg.filePath, !pkg.isEnabled, activeLibraryPath, merge);
+
+        // The list only changes once the backend confirmed the rename.
+        setPackages(prev => {
+            const updated = prev.map(p =>
+                p.filePath === pkg.filePath ? { ...p, isEnabled: !p.isEnabled, filePath: newPath } : p
+            );
+            return recalculateDuplicates(updated);
+        });
+        followRenames(new Map([[pkg.filePath, { newPath, isEnabled: !pkg.isEnabled }]]));
+    }, [activeLibraryPath, followRenames, recalculateDuplicates, setPackages]);
+
     const togglePackage = useCallback(async (pkg: VarPackage, merge = false, silent = false) => {
         try {
-            const newPath = await requestToggle(pkg.filePath, !pkg.isEnabled, activeLibraryPath, merge);
-
+            await applyToggle(pkg, merge);
             if (!silent) addToast(pkg.isEnabled ? "Package disabled" : "Package enabled", 'success');
-
-            // The list only changes once the backend confirmed the rename.
-            setPackages(prev => {
-                const updated = prev.map(p =>
-                    p.filePath === pkg.filePath ? { ...p, isEnabled: !p.isEnabled, filePath: newPath } : p
-                );
-                return recalculateDuplicates(updated);
-            });
-            followRenames(new Map([[pkg.filePath, { newPath, isEnabled: !pkg.isEnabled }]]));
         } catch (e) {
             console.error(e);
             addToast("Failed to toggle: " + describeBackendError(e), 'error');
         }
-    }, [activeLibraryPath, addToast, followRenames, recalculateDuplicates, setPackages]);
+    }, [addToast, applyToggle]);
 
 
     const handleBulkToggle = useCallback(async (pkg: VarPackage) => {
@@ -468,77 +472,7 @@ export const usePackageActions = (
         if (targets.length === 0) return;
 
         if (action === 'resolve-all') {
-            const mergePlan: { keep: VarPackage, delete: VarPackage[] }[] = [];
-            const resolveGroups: { id: string, packages: VarPackage[] }[] = [];
-            let totalMergeDelete = 0;
-            let totalResolveDisable = 0;
-
-            const normalize = (p: string) => p.replace(/[\\/]/g, '/').replace(/\/$/, '').toLowerCase();
-            const libPathClean = normalize(activeLibraryPath);
-
-            // Regroup everything by "Identity" (Creator + PackageName)
-            const processedIdentities = new Set<string>();
-
-            targets.forEach(t => {
-                const id = `${t.meta.creator}.${t.meta.packageName}`;
-                if (processedIdentities.has(id)) return;
-                processedIdentities.add(id);
-
-                // Find ALL versions/dupes globally
-                const group = packages.filter(p => p.meta.creator === t.meta.creator && p.meta.packageName === t.meta.packageName);
-
-                // Step 1: Detect Exact Duplicates
-                const exactGroups = new Map<string, VarPackage[]>();
-                group.forEach(p => {
-                    const key = `${p.meta.version}.${p.size}`;
-                    if (!exactGroups.has(key)) exactGroups.set(key, []);
-                    exactGroups.get(key)?.push(p);
-                });
-
-                // Pick keeper
-                const uniqueVersions: VarPackage[] = [];
-
-                exactGroups.forEach((dupes) => {
-                    if (dupes.length > 1) {
-                        dupes.sort((a, b) => {
-                            const aPath = normalize(a.filePath);
-                            const bPath = normalize(b.filePath);
-                            const aParent = aPath.substring(0, Math.max(aPath.lastIndexOf('/'), aPath.lastIndexOf('\\')));
-                            const bParent = bPath.substring(0, Math.max(bPath.lastIndexOf('/'), bPath.lastIndexOf('\\')));
-                            const aInRoot = aParent === libPathClean;
-                            const bInRoot = bParent === libPathClean;
-
-                            if (aInRoot && !bInRoot) return -1;
-                            if (!aInRoot && bInRoot) return 1;
-                            if (a.isEnabled !== b.isEnabled) return a.isEnabled ? -1 : 1;
-                            return 0;
-                        });
-
-                        const keep = dupes[0];
-                        const toDelete = dupes.slice(1);
-                        mergePlan.push({ keep, delete: toDelete });
-                        totalMergeDelete += toDelete.length;
-                        uniqueVersions.push(keep);
-                    } else {
-                        uniqueVersions.push(dupes[0]);
-                    }
-                });
-
-                // Step 2: Resolve Version Conflicts
-                if (uniqueVersions.length > 1) {
-                    uniqueVersions.sort((a, b) => {
-                        const vA = parseInt(a.meta.version) || 0;
-                        const vB = parseInt(b.meta.version) || 0;
-                        return vB - vA;
-                    });
-
-                    resolveGroups.push({
-                        id: id,
-                        packages: uniqueVersions
-                    });
-                    totalResolveDisable += uniqueVersions.length - 1;
-                }
-            });
+            const { mergePlan, resolveGroups } = buildOptimizationPlan(targets, packages, activeLibraryPath);
 
             if (mergePlan.length === 0 && resolveGroups.length === 0) {
                 addToast("No solvable issues (merges or conflicts) found", 'info');
@@ -648,13 +582,7 @@ export const usePackageActions = (
 
 
     const handleInstantMerge = useCallback(async (pkg: VarPackage, inPlace: boolean) => {
-        const duplicates = packages.filter(p =>
-            p.meta.creator === pkg.meta.creator &&
-            p.meta.packageName === pkg.meta.packageName &&
-            p.meta.version === pkg.meta.version &&
-            p.size === pkg.size &&
-            p.filePath !== pkg.filePath
-        );
+        const duplicates = findIdenticalCopies(pkg, packages);
 
         if (duplicates.length === 0) {
             addToast("No exact duplicates found.", "info");
@@ -674,12 +602,7 @@ export const usePackageActions = (
             }
 
             if (!inPlace) {
-                const normalize = (p: string) => p.replace(/[\\/]/g, '/').replace(/\/$/, '').toLowerCase();
-                const libPathClean = normalize(activeLibraryPath);
-                const pkgPath = normalize(pkg.filePath);
-                const pkgParent = pkgPath.substring(0, Math.max(pkgPath.lastIndexOf('/'), pkgPath.lastIndexOf('\\')));
-
-                if (pkgParent !== libPathClean) {
+                if (!isInLibraryRoot(pkg.filePath, activeLibraryPath)) {
                     // @ts-ignore
                     if (window.go) {
                         const moveResult = await moveToLibraryRoot(pkg, activeLibraryPath);
@@ -710,65 +633,7 @@ export const usePackageActions = (
 
 
     const handleSingleResolve = useCallback((pkg: VarPackage) => {
-        const normalize = (p: string) => p.replace(/[\\/]/g, '/').replace(/\/$/, '').toLowerCase();
-        const libPathClean = normalize(activeLibraryPath);
-
-        const conflictGroup = packages.filter(p =>
-            p.meta.creator === pkg.meta.creator &&
-            p.meta.packageName === pkg.meta.packageName
-        );
-
-        if (conflictGroup.length <= 1) {
-            addToast("No conflicts found for this package", "info");
-            return;
-        }
-
-        const mergePlan: { keep: VarPackage, delete: VarPackage[] }[] = [];
-        const resolveGroups: { id: string, packages: VarPackage[] }[] = [];
-        const exactGroups = new Map<string, VarPackage[]>();
-
-        conflictGroup.forEach(p => {
-            const key = `${p.meta.version}.${p.size}`;
-            if (!exactGroups.has(key)) exactGroups.set(key, []);
-            exactGroups.get(key)?.push(p);
-        });
-
-        const uniqueVersions: VarPackage[] = [];
-
-        exactGroups.forEach((dupes) => {
-            if (dupes.length > 1) {
-                dupes.sort((a, b) => {
-                    const aPath = normalize(a.filePath);
-                    const bPath = normalize(b.filePath);
-                    const aParent = aPath.substring(0, Math.max(aPath.lastIndexOf('/'), aPath.lastIndexOf('\\')));
-                    const bParent = bPath.substring(0, Math.max(bPath.lastIndexOf('/'), bPath.lastIndexOf('\\')));
-                    const aInRoot = aParent === libPathClean;
-                    const bInRoot = bParent === libPathClean;
-
-                    if (aInRoot && !bInRoot) return -1;
-                    if (!aInRoot && bInRoot) return 1;
-                    if (a.isEnabled !== b.isEnabled) return a.isEnabled ? -1 : 1;
-                    return 0;
-                });
-                const keep = dupes[0];
-                mergePlan.push({ keep, delete: dupes.slice(1) });
-                uniqueVersions.push(keep);
-            } else {
-                uniqueVersions.push(dupes[0]);
-            }
-        });
-
-        if (uniqueVersions.length > 1) {
-            uniqueVersions.sort((a, b) => {
-                const vA = parseInt(a.meta.version) || 0;
-                const vB = parseInt(b.meta.version) || 0;
-                return vB - vA;
-            });
-            resolveGroups.push({
-                id: `${pkg.meta.creator}.${pkg.meta.packageName}`,
-                packages: uniqueVersions
-            });
-        }
+        const { mergePlan, resolveGroups } = buildOptimizationPlan([pkg], packages, activeLibraryPath);
 
         if (mergePlan.length === 0 && resolveGroups.length === 0) {
             addToast("No actionable conflicts or duplicates found.", "info");
@@ -816,15 +681,9 @@ export const usePackageActions = (
             if (enableMerge && optimizationData.mergePlan.length > 0) {
                 for (const group of optimizationData.mergePlan) {
                     const { keep, delete: toDelete } = group;
-                    const normalize = (p: string) => p.replace(/[\\/]/g, '/').replace(/\/$/, '').toLowerCase();
-                    const libPathClean = normalize(activeLibraryPath);
-                    const keepPath = normalize(keep.filePath);
-                    const keepParent = keepPath.substring(0, Math.max(keepPath.lastIndexOf('/'), keepPath.lastIndexOf('\\')));
-                    const inRoot = keepParent === libPathClean;
-
                     let groupSkipped = false;
 
-                    if (!inRoot) {
+                    if (!isInLibraryRoot(keep.filePath, activeLibraryPath)) {
                         const moveResult = await moveToLibraryRoot(keep, activeLibraryPath);
                         if (moveResult.status === 'collision') {
                             errors.push(`Skipped merging ${keep.fileName}: a different file with that name already exists in the library root. This group was left untouched.`);
@@ -891,27 +750,35 @@ export const usePackageActions = (
                         if (selection && selection !== 'none') targetVersionPath = remapPath(selection);
                     }
 
-                    if (targetVersionPath) {
-                        for (const p of allPkgs) {
+                    const kept = allPkgs.find(p => p.filePath === targetVersionPath);
+                    if (kept) {
+                        let isKeptUsable = kept.isEnabled;
+                        if (!isKeptUsable) {
                             try {
-                                if (p.filePath === targetVersionPath) {
-                                    if (!p.isEnabled) await togglePackage(p, true, false);
-                                } else {
-                                    if (resolutionStrategy === 'delete-older') {
-                                        const deleteResult = await deleteFileToRecycleBin(p.filePath, activeLibraryPath);
-                                        if (deleteResult.outcome === 'deleted') {
-                                            savedBytes += p.size;
-                                        } else if (deleteResult.outcome === 'unsafeVolume') {
-                                            errors.push(`Could not delete ${p.fileName}: the volume has no Recycle Bin (network/removable drive) — YAVAM does not perform permanent deletes automatically.`);
-                                        } else if (deleteResult.outcome === 'error') {
-                                            errors.push(`Failed to delete ${p.fileName}: ${deleteResult.message}`);
-                                        }
-                                    } else {
-                                        if (p.isEnabled) await togglePackage(p, false, false);
-                                    }
+                                await applyToggle(kept);
+                                isKeptUsable = true;
+                            } catch (e) {
+                                errors.push(`Could not enable ${kept.fileName}: ${describeBackendError(e)} Its other versions were left untouched.`);
+                            }
+                        }
+
+                        const replaced = isKeptUsable ? allPkgs.filter(p => p !== kept) : [];
+                        for (const p of replaced) {
+                            if (resolutionStrategy === 'delete-older') {
+                                const deleteResult = await deleteFileToRecycleBin(p.filePath, activeLibraryPath);
+                                if (deleteResult.outcome === 'deleted') {
+                                    savedBytes += p.size;
+                                } else if (deleteResult.outcome === 'unsafeVolume') {
+                                    errors.push(`Could not delete ${p.fileName}: the volume has no Recycle Bin (network/removable drive) — YAVAM does not perform permanent deletes automatically.`);
+                                } else if (deleteResult.outcome === 'error') {
+                                    errors.push(`Failed to delete ${p.fileName}: ${deleteResult.message}`);
                                 }
-                            } catch (e: any) {
-                                errors.push(`Failed to process ${p.fileName}: ${e.message}`);
+                            } else if (p.isEnabled) {
+                                try {
+                                    await applyToggle(p);
+                                } catch (e) {
+                                    errors.push(`Could not disable ${p.fileName}: ${describeBackendError(e)}`);
+                                }
                             }
                         }
                     }
@@ -939,7 +806,7 @@ export const usePackageActions = (
                 addToast("Optimization Completed with Errors", 'warning');
             }
         }
-    }, [optimizationData, activeLibraryPath, togglePackage, scanPackages, addToast, setLoading]);
+    }, [optimizationData, activeLibraryPath, applyToggle, scanPackages, addToast, setLoading]);
 
 
     // -- Clipboard / Explorer Utils --
