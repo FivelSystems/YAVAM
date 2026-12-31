@@ -12,7 +12,7 @@ const SWIPE_PX = 24;
 
 const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400';
 /** The side padding centres the icon in the folded rail, so icons keep their place when it unfolds. */
-const rowShape = 'md:w-full md:flex-none md:flex-row md:justify-start md:gap-3.5 md:px-[13px] md:text-sm md:font-medium shrink-0 flex items-center rounded-lg transition-colors';
+const rowShape = 'md:w-full md:flex-none md:flex-row md:justify-start md:gap-3.5 md:px-[13px] md:text-sm md:font-medium shrink-0 flex items-center rounded-lg';
 
 interface NavButtonProps {
     label: string;
