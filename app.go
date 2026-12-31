@@ -61,6 +61,8 @@ type App struct {
 	scanWg     sync.WaitGroup
 
 	remoteAccess *remoteaccess.Service // nil when the auth service failed to start
+
+	nativeDialogs nativeDialogGate
 }
 
 // NewApp creates a new App application struct
@@ -504,8 +506,10 @@ func (a *App) InstallFiles(files []string, vamPath string) ([]string, error) {
 
 // SelectDirectory opens a native dialog to select a folder
 func (a *App) SelectDirectory() (string, error) {
-	return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{
-		Title: "Select Library Folder",
+	return a.nativeDialogs.open(func() (string, error) {
+		return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{
+			Title: "Select Library Folder",
+		})
 	})
 }
 
@@ -902,12 +906,14 @@ func (a *App) SetLastSeenVersion(version string) error {
 // ExportSettings opens a dialog to save the settings zip
 func (a *App) ExportSettings() (string, error) {
 	// Open Save Dialog
-	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
-		Title:           "Export Settings",
-		DefaultFilename: "YAVAM_Backup.zip",
-		Filters: []runtime.FileFilter{
-			{DisplayName: "Zip Files (*.zip)", Pattern: "*.zip"},
-		},
+	path, err := a.nativeDialogs.open(func() (string, error) {
+		return runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+			Title:           "Export Settings",
+			DefaultFilename: "YAVAM_Backup.zip",
+			Filters: []runtime.FileFilter{
+				{DisplayName: "Zip Files (*.zip)", Pattern: "*.zip"},
+			},
+		})
 	})
 
 	if err != nil || path == "" {
@@ -922,11 +928,13 @@ func (a *App) ExportSettings() (string, error) {
 
 // ImportSettings imports settings from a zip file and restarts
 func (a *App) ImportSettings() error {
-	zipPath, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
-		Title: "Import Settings Backup",
-		Filters: []runtime.FileFilter{
-			{DisplayName: "Zip Files (*.zip)", Pattern: "*.zip"},
-		},
+	zipPath, err := a.nativeDialogs.open(func() (string, error) {
+		return runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+			Title: "Import Settings Backup",
+			Filters: []runtime.FileFilter{
+				{DisplayName: "Zip Files (*.zip)", Pattern: "*.zip"},
+			},
+		})
 	})
 	if err != nil {
 		return err
