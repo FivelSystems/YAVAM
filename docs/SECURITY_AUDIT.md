@@ -133,12 +133,13 @@ An architecture review of the "Optimize Library" deduplication flow found a seco
 
 ### 9. Library Cleanup: new delete route reviewed before release (Dec 2026) -> **HARDENING**
 **Description:**
-The Cleanup screen adds `App.CleanUpPackage` and `POST /api/cleanup`, which delete a file because of something a client concluded from an earlier scan. A stale or wrong conclusion must not cost the last good copy of a package.
+The Cleanup screen deletes files because of something concluded from an earlier scan. Since Jan 2027 the backend draws these conclusions, and deleting runs as a bulk job (see 10) instead of a route of its own. A stale or wrong conclusion must not cost the last good copy of a package.
 
 **Measures Applied:**
--   The route requires a signed-in administrator session; guests are refused.
--   The file and the one that stays instead must both resolve inside the same configured library (`Manager.CleanUpPackage`).
+-   Asking for suggestions and deleting both require a signed-in device that may change the library; guests are refused.
+-   The file and the one that stays instead must both come from the index of the same configured library. A client names only the file and the reason, never the one that stays.
 -   The suggestion is verified on disk right before deleting (`library.VerifyCleanup`): size, regular package file, byte-for-byte equality for duplicates, a readable higher version for old versions, and an unreadable archive for corrupt files.
+-   Packages that are free online are suggested only if the Hub itself hands out a file of the same name and size, neither side marks it as paid, and nothing depends on it. The backend checks this again when the job starts and refuses without an answer from the Hub.
 -   Files go to the Recycle Bin only, one at a time, and only the exact file named (`DeleteExactToTrash`), so overlapping requests cannot remove every copy. The drive check also follows folder links.
 
 ### 10. Library permissions and bulk jobs: reviewed before release (Jan 2027) -> **HARDENING**

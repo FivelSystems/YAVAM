@@ -2,19 +2,21 @@
 
 > **Roadmap:** [Hub integration + Discover + Cleanup](../roadmap/hub-cleanup.md).
 
-A screen that suggests which files of the open library could go, and deletes only what
-the user confirms. It opens from **Cleanup** in the navigation menu. Right-click actions
-on packages keep using [Library Optimization](library-optimization-ux.md).
+A screen that suggests which files of the open library could go. It opens from
+**Cleanup** in the navigation menu and deletes nothing itself: what is picked goes to the
+[pocket window](pocket-system.md), where it is confirmed.
 
 ## What it finds
 
-A file is listed under one kind only, in this order.
+The backend works the findings out (`pkg/services/actions/cleanup.go`), from every library
+the device may see. A file is listed under one kind only, in this order.
 
 | Kind | Rule | Starts picked |
 |---|---|---|
 | Duplicates | Same creator, name, version and size | The copies the keep rule does not choose |
 | Old versions | A readable, higher version of the same package exists | Yes, with the exceptions below |
 | Corrupt | The archive cannot be read | Yes |
+| Free online | The VaM Hub offers the same file for free, and nothing depends on it | Never |
 
 Files that lack a creator or a name are never compared with each other. A corrupt newer
 version never makes a working older one look replaceable.
@@ -33,26 +35,41 @@ consolidate copies. Changing the rule discards choices made by hand for duplicat
 ### Old versions that start unticked
 
 - Another package asks for exactly that version, even if that package is disabled.
-- A package from another library depends on the family, and which version it asks for is
-  not known here.
+- The same is true for a package in another library that has no copy of its own.
 - The old version is enabled and the newer one is disabled.
+
+### Free online
+
+The VaM Hub is asked only after a button is pressed, and only while looking online is on
+([Discover](discover.md)). The Hub's public file list is compared on this computer first,
+so only names that it lists anyway are sent. A package is listed when
+
+- the Hub itself hands out a file of the same name and size, not another site;
+- neither the package nor the Hub gives it a `PC` or `PC EA` license;
+- no package in any library depends on it. Those are only counted.
+
+Without an answer from the Hub, nothing is listed.
+
+The same answer says which corrupt files the Hub has in one piece. Replacing them is an
+install: the old file goes to the Recycle Bin only after the new one arrived complete and
+could be read.
 
 ## Requirements before suggesting
 
 The last scan of the library must have finished. A partial list would make packages look
 unused, so a running or cancelled scan shows an explanation instead of suggestions.
-Guests see no suggestions.
+Guests, and devices that may not change the library, see no suggestions.
 
 ## Deleting
 
-1. **Review** lists every file with its folder and what stays instead of it. It warns when
-   a package would have no copy left, only a disabled one, or only one under another file
-   name.
-2. Files are sent one per call, desktop through `App.CleanUpPackage`, web through
-   `POST /api/cleanup`. Each call carries the reason, the size seen by the scan, and the
-   file that stays.
-3. The backend requires a configured library and both paths inside it, then verifies the
-   suggestion on disk (`library.VerifyCleanup`):
+1. **Review** opens the pocket window with the picked files and the reason for each of
+   them (`cleanup` in the request). A duplicate set says so when no copy, only a disabled
+   one, or only one under another file name would stay.
+2. The planner pairs each file with the one that stays instead of it, never with one that
+   goes as well. Files listed as free online are looked up again, unless the Hub answered
+   within the last hour. What it no longer offers, or what is needed by now, is locked.
+3. Files go one at a time. Right before each one, `library.VerifyCleanup` checks the reason
+   on disk:
 
    | Kind | Must still be true |
    |---|---|
@@ -63,9 +80,9 @@ Guests see no suggestions.
 
 4. A file that fails a check is left alone and reported with the reason. The others go to
    the Recycle Bin. Drives without one are refused.
-5. The library is scanned again.
 
-An empty keeper means the user chose to keep no copy, which the review warned about.
+A duplicate without a copy that stays means the user chose to keep none, which both
+windows warn about.
 
 ## State
 
