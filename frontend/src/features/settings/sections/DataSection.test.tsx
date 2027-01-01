@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { ToastProvider } from '../../../context/ToastContext';
 import { DataSection } from './DataSection';
+
+const addToast = vi.fn();
+vi.mock('../../../context/ToastContext', () => ({ useToasts: () => ({ addToast }) }));
 
 const installApp = () => {
     const app = {
@@ -21,7 +23,7 @@ describe('DataSection', () => {
     let app: ReturnType<typeof installApp>;
     beforeEach(() => {
         app = installApp();
-        render(<ToastProvider><DataSection /></ToastProvider>);
+        render(<DataSection />);
     });
     afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -40,6 +42,19 @@ describe('DataSection', () => {
         fireEvent.change(screen.getByRole('textbox'), { target: { value: 'reset' } });
         fireEvent.click(button('Erase and restart'));
         expect(await screen.findByText('Nothing was erased: no permission')).toBeInTheDocument();
+    });
+
+    it('says how much clearing the saved images freed', async () => {
+        await waitFor(() => expect(button('Clear')).toBeEnabled());
+        fireEvent.click(button('Clear'));
+        await waitFor(() => expect(addToast).toHaveBeenCalledWith(expect.stringMatching(/cleared\. 2(\.0)? KB freed/), 'success'));
+    });
+
+    it('says so when saved images are left', async () => {
+        app.ClearThumbnailCache.mockRejectedValue('1 saved images could not be removed');
+        await waitFor(() => expect(button('Clear')).toBeEnabled());
+        fireEvent.click(button('Clear'));
+        await waitFor(() => expect(addToast).toHaveBeenCalledWith(expect.stringContaining('Not every saved image was cleared'), 'error'));
     });
 
     it('asks before a backup replaces anything', async () => {

@@ -26,8 +26,9 @@ export const SavedImagesSetting = () => {
         try {
             // @ts-ignore
             await window.go.main.App.ClearThumbnailCache();
+            addToast(`Saved images cleared.${bytes === null ? '' : ` ${formatBytes(bytes, 1)} freed.`}`, 'success');
         } catch (error) {
-            addToast(`The saved images were not cleared: ${describeBackendError(error)}`, 'error');
+            addToast(`Not every saved image was cleared: ${describeBackendError(error)}`, 'error');
         }
         await refresh();
         setIsClearing(false);
