@@ -3,8 +3,8 @@ import { Corners, Motion } from '../../appearance/appearance';
 import { useAppearance } from '../../appearance/AppearanceContext';
 import { ThemeEditor } from '../../appearance/components/ThemeEditor';
 import { ThemePicker } from '../../appearance/components/ThemePicker';
-import { SettingGroup } from '../components/SettingGroup';
-import { SettingItem } from '../components/SettingItem';
+import { MenuNamesSetting } from '../components/MenuNamesSetting';
+import { SettingRow, SettingSection } from '../components/SettingRow';
 
 const CORNER_OPTIONS: { value: Corners; label: string }[] = [
     { value: 'sharp', label: 'Sharp' },
@@ -17,26 +17,21 @@ const MOTION_OPTIONS: { value: Motion; label: string }[] = [
     { value: 'off', label: 'None' },
 ];
 
-const AppearanceTab = () => {
+export const AppearanceSection = () => {
     const { appearance, update } = useAppearance();
     return (
-        <div className="space-y-6">
-            <div>
-                <h4 className="text-lg font-medium text-content mb-1">Appearance</h4>
-                <p className="text-sm text-muted">Saved on this device only.</p>
-            </div>
-            <SettingGroup title="Theme"><ThemePicker /></SettingGroup>
-            <SettingGroup title="Make it yours"><div className="p-2"><ThemeEditor /></div></SettingGroup>
-            <SettingGroup title="Shape and movement">
-                <SettingItem title="Corners">
+        <>
+            <SettingSection title="Theme" note="Saved on this device only."><ThemePicker /></SettingSection>
+            <SettingSection title="Make it yours"><ThemeEditor /></SettingSection>
+            <SettingSection title="Menu"><MenuNamesSetting /></SettingSection>
+            <SettingSection title="Shape and movement">
+                <SettingRow title="Corners" isWideOnPhones>
                     <SegmentedControl ariaLabel="Corners" options={CORNER_OPTIONS} value={appearance.corners} onChange={corners => update({ corners })} />
-                </SettingItem>
-                <SettingItem title="Movement" tooltip="If your system asks for less movement, YAVAM follows it.">
+                </SettingRow>
+                <SettingRow title="Movement" note="If your system asks for less movement, YAVAM follows it." isWideOnPhones>
                     <SegmentedControl ariaLabel="Movement" options={MOTION_OPTIONS} value={appearance.motion} onChange={motion => update({ motion })} />
-                </SettingItem>
-            </SettingGroup>
-        </div>
+                </SettingRow>
+            </SettingSection>
+        </>
     );
 };
-
-export default AppearanceTab;

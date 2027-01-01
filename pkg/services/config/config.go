@@ -2,8 +2,10 @@ package config
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 )
 
@@ -54,6 +56,14 @@ func (c *Config) ListenPort() string {
 		return DefaultServerPort
 	}
 	return c.ServerPort
+}
+
+// ValidatePort reports whether port is a TCP port number a server can listen on.
+func ValidatePort(port string) error {
+	if number, err := strconv.ParseUint(port, 10, 16); err != nil || number == 0 {
+		return fmt.Errorf("port must be a number from 1 to 65535")
+	}
+	return nil
 }
 
 // Clone returns a copy that shares no slice or map with the original, so it is

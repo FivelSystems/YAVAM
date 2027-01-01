@@ -113,7 +113,7 @@ const useNamesSwipe = (setHasNames: (next: boolean) => void) => {
  * only icons, unfolded their names too. Library returns to the package grid, and
  * shows every category again when the grid is already open.
  */
-export const NavigationRail = ({ onOpenSettings }: { onOpenSettings: () => void }) => {
+export const NavigationRail = () => {
     const isPhone = useIsPhone();
     // @ts-ignore
     const isDesktopApp = Boolean(window.go);
@@ -155,7 +155,7 @@ export const NavigationRail = ({ onOpenSettings }: { onOpenSettings: () => void 
             <NavButton label="Cleanup" Icon={Sparkles} hasName={hasNames} onClick={() => setScreen('cleanup')} isCurrent={screen === 'cleanup'} />
             {!isPhone && <><RailDivider /><CategoryShortcuts hasNames={hasNames} /></>}
             <NavButton label="Pocket" Icon={PocketKnife} hasName={hasNames} isComingSoon />
-            <NavButton label="Settings" Icon={Settings} hasName={hasNames} onClick={onOpenSettings} />
+            <NavButton label="Settings" Icon={Settings} hasName={hasNames} onClick={() => setScreen('settings')} isCurrent={screen === 'settings'} />
             {!isPhone && (
                 <button
                     onClick={toggleNames}

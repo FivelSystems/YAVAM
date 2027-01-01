@@ -2,8 +2,10 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import TitleBar from './components/layout/TitleBar';
 import { NavigationRail } from './features/layout/NavigationRail';
 import { CleanupScreen } from './features/cleanup/CleanupScreen';
+import { SettingsPage } from './features/settings/SettingsPage';
 import { FilterToolbar } from './features/layout/FilterToolbar';
 import { PackageLayout } from './features/layout/PackageLayout';
+import { CloseAppDialog } from './features/system/CloseAppDialog';
 import { SystemModals } from './features/system/SystemModals';
 import { PackageActionModals } from './features/packages/PackageActionModals';
 import { GlobalDialogs } from './components/common/GlobalDialogs';
@@ -33,29 +35,16 @@ import { installUpdateAndRestart } from './services/installUpdate';
 const HIGHLIGHT_DURATION_MS = 3000;
 
 const DashboardContent = () => {
-    const {
-        viewMode, setViewMode,
-        gridSize, setGridSize,
-        minimizeOnClose, setMinimizeOnClose
-    } = useLayoutSettings();
-
-    // Privacy Settings
-    const {
-        censorThumbnails, setCensorThumbnails,
-        blurAmount, setBlurAmount,
-        hidePackageNames, setHidePackageNames,
-        hideCreatorNames, setHideCreatorNames
-    } = usePrivacySettings();
+    const layout = useLayoutSettings();
+    const { viewMode, setViewMode, gridSize, setGridSize } = layout;
+    const privacy = usePrivacySettings();
+    const { censorThumbnails, blurAmount, hidePackageNames, hideCreatorNames } = privacy;
 
     // -- Modal State --
-    const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [showUpdateModal, setShowUpdateModal] = useState(false);
     const [updateInfo, setUpdateInfo] = useState<any>(null);
     const [isUpdating, setIsUpdating] = useState(false);
     const [whatsNew, setWhatsNew] = useState({ open: false, content: "", version: "" });
-    const [confirmationState, setConfirmationState] = useState<{
-        isOpen: boolean; title: string; message: string; onConfirm: () => void; confirmText?: string; confirmStyle?: 'danger' | 'primary' | 'warning';
-    }>({ isOpen: false, title: "", message: "", onConfirm: () => { } });
 
     // -- Data / Hooks --
     const { addToast } = useToasts();
@@ -95,6 +84,17 @@ const DashboardContent = () => {
         checkStartup();
     }, []);
 
+    const showWhatsNew = async () => {
+        try {
+            // @ts-ignore
+            const app = window.go.main.App;
+            const [content, version] = await Promise.all([app.GetChangelog(), app.GetAppVersion()]);
+            setWhatsNew({ open: true, content, version });
+        } catch (error) {
+            addToast(`The list of changes could not be opened: ${error}`, 'error');
+        }
+    };
+
     const handleUpdate = async () => {
         if (!updateInfo) return;
         setIsUpdating(true);
@@ -112,7 +112,6 @@ const DashboardContent = () => {
         activeLibraryPath, needsSetup, setNeedsSetup, addLibrary
     } = useLibraryContext();
     const {
-        itemsPerPage, setItemsPerPage,
         filteredPkgs, locatePackage, resolvedLocate
     } = useFilterContext();
     const {
@@ -124,7 +123,7 @@ const DashboardContent = () => {
         handleCopyFiles, handleCutFile, handleDeleteClick, handleInstantMerge, handleSingleResolve,
         setPackageRating, setPackageFavorite
     } = useActionContext();
-    const { screen } = useScreenContext();
+    const { screen, setScreen } = useScreenContext();
     useScanNotices();
 
     // Drag & Drop (Upload)
@@ -165,7 +164,10 @@ const DashboardContent = () => {
         locatePackage(finalPkg.filePath, activeLibraryPath);
     };
     // -- Keybinds --
-    useKeybindSubscription('toggle_settings', () => setIsSettingsOpen(prev => !prev), [setIsSettingsOpen]);
+    useKeybindSubscription('open_settings', e => {
+        e.preventDefault();
+        setScreen(screen === 'settings' ? 'library' : 'settings');
+    }, [screen, setScreen]);
     useLibraryKeybind('random_pkg',() => {
         if (filteredPkgs.length === 0) return;
         const randomIndex = Math.floor(Math.random() * filteredPkgs.length);
@@ -199,10 +201,12 @@ const DashboardContent = () => {
                 {/* Drag Overlay */}
                 <DragDropOverlay onDrop={handleDrop} />
 
-                <NavigationRail onOpenSettings={() => setIsSettingsOpen(true)} />
+                <NavigationRail />
 
                 <div className="flex-1 flex flex-col min-w-0 min-h-0 relative">
-                    {screen === 'cleanup' ? (
+                    {screen === 'settings' ? (
+                        <SettingsPage layout={layout} privacy={privacy} onShowWhatsNew={showWhatsNew} />
+                    ) : screen === 'cleanup' ? (
                         <CleanupScreen
                             privacy={{
                                 censorThumbnails, blurAmount,
@@ -310,31 +314,6 @@ const DashboardContent = () => {
             />
 
             <SystemModals
-                isSettingsOpen={isSettingsOpen}
-                setIsSettingsOpen={setIsSettingsOpen}
-                // App Settings
-                isGuest={false} // AuthContext needed? For now defaulting.
-                isWeb={typeof window !== 'undefined' && !('go' in window)}
-                gridSize={gridSize}
-                setGridSize={setGridSize}
-                itemsPerPage={itemsPerPage}
-                setItemsPerPage={setItemsPerPage}
-                minimizeOnClose={minimizeOnClose}
-                handleSetMinimize={setMinimizeOnClose}
-                maxToasts={5} setMaxToasts={() => { }}
-                handleClearData={() => setConfirmationState({
-                    isOpen: true,
-                    title: "Clear All Data",
-                    message: "Are you sure? This will reset all settings and caches.",
-                    onConfirm: () => { /* Logic */ setConfirmationState(prev => ({ ...prev, isOpen: false })) },
-                    confirmStyle: 'danger'
-                })}
-                // Privacy
-                censorThumbnails={censorThumbnails} setCensorThumbnails={setCensorThumbnails}
-                blurAmount={blurAmount} setBlurAmount={setBlurAmount}
-                hidePackageNames={hidePackageNames} setHidePackageNames={setHidePackageNames}
-                hideCreatorNames={hideCreatorNames} setHideCreatorNames={setHideCreatorNames}
-                // Update
                 showUpdateModal={showUpdateModal} setShowUpdateModal={setShowUpdateModal}
                 updateInfo={updateInfo} isUpdating={isUpdating} handleUpdate={handleUpdate}
                 whatsNew={whatsNew} setWhatsNew={setWhatsNew}
@@ -348,10 +327,8 @@ const DashboardContent = () => {
                 onUploadSuccess={() => { clearSelection(); scanPackages(); }}
             />
 
-            <GlobalDialogs
-                confirmationState={confirmationState}
-                setConfirmationState={setConfirmationState}
-            />
+            <GlobalDialogs />
+            <CloseAppDialog />
 
             {loading && (
                 <ScanOverlay

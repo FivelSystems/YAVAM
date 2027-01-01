@@ -61,7 +61,6 @@ func startAuthServer(t *testing.T, authService auth.AuthService, cfg *config.Con
 	t.Helper()
 	mgr := manager.NewManager(nil, nil, &MockConfigService{config: cfg})
 	s := NewServer(context.Background(), mgr, authService, mockAssets, "1.0.0", func() {})
-	s.SkipEvents = true
 	logs := &logCapture{}
 	s.logObserver = logs.add
 	if err := s.Start("127.0.0.1", "0", nil); err != nil {
@@ -388,7 +387,6 @@ func TestLoginLogsContainNoControlCharacters(t *testing.T) {
 func TestStart_LoopbackBindListensOnLoopbackOnly(t *testing.T) {
 	mgr := manager.NewManager(nil, nil, &MockConfigService{config: &config.Config{}})
 	s := NewServer(context.Background(), mgr, &MockAuthService{validToken: "t"}, mockAssets, "1.0.0", func() {})
-	s.SkipEvents = true
 
 	if err := s.Start(config.ResolveBindHost(config.BindLoopback), "0", nil); err != nil {
 		t.Fatalf("Start() failed: %v", err)

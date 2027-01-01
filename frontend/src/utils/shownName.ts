@@ -1,4 +1,4 @@
-import { VarPackage } from '../../../types';
+import { VarPackage } from '../types';
 
 interface NamePrivacy {
     hidePackageNames: boolean;

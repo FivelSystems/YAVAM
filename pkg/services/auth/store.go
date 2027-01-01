@@ -26,6 +26,7 @@ type StoredSession struct {
 	IPAddress  string    `json:"ipAddress"`
 	CreatedAt  time.Time `json:"createdAt"`
 	LastUsedAt time.Time `json:"lastUsedAt"`
+	lastSeenAt time.Time // in memory only: unlike LastUsedAt it never extends the session
 }
 
 type AuthConfig struct {

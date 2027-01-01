@@ -18,7 +18,6 @@ func newBareServer(t *testing.T) *Server {
 	t.Helper()
 	mgr := manager.NewManager(nil, nil, &MockConfigService{config: &config.Config{}})
 	s := NewServer(context.Background(), mgr, &MockAuthService{validToken: "t"}, mockAssets, "1.0.0", func() {})
-	s.SkipEvents = true
 	return s
 }
 

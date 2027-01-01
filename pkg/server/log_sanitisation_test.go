@@ -22,19 +22,6 @@ func assertLogLinesArePlain(t *testing.T, logs *logCapture) {
 	}
 }
 
-func TestRequestLogLinesCarryNoControlOrFormatCharacters(t *testing.T) {
-	s, logs := startAuthServer(t, &MockAuthService{validToken: "valid"}, &config.Config{})
-	forgedLine := "\r\n[12:00:00] Server stopped."
-	bidiOverride := string(rune(0x202E))
-
-	do(s, http.MethodGet, "/"+url.PathEscape("x"+forgedLine+bidiOverride+"y"), "", loopbackPeer, nil)
-
-	if !strings.Contains(logs.joined(), "[Request]") {
-		t.Fatalf("expected a request log line, got %q", logs.joined())
-	}
-	assertLogLinesArePlain(t, logs)
-}
-
 func TestGuestSuppliedPathIsSanitisedBeforeValidation(t *testing.T) {
 	s, logs := startAuthServer(t, &MockAuthService{validToken: "valid"}, &config.Config{Libraries: []string{"C:/Allowed"}, PublicAccess: true})
 	hostile := "C:/Secrets\r\n[12:00:00] forged" + string(rune(0x200B)) + string(rune(0x202E))

@@ -44,17 +44,20 @@ Every capability carries a status, shown in its header and the tables below:
 
 ## Next
 
+In this order; the single steps are tracked in
+[#201](https://github.com/FivelSystems/YAVAM/issues/201).
+
 | Status | Capability | Targets | Notes |
 |---|---|---|---|
+| 📋 | [Advanced library management](roadmap/library-management.md) | 2.0 | Security-sensitive; needs a review. |
+| 📋 | [Pocket system + action modal](roadmap/pockets.md) | 2.0 | Centralises every bulk action; high risk. |
+| 📋 | [Hub integration + Discover + Cleanup](roadmap/hub-cleanup.md) | 2.0 | Builds on pockets. A first Cleanup screen is on `main`. |
 | 📋 | [Favourites, ratings, license filter](roadmap/ratings-favorites.md) | 2.0 | Thin layer on the same DB. |
 
 ## Later
 
 | Status | Capability | Targets | Notes |
 |---|---|---|---|
-| 🗄️ | [Advanced library management](roadmap/library-management.md) | 2.0 | Security-sensitive; needs a review. |
-| 🗄️ | [Pocket system + action modal](roadmap/pockets.md) | 2.0 | Centralises every bulk action; high risk. |
-| 🗄️ | [Hub integration + Discover + Cleanup](roadmap/hub-cleanup.md) | 2.0 | Builds on pockets. A first Cleanup screen is on `main`. |
 | 🗄️ | [Localization (i18n)](roadmap/localization.md) | 2.0 | Embedded community translations. |
 | 🗄️ | [Modular layout + split view + graph](roadmap/workspace.md) | 2.0 | Capstone; desktop-only. |
 

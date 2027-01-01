@@ -1,29 +1,26 @@
 import { useEffect, useState } from 'react';
-import clsx from 'clsx';
-import { AlertTriangle, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
-import { HTMLMotionProps } from 'framer-motion';
 import Modal from '../../../components/ui/Modal';
-import { SettingGroup } from './SettingGroup';
+import { SegmentedControl } from '../../../components/ui/SegmentedControl';
+import { useToasts } from '../../../context/ToastContext';
+import { SettingRow, SettingSection } from './SettingRow';
 import { UpgradeModal } from '../../packages/UpgradeModal';
 import { installUpdateAndRestart } from '../../../services/installUpdate';
 
 type Channel = 'stable' | 'unstable';
-type ToastFn = (msg: string, type?: 'info' | 'success' | 'warning' | 'error') => void;
 
 const CHANNEL_LABEL: Record<Channel, string> = { stable: 'Stable', unstable: 'Unstable' };
 
-interface UpdatesSectionProps {
-    addToast: ToastFn;
-    variants?: HTMLMotionProps<'div'>['variants'];
-}
+const CHANNEL_OPTIONS = (['stable', 'unstable'] as const).map(value => ({ value, label: CHANNEL_LABEL[value] }));
+const CHANNEL_NOTE: Record<Channel, string> = {
+    stable: 'Tested releases, recommended for most people.',
+    unstable: 'A new build every week, before it is fully tested. Expect bugs.',
+};
 
-// Runtime Wails bindings. We deliberately go through window.go (rather than the
-// generated TS module) to match the rest of the codebase and avoid regenerating
-// bindings for the new App methods.
 const appApi = () => (window as any).go?.main?.App;
 
-export function UpdatesSection({ addToast, variants }: UpdatesSectionProps) {
+export function UpdatesSection({ onShowWhatsNew }: { onShowWhatsNew: () => void }) {
+    const { addToast } = useToasts();
     const [channel, setChannel] = useState<Channel>('stable');
     const [currentVersion, setCurrentVersion] = useState('');
     const [checking, setChecking] = useState(false);
@@ -97,55 +94,15 @@ export function UpdatesSection({ addToast, variants }: UpdatesSectionProps) {
     const toUnstable = pending === 'unstable';
 
     return (
-        <SettingGroup title="Updates" variants={variants} tooltip="Choose how YAVAM updates. Stable is recommended; Unstable delivers weekly in-development builds that may contain bugs.">
-            <div className="px-1 py-1 space-y-4">
-                {/* Channel selector */}
-                <div className="space-y-2">
-                    <div className="inline-flex rounded-xl bg-content/5 p-1">
-                        {(['stable', 'unstable'] as Channel[]).map((c) => (
-                            <button
-                                key={c}
-                                onClick={() => requestSwitch(c)}
-                                className={clsx(
-                                    'px-4 py-1.5 text-sm rounded-xl transition-colors flex items-center gap-1.5 font-medium',
-                                    channel === c
-                                        ? c === 'unstable'
-                                            ? 'bg-warning text-status-ink shadow'
-                                            : 'bg-accent text-accent-ink shadow'
-                                        : 'text-soft hover:text-content'
-                                )}
-                            >
-                                {c === 'unstable' ? <AlertTriangle size={13} /> : <ShieldCheck size={13} />}
-                                {CHANNEL_LABEL[c]}
-                            </button>
-                        ))}
-                    </div>
-                    <p className="text-xs text-muted">
-                        {channel === 'unstable'
-                            ? 'Weekly in-development builds. Expect bugs — switch back to Stable anytime.'
-                            : 'Tested releases, recommended for most users.'}
-                    </p>
-                </div>
+        <SettingSection title="Updates">
+            <SettingRow title={currentVersion ? `YAVAM ${currentVersion}` : 'YAVAM'} note="YAVAM also looks for updates when it starts." isWideOnPhones>
+                <Button variant="secondary" onClick={onShowWhatsNew}>What’s new</Button>
+                <Button variant="secondary" onClick={checkNow} loading={checking}>Check for updates</Button>
+            </SettingRow>
+            <SettingRow title="Which versions" note={CHANNEL_NOTE[channel]} isWideOnPhones>
+                <SegmentedControl ariaLabel="Which versions" options={CHANNEL_OPTIONS} value={channel} onChange={requestSwitch} />
+            </SettingRow>
 
-                {/* Status + manual check */}
-                <div className="flex items-center justify-between gap-4 pt-1">
-                    <div className="text-xs text-muted font-mono">
-                        Current build: <span className="text-soft">v{currentVersion || '—'}</span>
-                        <span className="mx-2 text-muted">·</span>
-                        Channel: <span className="text-soft">{CHANNEL_LABEL[channel]}</span>
-                    </div>
-                    <button
-                        onClick={checkNow}
-                        disabled={checking}
-                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg bg-content/10 text-content hover:bg-content/15 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                    >
-                        <RefreshCw size={13} className={checking ? 'animate-spin' : ''} />
-                        {checking ? 'Checking…' : 'Check now'}
-                    </button>
-                </div>
-            </div>
-
-            {/* Switch confirmation */}
             <Modal
                 isOpen={pending !== null}
                 onClose={() => setPending(null)}
@@ -175,6 +132,6 @@ export function UpdatesSection({ addToast, variants }: UpdatesSectionProps) {
                 onCancel={() => setInstallInfo(null)}
                 downloading={installing}
             />
-        </SettingGroup>
+        </SettingSection>
     );
 }

@@ -40,7 +40,7 @@ Why sit at your desk to organize files?
 1.  Grab the latest `YAVAM.exe` from [Releases](https://github.com/fivelsystems/yavam/releases).
 2.  Run it! (It's portable).
 3.  **First Launch**: Just point it to any folder where you keep your `.var` files.
-4.  **Go Remote**: Head to `Settings` -> `Network`, check "Run Web Server", and visit the address shown on your phone!
+4.  **Go Remote**: Head to `Settings` -> `Web server`, turn on "Run the web server", and visit the address shown on your phone!
 
 ### **Web Client**
 Once you turn on the server, just type your PC's IP into any browser:
@@ -65,7 +65,7 @@ Once you turn on the server, just type your PC's IP into any browser:
 
 ### 🧪 Stable vs Unstable
 Prefer a rock-solid experience, or want to peek at new features early? Head to
-`Settings → Application → Updates` and pick your channel. **Stable** gets tested
+`Settings → Updates and about` and pick your channel. **Stable** gets tested
 releases; **Unstable** delivers weekly in-development builds. You can switch back
 anytime — your data is always kept.
 

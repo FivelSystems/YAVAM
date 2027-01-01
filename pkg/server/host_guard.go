@@ -8,12 +8,14 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"yavam/pkg/services/activity"
 	"yavam/pkg/utils"
 )
 
 const (
-	hostRefusalPrefix   = "host:"
-	originRefusalPrefix = "origin:"
+	hostRefusalPrefix    = "host:"
+	originRefusalPrefix  = "origin:"
+	libraryRefusalPrefix = "library:"
 
 	forbiddenHostCharacters = `@%/\`
 	maxPortDigits           = 5
@@ -145,7 +147,7 @@ func (s *Server) originAllowed(origin string) bool {
 	return s.hostAllowed(hostNameOf(parsed.Host))
 }
 
-// explainRefusedHost and explainRefusedOrigin tell the desktop console why a
+// explainRefusedHost and explainRefusedOrigin tell the log file why a
 // request was refused, so a user on a custom LAN DNS name learns about
 // serverAllowedHosts. Only the sanitised Host or Origin header is logged,
 // rate-limited per distinct value and globally, see refusalNotices.
@@ -176,11 +178,13 @@ func (s *Server) hostGuardMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !s.hostAllowed(hostNameOf(r.Host)) {
 			s.explainRefusedHost(r.Host)
+			s.recordDevice(r, activity.Refused, "")
 			s.writeError(w, messageRequestNotAllowed, http.StatusMisdirectedRequest)
 			return
 		}
 		if origin := r.Header.Get(headerOrigin); origin != "" && !s.originAllowed(origin) {
 			s.explainRefusedOrigin(origin)
+			s.recordDevice(r, activity.Refused, "")
 			s.writeError(w, messageRequestNotAllowed, http.StatusForbidden)
 			return
 		}

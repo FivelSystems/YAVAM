@@ -104,3 +104,16 @@ func TestKeybindPersistence(t *testing.T) {
 		t.Errorf("Keybind persistence mismatch.\nGot: %v\nWant: %v", cfg.Keybinds, overrides)
 	}
 }
+
+func TestValidatePort(t *testing.T) {
+	for _, port := range []string{"1", "80", "18888", "65535"} {
+		if err := ValidatePort(port); err != nil {
+			t.Errorf("ValidatePort(%q) = %v, want nil", port, err)
+		}
+	}
+	for _, port := range []string{"", "0", "65536", "-1", "+80", "80a", " 80", "127.0.0.1:80"} {
+		if ValidatePort(port) == nil {
+			t.Errorf("ValidatePort(%q) accepted an invalid port", port)
+		}
+	}
+}

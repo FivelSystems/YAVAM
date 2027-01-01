@@ -78,7 +78,7 @@ Retrieves the list of packages for a specific library path.
 -   **Response**: `{"free": 12345, "total": 99999, "used": ...}`
 
 ### 3. Server-Sent Events (SSE)
-Real-time events stream for scan progress, logs, and updates.
+Real-time events stream for scan progress and updates.
 -   **URL**: `/api/events`
 -   **Method**: `GET`
 -   **Authentication**: Either a Bearer header or a one-time `ticket` query parameter obtained from `/api/events/ticket`. The session token is not accepted in the query string on this endpoint. An invalid, expired, or already-used ticket returns `401`.
@@ -86,7 +86,6 @@ Real-time events stream for scan progress, logs, and updates.
 -   **Events**:
     -   `scan:progress`: `{"current": 10, "total": 50}`
     -   `package:scanned`: `VarPackage` object (incremental updates)
-    -   `server:log`: Log messages.
 
 #### Event Ticket
 Issues a one-time ticket for opening the event stream from clients that cannot set request headers (such as the browser `EventSource`).

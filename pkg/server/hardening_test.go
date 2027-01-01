@@ -13,7 +13,6 @@ func startTestServer(t *testing.T, onRestore func()) *Server {
 	t.Helper()
 	mgr := manager.NewManager(nil, nil, &TestServerConfigService{libraries: []string{"C:/Allowed"}})
 	s := NewServer(context.Background(), mgr, &MockAuthService{validToken: "valid"}, mockAssets, "1.0.0", onRestore)
-	s.SkipEvents = true
 	if err := s.Start("127.0.0.1", "0", []string{"C:/Allowed"}); err != nil {
 		t.Fatalf("Start() failed: %v", err)
 	}

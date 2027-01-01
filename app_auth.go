@@ -69,8 +69,23 @@ func (a *App) SetServerBindAddress(address string) error {
 		return err
 	}
 	err = service.SetServerBindAddress(address)
+	a.reportServerStatus()
+	return err
+}
+
+// SetServerPort saves the port of the web server, and moves it there if it is running.
+func (a *App) SetServerPort(port string) error {
+	service, err := a.remoteAccessService()
+	if err != nil {
+		return err
+	}
+	err = service.SetServerPort(port)
+	a.reportServerStatus()
+	return err
+}
+
+func (a *App) reportServerStatus() {
 	if a.ctx != nil && a.server != nil {
 		runtime.EventsEmit(a.ctx, "server:status:changed", a.server.IsRunning())
 	}
-	return err
 }

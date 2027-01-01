@@ -407,6 +407,7 @@ func (s *SimpleTokenAuthService) lookupSession(token string, slideIdleWindow boo
 		return nil, ErrInvalidToken
 	}
 
+	session.lastSeenAt = now
 	if slideIdleWindow {
 		session.LastUsedAt = now
 		if now.Sub(s.lastPersistAttemptAt) >= persistRetryInterval {
@@ -432,6 +433,10 @@ func (s *SimpleTokenAuthService) persistOrLog() {
 }
 
 func toUser(session *StoredSession) User {
+	lastSeen := session.LastUsedAt
+	if session.lastSeenAt.After(lastSeen) {
+		lastSeen = session.lastSeenAt
+	}
 	return User{
 		ID:         session.ID,
 		Username:   session.Username,
@@ -439,6 +444,7 @@ func toUser(session *StoredSession) User {
 		DeviceName: session.DeviceName,
 		IPAddress:  session.IPAddress,
 		CreatedAt:  session.CreatedAt.Format(time.RFC3339),
+		LastSeenAt: lastSeen.Format(time.RFC3339),
 		IsSystem:   session.Username == systemSessionUsername,
 	}
 }

@@ -20,6 +20,7 @@ interface AuthContextType {
 }
 
 const SESSION_REVOKED_EVENT = 'auth:revoked';
+const SESSION_CHECK_MS = 15_000;
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
@@ -110,25 +111,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const [pollInterval, setPollInterval] = useState(15000); // Default 15s
-
     // 1. Initial Check & Event Listeners
     useEffect(() => {
         // Run check on mount
         const init = async () => {
-            // Fetch Config for Polling Interval
-            try {
-                const res = await fetch('/api/config');
-                if (res.ok) {
-                    const cfg = await res.json();
-                    if (cfg.authPollInterval && cfg.authPollInterval > 0) {
-                        setPollInterval(cfg.authPollInterval * 1000);
-                    }
-                }
-            } catch (e) {
-                console.error("Failed to fetch auth config", e);
-            }
-
             await checkAuth();
             setIsLoading(false);
         };
@@ -167,10 +153,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         const interval = setInterval(() => {
             checkAuth();
-        }, pollInterval);
+        }, SESSION_CHECK_MS);
 
         return () => clearInterval(interval);
-    }, [isAuthenticated, isGuest, pollInterval]);
+    }, [isAuthenticated, isGuest]);
 
     const openLoginModal = (force = false, message?: string) => {
         if (isLoginModalOpenRef.current) {

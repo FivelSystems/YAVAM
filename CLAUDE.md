@@ -187,7 +187,7 @@ git-ignored.) Write accordingly:
 
 ## Release channels & updates
 
-Two channels, chosen by the user in `Settings → Application → Updates`
+Two channels, chosen by the user in `Settings → Updates and about`
 (default Stable):
 - **Stable** — normal releases; the updater reads the repo's "latest release".
 - **Unstable** — weekly pre-releases off `main`; the updater reads the full

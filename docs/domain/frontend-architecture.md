@@ -58,6 +58,7 @@ We separate "System Configuration" from "User Preferences".
 > We split `usePrivacySettings` (Logic: Hiding content) from `useLayoutSettings` (Logic: Sizing/Positioning) so components can subscribe ONLY to the data they need.
 
 ### Scalability: How to add more settings?
+*   **Where they are shown:** `src/features/settings/SettingsPage.tsx` lists the sections, each one a file in `sections/` built from the rows in `components/SettingRow.tsx`. A section marked `isHostOnly` is hidden on other devices. Settings apply at once; there is no Save button.
 We follow the **Domain Grouping** pattern. Do not add everything to one file.
 *   **New Theme Settings?** Extend `src/features/appearance/` and read them with `useAppearance()`. See [design/theming.md](../design/theming.md).
 *   **New Network Settings?** Create `useNetworkSettings.ts` (Timeout, Retry Count).

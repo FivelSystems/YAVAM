@@ -25,8 +25,7 @@ vi.mock('../../context/KeybindContext', () => ({
     useKeybindSubscription: (id: string, onPress: () => void) => { shortcuts[id] = onPress; },
 }));
 
-const renderRail = (onOpenSettings = () => {}) =>
-    render(<NavigationRail onOpenSettings={onOpenSettings} />, { wrapper: ScreenProvider });
+const renderRail = () => render(<NavigationRail />, { wrapper: ScreenProvider });
 const button = (name: string) => screen.getByRole('button', { name });
 const isPressed = (name: string) => button(name).getAttribute('aria-pressed') === 'true';
 
@@ -186,9 +185,8 @@ describe('NavigationRail', () => {
     });
 
     it('opens the settings', () => {
-        const onOpenSettings = vi.fn();
-        renderRail(onOpenSettings);
+        renderRail();
         fireEvent.click(button('Settings'));
-        expect(onOpenSettings).toHaveBeenCalled();
+        expect(button('Settings').getAttribute('aria-current')).toBe('page');
     });
 });

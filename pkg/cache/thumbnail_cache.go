@@ -2,6 +2,7 @@ package cache
 
 import (
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -63,17 +64,24 @@ func (c *ThumbnailCache) Set(pkgPath string, modTime time.Time, size int64, data
 	return os.WriteFile(c.cachePath(key), data, 0644)
 }
 
-// Clear removes every file in the cache directory.
+// Clear removes every file in the cache directory. It carries on past files that cannot
+// be removed and reports how many are left.
 func (c *ThumbnailCache) Clear() error {
 	entries, err := os.ReadDir(c.dir)
 	if err != nil {
 		return fmt.Errorf("thumbnail cache: readdir: %w", err)
 	}
+	var failures []error
 	for _, e := range entries {
 		if e.IsDir() {
 			continue
 		}
-		_ = os.Remove(filepath.Join(c.dir, e.Name()))
+		if err := os.Remove(filepath.Join(c.dir, e.Name())); err != nil && !errors.Is(err, os.ErrNotExist) {
+			failures = append(failures, err)
+		}
+	}
+	if len(failures) > 0 {
+		return fmt.Errorf("%d saved images could not be removed: %w", len(failures), failures[0])
 	}
 	return nil
 }

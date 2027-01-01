@@ -1,6 +1,7 @@
 const EXTERNAL_PROTOCOLS = new Set(['http:', 'https:', 'mailto:']);
 
-const openExternally = (url: string) => {
+/** Opens a link in the system browser. */
+export const openExternalLink = (url: string) => {
     if (window.runtime?.BrowserOpenURL) {
         window.runtime.BrowserOpenURL(url);
     } else {
@@ -44,7 +45,7 @@ export function initExternalLinkGuard() {
             // Nothing should navigate the webview away from the app.
             event.preventDefault();
             if (EXTERNAL_PROTOCOLS.has(url.protocol)) {
-                openExternally(url.href);
+                openExternalLink(url.href);
             }
         },
         true,

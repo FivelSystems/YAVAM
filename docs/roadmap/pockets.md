@@ -1,6 +1,6 @@
 # Pocket system + unified action modal
 
-> **Status:** 🗄️ Backlog · **Horizon:** Later · **Targets:** 2.0 · **Risk:** high.
+> **Status:** 📋 Todo · **Horizon:** Next · **Targets:** 2.0 · **Risk:** high.
 > [Roadmap index](../ROADMAP.md) · **Spec:** [design/pocket-system.md](../design/pocket-system.md).
 
 Replace scattered bulk actions with one model: a **pocket** (a curated set of

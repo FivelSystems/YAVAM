@@ -66,7 +66,6 @@ func newTicketTestServer(t *testing.T, authService auth.AuthService, clock *fake
 	t.Helper()
 	mgr := manager.NewManager(nil, nil, &TestServerConfigService{libraries: []string{"C:/Allowed"}})
 	s := NewServer(context.Background(), mgr, authService, mockAssets, "1.0.0", func() {})
-	s.SkipEvents = true
 	s.tickets = newEventTicketStore(clock.Now)
 	s.sessionRecheckInterval = 20 * time.Millisecond
 	if err := s.Start("127.0.0.1", "0", []string{"C:/Allowed"}); err != nil {

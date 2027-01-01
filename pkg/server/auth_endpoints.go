@@ -3,12 +3,11 @@ package server
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net"
 	"net/http"
 	"unicode/utf8"
+	"yavam/pkg/services/activity"
 	"yavam/pkg/services/auth"
-	"yavam/pkg/utils"
 )
 
 const (
@@ -121,19 +120,20 @@ func (s *Server) handleAuthPair(w http.ResponseWriter, r *http.Request) {
 	token, err := s.auth.RedeemPairingCode(req.Code, req.DeviceName, req.DeviceID)
 	switch {
 	case err == nil:
-		s.log(fmt.Sprintf("Device %s paired successfully", utils.SanitizeForLog(req.DeviceName)))
+		s.recordDevice(r, activity.Paired, req.DeviceName)
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": true,
 			"token":   token,
 		})
 	case errors.Is(err, auth.ErrInvalidPairingCode):
-		s.log(fmt.Sprintf("Pairing rejected for device %s", utils.SanitizeForLog(req.DeviceName)))
+		s.log("Pairing rejected")
+		s.recordDevice(r, activity.WrongCode, req.DeviceName)
 		s.writeError(w, messageInvalidPairingCode, http.StatusUnauthorized)
 	case errors.Is(err, auth.ErrAdminPasswordNotSet):
 		s.writeError(w, messageAdminPasswordNotSet, http.StatusServiceUnavailable)
 	default:
-		s.log(fmt.Sprintf("Pairing failed for device %s: session could not be saved", utils.SanitizeForLog(req.DeviceName)))
+		s.log("Pairing failed: session could not be saved")
 		s.writeError(w, messagePairingFailed, http.StatusInternalServerError)
 	}
 }

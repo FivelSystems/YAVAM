@@ -62,7 +62,7 @@ type Service struct {
 	server    WebServer
 	passwords Passwords
 
-	// mu keeps a bind address change and its server restart from interleaving.
+	// mu keeps a listening change and its server restart from interleaving.
 	mu sync.Mutex
 }
 
@@ -115,13 +115,23 @@ func (s *Service) SetServerBindAddress(value string) error {
 	if err := config.ValidateBindAddress(value); err != nil {
 		return Describe(err)
 	}
+	return s.changeListening(func(cfg *config.Config) { cfg.ServerBindAddress = value })
+}
 
+// SetServerPort validates and persists the port, then moves a running server to
+// it. A failed move leaves the server stopped, as in SetServerBindAddress.
+func (s *Service) SetServerPort(port string) error {
+	if err := config.ValidatePort(port); err != nil {
+		return err
+	}
+	return s.changeListening(func(cfg *config.Config) { cfg.ServerPort = port })
+}
+
+func (s *Service) changeListening(change func(*config.Config)) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if err := s.settings.UpdateConfig(func(cfg *config.Config) {
-		cfg.ServerBindAddress = value
-	}); err != nil {
+	if err := s.settings.UpdateConfig(change); err != nil {
 		return err
 	}
 	if !s.server.IsRunning() {
@@ -132,14 +142,14 @@ func (s *Service) SetServerBindAddress(value string) error {
 
 func (s *Service) restartServer() error {
 	if err := s.server.Stop(); err != nil && s.server.IsRunning() {
-		return fmt.Errorf("could not stop the server to apply the new address: %w", err)
+		return fmt.Errorf("could not stop the server to apply the change: %w", err)
 	}
 
 	cfg := s.settings.GetConfig()
 	host := config.ResolveBindHost(cfg.ServerBindAddress)
 	if err := s.server.Start(host, cfg.ListenPort(), s.settings.GetLibraries()); err != nil {
 		return &UserError{
-			message: fmt.Sprintf("The address was saved but the server could not restart on it and is now stopped: %v", err),
+			message: fmt.Sprintf("The change was saved but the server could not restart with it and is now stopped: %v", err),
 			cause:   err,
 		}
 	}
