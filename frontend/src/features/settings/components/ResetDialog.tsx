@@ -50,9 +50,9 @@ export const ResetDialog = ({ isOpen, onClose }: ResetDialogProps) => {
             }
         >
             <div className="grid gap-4 text-sm text-soft">
-                <p><b className="block text-content">Erased for good</b>Ratings, favourites and notes, your list of libraries, settings and shortcuts, the password, paired devices and saved images.</p>
+                <p><b className="block text-content">Erased for good</b>Ratings, favourites and notes, your list of libraries, settings and shortcuts, the password, paired devices, web server activity and saved images.</p>
                 <p><b className="block text-content">Kept</b>All your packages and everything else in your library folders. Theme and view choices of each device stay too.</p>
-                <p>Save a backup first if you may want any of this again, and keep it outside the app folder: that folder is erased too.</p>
+                <p>Save a backup first if you may want any of this again.</p>
                 <label className="grid gap-2">
                     <span>Type <b className="text-content">{CONFIRMATION_WORD}</b> to confirm.</span>
                     <Input value={typed} onChange={event => setTyped(event.target.value)} autoComplete="off" spellCheck={false} />

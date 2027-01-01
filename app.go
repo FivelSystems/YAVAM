@@ -18,6 +18,7 @@ import (
 	yavamfs "yavam/pkg/fs"
 	"yavam/pkg/manager"
 	"yavam/pkg/models"
+	"yavam/pkg/services/activity"
 	"yavam/pkg/services/auth"
 	"yavam/pkg/services/config"
 	"yavam/pkg/services/library"
@@ -53,6 +54,7 @@ type App struct {
 	assets              fs.FS
 	isQuitting          bool
 	trayRunning         bool
+	activity            *activity.Journal
 	canAskBeforeClosing atomic.Bool // the window is up and shows its own question
 	pendingFactoryReset bool // Flag to trigger wipe on restart
 
@@ -120,6 +122,10 @@ func (a *App) startup(ctx context.Context) {
 	a.server = server.NewServer(ctx, a.manager, a.auth, subAssets, a.GetAppVersion(), func() {
 		runtime.WindowShow(ctx)
 	})
+	a.activity = activity.Open(filepath.Join(a.manager.DataPath, "activity.json"), time.Now, func() {
+		runtime.EventsEmit(ctx, "server:activity:changed")
+	})
+	a.server.Activity = a.activity
 	if a.auth != nil {
 		a.remoteAccess = remoteaccess.NewService(a.manager, a.server, a.auth)
 	}
@@ -586,6 +592,7 @@ func (a *App) Shutdown() {
 		a.server.Stop()
 		log.Println("[App] Server stopped.")
 	}
+	a.activity.Flush()
 	if a.manager != nil {
 		log.Println("[App] Closing manager...")
 		a.manager.Close()

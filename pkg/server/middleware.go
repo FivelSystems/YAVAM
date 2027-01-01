@@ -3,6 +3,8 @@ package server
 import (
 	"net/http"
 	"strings"
+
+	"yavam/pkg/services/auth"
 )
 
 const messageAuthUnavailable = "Authentication is temporarily unavailable"
@@ -20,15 +22,12 @@ func (s *Server) NonSlidingAuthMiddleware(next http.Handler) http.Handler {
 	return s.authenticate(next, s.sessionTokenValidator(false))
 }
 
-func (s *Server) sessionTokenValidator(slideIdleWindow bool) func(token string) error {
-	return func(token string) error {
-		var err error
+func (s *Server) sessionTokenValidator(slideIdleWindow bool) func(token string) (*auth.User, error) {
+	return func(token string) (*auth.User, error) {
 		if slideIdleWindow {
-			_, err = s.auth.ValidateToken(token)
-		} else {
-			_, err = s.auth.CheckToken(token)
+			return s.auth.ValidateToken(token)
 		}
-		return err
+		return s.auth.CheckToken(token)
 	}
 }
 
@@ -42,7 +41,7 @@ func (s *Server) requireAuthService(w http.ResponseWriter) bool {
 	return false
 }
 
-func (s *Server) authenticate(next http.Handler, validateToken func(token string) error) http.Handler {
+func (s *Server) authenticate(next http.Handler, validateToken func(token string) (*auth.User, error)) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !s.requireAuthService(w) {
 			return
@@ -64,9 +63,9 @@ func (s *Server) authenticate(next http.Handler, validateToken func(token string
 
 		// 2. Validate Token
 		if token != "" {
-			if err := validateToken(token); err == nil {
+			if user, err := validateToken(token); err == nil {
 				// Token Valid -> Admin Access
-				next.ServeHTTP(w, r)
+				next.ServeHTTP(w, withDeviceName(r, user))
 				return
 			}
 			// Strict Mode: If a token is provided but invalid, Fail immediately.

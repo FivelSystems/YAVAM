@@ -1,4 +1,4 @@
-﻿package server
+package server
 
 import (
 	"context"
@@ -43,7 +43,6 @@ func TestStartServer(t *testing.T) {
 
 	// Note: We pass nil manager here as we don't call handlers
 	s := NewServer(context.Background(), nil, mockAuth, mockAssets, "1.0.0", func() {})
-	s.SkipEvents = true
 
 	// Test 1: Start with valid path (Port 0 = Random Free Port)
 	err := s.Start("127.0.0.1", "0", []string{"C:/tmp"})
@@ -80,7 +79,6 @@ func TestStartServer(t *testing.T) {
 func TestStartServer_EmptyPath(t *testing.T) {
 	mockAuth := &MockAuthService{validToken: "valid"}
 	s := NewServer(context.Background(), nil, mockAuth, mockAssets, "1.0.0", func() {})
-	s.SkipEvents = true
 
 	// Test 2: Start with empty path (Should succeed now)
 	err := s.Start("127.0.0.1", "0", []string{})
@@ -96,7 +94,6 @@ func TestAPI_EmptyPathSecurity(t *testing.T) {
 	mgr := manager.NewManager(nil, nil, &TestServerConfigService{libraries: []string{}})
 
 	s := NewServer(context.Background(), mgr, mockAuth, mockAssets, "1.0.0", func() {})
-	s.SkipEvents = true
 
 	// Start with empty path
 	s.Start("127.0.0.1", "0", []string{})
@@ -131,7 +128,6 @@ func TestAPI_ExplicitPathSecurity(t *testing.T) {
 	mgr := manager.NewManager(nil, nil, &TestServerConfigService{libraries: []string{"C:/Allowed"}})
 
 	s := NewServer(context.Background(), mgr, mockAuth, mockAssets, "1.0.0", func() {})
-	s.SkipEvents = true
 
 	// Start with allowed path
 	s.Start("127.0.0.1", "0", []string{"C:/Allowed"})
@@ -152,7 +148,6 @@ func TestAPI_SubfolderOfALibraryIsRefusedWithoutCancellingTheRunningScan(t *test
 	mockAuth := &MockAuthService{validToken: "valid"}
 	mgr := manager.NewManager(nil, nil, &TestServerConfigService{libraries: []string{"C:/Allowed"}})
 	s := NewServer(context.Background(), mgr, mockAuth, mockAssets, "1.0.0", func() {})
-	s.SkipEvents = true
 	s.Start("127.0.0.1", "0", []string{"C:/Allowed"})
 
 	runningScanCancelled := false
@@ -181,7 +176,6 @@ func TestAPI_Config_SetupDone(t *testing.T) {
 	mgr := manager.NewManager(nil, nil, cfgSvc)
 
 	s := NewServer(context.Background(), mgr, mockAuth, mockAssets, "1.0.0", func() {})
-	s.SkipEvents = true
 	s.Start("127.0.0.1", "0", []string{"C:/Allowed"})
 
 	req := newTestRequest("GET", "/api/config", nil)
@@ -231,7 +225,6 @@ func newTestServerWithManager(t *testing.T) *Server {
 	mgr := manager.NewManager(nil, nil, cfgSvc)
 
 	s := NewServer(context.Background(), mgr, mockAuth, mockAssets, "1.0.0", func() {})
-	s.SkipEvents = true
 	s.Start("127.0.0.1", "0", []string{"C:/Allowed"})
 	return s
 }

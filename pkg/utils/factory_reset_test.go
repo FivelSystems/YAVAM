@@ -38,6 +38,30 @@ func TestEraseDataDirRemovesOnlyTheDataFolder(t *testing.T) {
 	}
 }
 
+func TestEraseDataDirLeavesForeignFiles(t *testing.T) {
+	dataDir := t.TempDir()
+	t.Setenv(dataDirEnvVar, dataDir)
+	own := writeDataFile(t, dataDir, "yavam.db-wal")
+	foreign := writeDataFile(t, dataDir, "Creator.Package.1.var")
+
+	if err := EraseDataDir(); err != nil {
+		t.Fatalf("EraseDataDir() = %v", err)
+	}
+	if _, err := os.Stat(own); !os.IsNotExist(err) {
+		t.Errorf("own file still exists: %v", err)
+	}
+	if _, err := os.Stat(foreign); err != nil {
+		t.Errorf("a foreign file was erased: %v", err)
+	}
+}
+
+func TestEraseDataDirRefusesARelativePath(t *testing.T) {
+	t.Setenv(dataDirEnvVar, "YAVAM")
+	if EraseDataDir() == nil {
+		t.Error("a relative data folder must be refused")
+	}
+}
+
 func TestEraseWithRetryWaitsForAnOpenFile(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "YAVAM")
 	file, err := os.Open(writeDataFile(t, dir, "application.log"))

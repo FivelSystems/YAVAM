@@ -5,7 +5,7 @@ import { PackageThumbnail } from '../../library/components/PackageThumbnail';
 import { RowPrivacy } from '../../library/components/DependencyRow';
 import { DuplicateSet, Finding, folderOf } from '../cleanupFindings';
 import { MAIN_FOLDER_LABEL } from './KeepRulePicker';
-import { shownName } from './shownName';
+import { shownName } from '../../../utils/shownName';
 
 interface CopyTileProps {
     copy: Finding;

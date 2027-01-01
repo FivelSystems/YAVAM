@@ -2,9 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ToastType } from '../components/ui/Toast';
 import { describeBackendError } from '../utils/passwordRules';
 
-const SERVER_LOG_EVENT = 'server:log';
 const SERVER_STATUS_EVENT = 'server:status:changed';
-const MAX_LOG_LINES = 500;
 const DEFAULT_PORT = '18888';
 
 // @ts-ignore
@@ -18,7 +16,6 @@ export const useServer = (addToast: (message: string, type: ToastType) => void) 
     const [port, setPort] = useState(DEFAULT_PORT);
     const [localIP, setLocalIP] = useState('');
     const [allowsGuests, setAllowsGuests] = useState(false);
-    const [log, setLog] = useState<string[]>([]);
 
     useEffect(() => {
         const api = hostApi();
@@ -33,11 +30,8 @@ export const useServer = (addToast: (message: string, type: ToastType) => void) 
 
         // @ts-ignore
         const listen = window.runtime?.EventsOn;
-        const stopListening = [
-            listen?.(SERVER_STATUS_EVENT, (running: boolean) => setIsRunning(running)),
-            listen?.(SERVER_LOG_EVENT, (line: string) => setLog(previous => [...previous, line].slice(-MAX_LOG_LINES))),
-        ];
-        return () => stopListening.forEach(stop => { if (typeof stop === 'function') stop(); });
+        const stopListening = listen?.(SERVER_STATUS_EVENT, (running: boolean) => setIsRunning(running));
+        return () => { if (typeof stopListening === 'function') stopListening(); };
     }, []);
 
     /** Saves a setting, and shows the new value only once the backend accepted it. */
@@ -65,11 +59,10 @@ export const useServer = (addToast: (message: string, type: ToastType) => void) 
     };
 
     return {
-        isRunning, isSwitching, startsWithApp, port, localIP, allowsGuests, log,
+        isRunning, isSwitching, startsWithApp, port, localIP, allowsGuests,
         setRunning,
         saveStartsWithApp: (next: boolean) => save(() => hostApi().SetServerEnabled(next), () => setStartsWithApp(next)),
         savePort: (next: string) => save(() => hostApi().SetServerPort(next), () => setPort(next)),
         saveAllowsGuests: (next: boolean) => save(() => hostApi().SetPublicAccess(next), () => setAllowsGuests(next)),
-        clearLog: () => setLog([]),
     };
 };

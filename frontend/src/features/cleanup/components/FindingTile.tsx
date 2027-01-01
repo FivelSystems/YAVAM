@@ -4,7 +4,7 @@ import { formatBytes } from '../../../utils/format';
 import { PackageThumbnail } from '../../library/components/PackageThumbnail';
 import { RowPrivacy } from '../../library/components/DependencyRow';
 import { Finding } from '../cleanupFindings';
-import { shownName } from './shownName';
+import { shownName } from '../../../utils/shownName';
 
 interface FindingTileProps {
     finding: Finding;

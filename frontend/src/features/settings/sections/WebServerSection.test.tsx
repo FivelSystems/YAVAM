@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ServerProvider } from '../../../context/ServerContext';
 import { ToastProvider } from '../../../context/ToastContext';
 import { stubMemoryLocalStorage } from '../../../test/memoryStorage';
+import { PrivacySettings } from '../../../hooks/usePrivacySettings';
 import { WebServerSection } from './WebServerSection';
 
 const PAIRING_TTL_SECONDS = 120;
@@ -27,6 +28,7 @@ const installApp = (state = remoteState(), isRunning = true) => {
         StartServer: done(), StopServer: done(), SetServerPort: done(), SetServerEnabled: done(), SetPublicAccess: done(),
         ListSessions: vi.fn().mockResolvedValue([]),
         RevokeSession: done(),
+        GetServerActivity: vi.fn().mockResolvedValue([]),
         GetRemoteAccessState: vi.fn().mockResolvedValue(state),
         CreatePairingCode: vi.fn(),
         SetAllowRemotePasswordLogin: done(),
@@ -38,8 +40,8 @@ const installApp = (state = remoteState(), isRunning = true) => {
 };
 
 const settle = (milliseconds = 0) => act(async () => { await vi.advanceTimersByTimeAsync(milliseconds); });
-const open = async () => {
-    render(<ToastProvider><ServerProvider><WebServerSection /></ServerProvider></ToastProvider>);
+const open = async (privacy = {}) => {
+    render(<ToastProvider><ServerProvider><WebServerSection privacy={privacy as PrivacySettings} /></ServerProvider></ToastProvider>);
     await settle();
 };
 const press = async (name: string | RegExp) => {
@@ -211,13 +213,49 @@ describe('WebServerSection', () => {
         expect(app.SetServerPort).toHaveBeenCalledWith('19000');
     });
 
-    it('shows the activity of the server and clears it', async () => {
-        installApp();
-        await open();
-        await press('Advanced');
-        act(() => events['server:log']('[12:00:00] Client connected'));
-        expect(screen.getByText(/Client connected/)).toBeInTheDocument();
-        await press('Clear');
-        expect(screen.queryByText(/Client connected/)).not.toBeInTheDocument();
+    describe('activity', () => {
+        const entry = (overrides: Record<string, unknown>) => ({ at: '2026-01-01T11:00:00Z', kind: 'signed-in', device: 'Phone', address: '192.0.2.9', times: 1, ...overrides });
+
+        it('says what happened in plain words, and follows along', async () => {
+            const app = installApp();
+            app.GetServerActivity.mockResolvedValue([
+                entry({ kind: 'wrong-password', device: 'Laptop', times: 3 }),
+                entry({ kind: 'deleted', package: 'A.B.1' }),
+                entry({ kind: 'disabled', package: 'A.B.1', times: 12 }),
+            ]);
+            await open();
+            const lines = () => screen.getAllByRole('listitem').map(({ textContent }) => textContent);
+            expect(lines()).toEqual([
+                expect.stringContaining('Wrong password from Laptop at 192.0.2.9 (3 times)'),
+                expect.stringContaining('Phone deleted A.B.1'),
+                expect.stringMatching(/Phone disabled 12 packages$/),
+            ]);
+
+            app.GetServerActivity.mockResolvedValue([entry({ device: 'Tablet' })]);
+            act(() => events['server:activity:changed'](undefined));
+            await settle();
+            expect(lines()).toEqual([expect.stringContaining('Tablet at 192.0.2.9 signed in')]);
+        });
+
+        it('hides package names in privacy mode', async () => {
+            installApp().GetServerActivity.mockResolvedValue([entry({ kind: 'deleted', package: 'A.B.1' })]);
+            await open({ hidePackageNames: true });
+            expect(screen.queryByText('A.B.1')).not.toBeInTheDocument();
+            expect(screen.getByText('Hidden name')).toBeInTheDocument();
+        });
+
+        it('stays readable while the server is off, and starts short', async () => {
+            installApp(remoteState(), false).GetServerActivity.mockResolvedValue(Array.from({ length: 9 }, (_, index) => entry({ address: String(index) })));
+            await open();
+            expect(screen.getAllByRole('listitem')).toHaveLength(6);
+            await press('Show all 9');
+            expect(screen.getAllByRole('listitem')).toHaveLength(9);
+        });
+
+        it('explains itself while empty', async () => {
+            installApp();
+            await open();
+            expect(screen.getByText('Nothing yet')).toBeInTheDocument();
+        });
     });
 });

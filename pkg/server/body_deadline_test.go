@@ -23,7 +23,6 @@ func startBodyDeadlineServer(t *testing.T, libraryDir string) *Server {
 	t.Helper()
 	mgr := manager.NewManager(nil, nil, &TestServerConfigService{libraries: []string{libraryDir}})
 	s := NewServer(context.Background(), mgr, &MockAuthService{validToken: "valid"}, mockAssets, "1.0.0", func() {})
-	s.SkipEvents = true
 	s.jsonBodyReadTimeout = shortBodyLimit
 	if err := s.Start("127.0.0.1", "0", []string{libraryDir}); err != nil {
 		t.Fatal(err)

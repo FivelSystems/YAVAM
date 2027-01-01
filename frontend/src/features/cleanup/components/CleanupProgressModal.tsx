@@ -4,7 +4,7 @@ import { formatBytes } from '../../../utils/format';
 import { RowPrivacy } from '../../library/components/DependencyRow';
 import { countOf } from '../kinds';
 import { CleanupProgress } from '../useCleanupRun';
-import { shownFileName } from './shownName';
+import { shownFileName } from '../../../utils/shownName';
 
 interface CleanupProgressModalProps {
     progress: CleanupProgress | null;

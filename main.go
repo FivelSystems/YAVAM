@@ -20,9 +20,14 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
+const maxLogBytes = 10 << 20
+
 func setupLogging() (*os.File, error) {
 	logPath := filepath.Join(utils.DataDir(), "application.log")
 	os.MkdirAll(filepath.Dir(logPath), 0755)
+	if info, err := os.Stat(logPath); err == nil && info.Size() > maxLogBytes {
+		os.Rename(logPath, logPath+".old")
+	}
 
 	f, err := os.OpenFile(logPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log"
 	"net"
 	"net/http"
 	"path/filepath"
@@ -13,13 +14,12 @@ import (
 	"time"
 	"yavam/pkg/manager"
 	"yavam/pkg/models"
+	"yavam/pkg/services/activity"
 	"yavam/pkg/services/auth"
 	"yavam/pkg/services/config"
 	"yavam/pkg/services/library"
 	"yavam/pkg/updater"
 	"yavam/pkg/utils"
-
-	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 type Server struct {
@@ -34,6 +34,8 @@ type Server struct {
 	version   string           // App Version
 	onRestore func()
 
+	Activity *activity.Journal // what other devices did; optional
+
 	// SSE Clients
 	clients   map[chan string]bool
 	clientsMu sync.Mutex
@@ -47,8 +49,6 @@ type Server struct {
 	tickets                *eventTicketStore
 	ticketsInit            sync.Once
 	sessionRecheckInterval time.Duration
-
-	SkipEvents bool // For testing
 
 	logObserver func(message string) // tests capture log lines here
 	boundAddr   string               // actual listener address, set by Start
@@ -110,11 +110,7 @@ func (s *Server) log(message string) {
 	if s.logObserver != nil {
 		s.logObserver(message)
 	}
-	if s.SkipEvents {
-		return
-	}
-	// Emit log to frontend
-	runtime.EventsEmit(s.ctx, "server:log", fmt.Sprintf("[%s] %s", time.Now().Format("15:04:05"), message))
+	log.Printf("[Server] %s", message)
 }
 
 func (s *Server) IsRunning() bool {
@@ -143,22 +139,6 @@ func (s *Server) writeManagerError(w http.ResponseWriter, err error) {
 		return
 	}
 	s.writeError(w, err.Error(), http.StatusInternalServerError)
-}
-
-func (s *Server) loggingMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		start := time.Now()
-		remoteIP := r.RemoteAddr
-		if ip, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
-			remoteIP = ip
-		}
-
-		s.log(fmt.Sprintf("[Request] %s -> %s %s", remoteIP, utils.SanitizeForLog(r.Method), utils.SanitizeForLog(r.URL.Path)))
-
-		next.ServeHTTP(w, r)
-
-		s.log(fmt.Sprintf("[Completed] %s %s in %v", utils.SanitizeForLog(r.Method), utils.SanitizeForLog(r.URL.Path), time.Since(start)))
-	})
 }
 
 // corsMiddleware applies the same-origin CORS policy to every route, including
@@ -368,13 +348,14 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 
 		token, err := s.auth.Login(req.Username, req.Password, req.DeviceName, req.DeviceID)
 		if err != nil {
-			s.log(fmt.Sprintf("Login failed for user %s from device %s: %v", utils.SanitizeForLog(req.Username), utils.SanitizeForLog(req.DeviceName), err))
+			s.log("Login failed")
+			s.recordDevice(r, activity.WrongPassword, req.DeviceName)
 			// Generic error for security
 			s.writeError(w, "Invalid credentials", 401)
 			return
 		}
 		throttle.Succeeded()
-		s.log(fmt.Sprintf("User %s logged in successfully from %s",utils.SanitizeForLog(req.Username), utils.SanitizeForLog(req.DeviceName)))
+		s.recordDevice(r, activity.SignedIn, req.DeviceName)
 
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -484,12 +465,10 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 			return
 		}
 
-		s.log(fmt.Sprintf("Client requested packages for: %s", utils.SanitizeForLog(targetPath)))
-
 		// Refused before the running scan is cancelled and without a scan:error
 		// broadcast, so one bad request cannot disturb every connected client.
 		if !s.manager.IsConfiguredLibrary(targetPath) {
-			s.log(fmt.Sprintf("Access denied. Target is not a configured library: %s", utils.SanitizeForLog(targetPath)))
+			s.logRefusal(libraryRefusalPrefix+utils.SanitizeForLog(targetPath), fmt.Sprintf("Access denied. Target is not a configured library: %s", utils.SanitizeForLog(targetPath)))
 			s.writeError(w, "Access denied to this library path", 403)
 			return
 		}
@@ -727,7 +706,11 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 			return
 		}
 
-		s.log(fmt.Sprintf("Toggled package: %s (Enabled: %v)", utils.SanitizeForLog(filepath.Base(req.FilePath)), req.Enable))
+		change := activity.Disabled
+		if req.Enable {
+			change = activity.Enabled
+		}
+		s.recordPackage(r, change, req.FilePath)
 
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -835,7 +818,7 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 			return
 		}
 
-		s.writeDeleteResult(w, req.FilePath, s.manager.DeleteToTrash(req.FilePath))
+		s.writeDeleteResult(w, r, req.FilePath, s.manager.DeleteToTrash(req.FilePath))
 	})))
 
 	// Cleanup Endpoint
@@ -986,7 +969,7 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 
 	s.httpSrv = &http.Server{
 		Addr:    net.JoinHostPort(bindHost, port),
-		Handler: s.hostGuardMiddleware(s.corsMiddleware(s.loggingMiddleware(mux))),
+		Handler: s.hostGuardMiddleware(s.corsMiddleware(mux)),
 
 		ReadHeaderTimeout: durationOrDefault(s.readHeaderTimeout, defaultReadHeaderTimeout),
 		IdleTimeout:       durationOrDefault(s.idleTimeout, defaultIdleTimeout),

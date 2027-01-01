@@ -6,7 +6,7 @@ import { RowPrivacy } from '../../library/components/DependencyRow';
 import { folderOf, packageFileId, PlannedRemoval } from '../cleanupFindings';
 import { CLEANUP_KINDS, countOf } from '../kinds';
 import { MAIN_FOLDER_LABEL } from './KeepRulePicker';
-import { shownFileName } from './shownName';
+import { shownFileName } from '../../../utils/shownName';
 
 const Warning = ({ children }: { children: React.ReactNode }) => (
     <p className="flex items-start gap-2.5 p-3 rounded-lg bg-warning/15 text-sm text-warning">

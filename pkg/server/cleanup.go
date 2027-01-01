@@ -10,6 +10,7 @@ import (
 	yavamfs "yavam/pkg/fs"
 	"yavam/pkg/manager"
 	"yavam/pkg/models"
+	"yavam/pkg/services/activity"
 	"yavam/pkg/services/library"
 	"yavam/pkg/utils"
 )
@@ -28,18 +29,18 @@ func (s *Server) handleCleanup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.writeDeleteResult(w, req.Item.FilePath, s.manager.CleanUpPackage(req.LibraryPath, req.Item))
+	s.writeDeleteResult(w, r, req.Item.FilePath, s.manager.CleanUpPackage(req.LibraryPath, req.Item))
 }
 
 // writeDeleteResult answers a request to send filePath to the recycle bin.
-func (s *Server) writeDeleteResult(w http.ResponseWriter, filePath string, err error) {
+func (s *Server) writeDeleteResult(w http.ResponseWriter, r *http.Request, filePath string, err error) {
 	name := utils.SanitizeForLog(filepath.Base(filePath))
 	status := http.StatusOK
 	body := map[string]interface{}{"success": err == nil}
 
 	switch {
 	case err == nil:
-		s.log(fmt.Sprintf("Deleted package: %s", name))
+		s.recordPackage(r, activity.Deleted, filePath)
 	case errors.Is(err, yavamfs.ErrFileNotFound):
 		s.log(fmt.Sprintf("Delete skipped, file already missing: %s", name))
 		body["alreadyMissing"] = true

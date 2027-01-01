@@ -32,7 +32,7 @@ const SECTIONS: Section[] = [
     { id: 'browsing', label: 'Browsing', Icon: SlidersHorizontal, render: ({ layout }) => <BrowsingSection layout={layout} /> },
     { id: 'privacy', label: 'Privacy', Icon: EyeOff, render: ({ privacy }) => <PrivacySection privacy={privacy} /> },
     { id: 'libraries', label: 'Libraries', Icon: Library, isHostOnly: true, render: () => <LibrariesSection /> },
-    { id: 'web-server', label: 'Web server', Icon: MonitorSmartphone, isHostOnly: true, render: () => <WebServerSection /> },
+    { id: 'web-server', label: 'Web server', Icon: MonitorSmartphone, isHostOnly: true, render: ({ privacy }) => <WebServerSection privacy={privacy} /> },
     { id: 'security', label: 'Security and data', Icon: KeyRound, isHostOnly: true, render: () => <SecuritySection /> },
     { id: 'shortcuts', label: 'Shortcuts', Icon: Keyboard, isHostOnly: true, render: () => <ShortcutsSection /> },
     { id: 'about', label: 'Updates and about', Icon: Info, render: ({ onShowWhatsNew }) => <AboutSection onShowWhatsNew={onShowWhatsNew} /> },

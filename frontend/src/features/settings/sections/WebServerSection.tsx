@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { ChevronDown, Copy, ExternalLink, MonitorSmartphone } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
-import Console from '../../../components/ui/Console';
 import { useServerContext } from '../../../context/ServerContext';
 import { useToasts } from '../../../context/ToastContext';
+import { PrivacySettings } from '../../../hooks/usePrivacySettings';
 import { openExternalLink } from '../../../services/external-links';
 import { describeBackendError } from '../../../utils/passwordRules';
+import { ActivityList } from '../components/ActivityList';
 import { DeviceList } from '../components/DeviceList';
 import { NumberSetting } from '../components/NumberSetting';
 import { PairDeviceDialog } from '../components/PairDeviceDialog';
@@ -36,7 +37,7 @@ const AddressPanel = ({ address, onPair }: { address: string; onPair?: () => voi
     );
 };
 
-export const WebServerSection = () => {
+export const WebServerSection = ({ privacy }: { privacy: PrivacySettings }) => {
     const server = useServerContext();
     const { state, loadError, refresh } = useRemoteAccess();
     const [isPairing, setIsPairing] = useState(false);
@@ -71,27 +72,26 @@ export const WebServerSection = () => {
                 {state && !state.hasCustomPassword && <SettingWarning>Set a password first, under Security and data. Until then no other device can pair or sign in.</SettingWarning>}
             </SettingSection>
 
-            {server.isRunning && (
-                <>
-                    <SettingSection title="Devices"><DeviceList /></SettingSection>
+            {server.isRunning && <SettingSection title="Devices"><DeviceList /></SettingSection>}
+            <SettingSection title="Activity"><ActivityList privacy={privacy} /></SettingSection>
 
-                    <SettingSection title="Who can get in">
-                        {loadError && <SettingError>These settings could not be loaded: {loadError}</SettingError>}
-                        {state && (
-                            <>
-                                <ReachableFromSetting bindAddress={state.serverBindAddress} refresh={refresh} />
-                                <SettingToggle
-                                    title="Allow the password on other devices"
-                                    note="It is sent unencrypted over your network, so someone listening there could read it. Pairing with a code is safer."
-                                    checked={state.allowRemotePasswordLogin} onChange={allowPassword} disabled={!state.hasCustomPassword} isRisky
-                                />
-                                {passwordError && <SettingError>{passwordError}</SettingError>}
-                            </>
-                        )}
-                        <SettingToggle title="Let guests look around" note="No password or code needed." checked={server.allowsGuests} onChange={server.saveAllowsGuests} isRisky />
-                        {server.allowsGuests && <SettingWarning><b>Anyone on your network can see your library.</b> They still cannot enable, install or delete anything.</SettingWarning>}
-                    </SettingSection>
-                </>
+            {server.isRunning && (
+                <SettingSection title="Who can get in">
+                    {loadError && <SettingError>These settings could not be loaded: {loadError}</SettingError>}
+                    {state && (
+                        <>
+                            <ReachableFromSetting bindAddress={state.serverBindAddress} refresh={refresh} />
+                            <SettingToggle
+                                title="Allow the password on other devices"
+                                note="It is sent unencrypted over your network, so someone listening there could read it. Pairing with a code is safer."
+                                checked={state.allowRemotePasswordLogin} onChange={allowPassword} disabled={!state.hasCustomPassword} isRisky
+                            />
+                            {passwordError && <SettingError>{passwordError}</SettingError>}
+                        </>
+                    )}
+                    <SettingToggle title="Let guests look around" note="No password or code needed." checked={server.allowsGuests} onChange={server.saveAllowsGuests} isRisky />
+                    {server.allowsGuests && <SettingWarning><b>Anyone on your network can see your library.</b> They still cannot enable, install or delete anything.</SettingWarning>}
+                </SettingSection>
             )}
 
             {showsAdvanced ? (
@@ -100,7 +100,6 @@ export const WebServerSection = () => {
                         title="Port" note={`Change it only if another program uses this one.${server.isRunning ? ' Other devices then need the new address.' : ''}`}
                         value={Number(server.port)} min={MIN_PORT} max={MAX_PORT} onSave={port => server.savePort(String(port))}
                     />
-                    <Console title="Activity" logs={server.log} onClear={server.clearLog} maxHeight="h-40" />
                 </SettingSection>
             ) : (
                 <Button variant="ghost" icon={<ChevronDown size={16} />} onClick={() => setShowsAdvanced(true)}>Advanced</Button>
