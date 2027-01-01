@@ -82,8 +82,8 @@ func NewApp(assets fs.FS, m *manager.Manager) *App {
 	}
 }
 
-func (a *App) GetLibraryCounts(libraries []string) map[string]int {
-	return a.manager.GetLibraryCounts(libraries)
+func (a *App) GetLibrarySummaries(libraries []string) map[string]models.LibrarySummary {
+	return a.manager.SummarizeLibraries(libraries)
 }
 
 // Log writes a message to the persistent application log
@@ -661,10 +661,10 @@ func (a *App) onTrayReady() {
 
 	mQuit := systray.AddMenuItem("Quit", "Quit the application")
 	mQuit.Click(func() {
+		if question := a.questionBeforeClosing(); question != "" && !a.confirmQuitNatively(question) {
+			return
+		}
 		if a.server != nil && a.server.IsRunning() {
-			if !a.confirmQuitNatively() {
-				return
-			}
 			a.server.Stop()
 		}
 

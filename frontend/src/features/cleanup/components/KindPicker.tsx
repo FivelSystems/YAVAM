@@ -2,7 +2,8 @@ import clsx from 'clsx';
 import { CleanupKind } from '../../../types';
 import { formatBytes } from '../../../utils/format';
 import { CleanupSelection } from '../useCleanupSelection';
-import { CLEANUP_KINDS, countOf } from '../kinds';
+import { CLEANUP_KINDS } from '../kinds';
+import { countOf } from '../../../utils/countOf';
 
 interface KindPickerProps {
     selection: CleanupSelection;

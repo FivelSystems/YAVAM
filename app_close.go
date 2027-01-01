@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	stdruntime "runtime"
+	"strings"
 
 	"github.com/energye/systray"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -21,17 +22,32 @@ func (a *App) onBeforeClose(ctx context.Context) (prevent bool) {
 		a.HideToTray()
 		return true
 	}
-	if a.server != nil && a.server.IsRunning() {
+	if question := a.questionBeforeClosing(); question != "" {
 		if a.canAskBeforeClosing.Load() {
 			runtime.EventsEmit(ctx, closeRequestedEvent)
 			return true
 		}
-		if !a.confirmQuitNatively() {
+		if !a.confirmQuitNatively(question) {
 			return true
 		}
 	}
 	a.Shutdown()
 	return false
+}
+
+// questionBeforeClosing names what closing YAVAM would cut off, or is empty.
+func (a *App) questionBeforeClosing() string {
+	var reasons []string
+	if a.manager != nil && a.manager.Jobs != nil && len(a.manager.Jobs.Unfinished()) > 0 {
+		reasons = append(reasons, "Work on your packages is not finished. Closing YAVAM stops it, and what is done stays done.")
+	}
+	if a.server != nil && a.server.IsRunning() {
+		reasons = append(reasons, "The web server is running. Closing YAVAM stops it and cuts off connected devices.")
+	}
+	if len(reasons) == 0 {
+		return ""
+	}
+	return strings.Join(reasons, "\n\n") + "\n\nClose YAVAM?"
 }
 
 // SetCanAskBeforeClosing tells whether the window can show its own question before
@@ -61,11 +77,11 @@ func (a *App) HideToTray() {
 	}()
 }
 
-func (a *App) confirmQuitNatively() bool {
+func (a *App) confirmQuitNatively(question string) bool {
 	answer, err := runtime.MessageDialog(a.ctx, runtime.MessageDialogOptions{
 		Type:          runtime.QuestionDialog,
 		Title:         "Close YAVAM?",
-		Message:       "The web server is running. Closing YAVAM stops it and cuts off connected devices. Close YAVAM?",
+		Message:       question,
 		Buttons:       []string{"Yes", "No"},
 		DefaultButton: "No",
 		CancelButton:  "No",

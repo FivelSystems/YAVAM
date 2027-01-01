@@ -15,6 +15,3 @@ export const CLEANUP_KINDS: KindDetails[] = [
     { id: 'obsolete', label: 'Old versions', Icon: History, iconClass: 'text-warning', help: 'You have a newer version of these. Ones that may still be needed start unticked.' },
     { id: 'corrupt', label: 'Corrupt', Icon: FileWarning, iconClass: 'text-danger', help: 'These files cannot be read, so VaM will not load them.' },
 ];
-
-/** "1 file", "1,234 files". */
-export const countOf = (total: number, noun: string) => `${total.toLocaleString()} ${noun}${total === 1 ? '' : 's'}`;

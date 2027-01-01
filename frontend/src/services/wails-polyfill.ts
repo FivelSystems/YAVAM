@@ -92,6 +92,7 @@ export function initWailsPolyfill() {
             listeners.set(eventName, []);
         }
         listeners.get(eventName)?.push(callback);
+        return () => window.runtime.EventsOff(eventName, callback);
     };
 
     // Polyfill EventsOff

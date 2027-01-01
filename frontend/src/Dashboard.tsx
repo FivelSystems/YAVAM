@@ -25,11 +25,16 @@ import { useLibraryContext } from './context/LibraryContext';
 import { usePackageContext } from './context/PackageContext';
 import { useFilterContext } from './context/FilterContext';
 import { ScanOverlay } from './features/layout/ScanOverlay';
+import { JobResultDialog } from './features/jobs/JobResultDialog';
+import { JobsCard } from './features/jobs/JobsCard';
+import { LibraryWindows } from './features/library-manager/LibraryWindows';
+import { LockedLibraryPage } from './features/library-manager/LockedLibraryPage';
 import { useSelectionContext } from './context/SelectionContext';
 import { VarPackage } from './types';
 import { useDragDrop } from './hooks/useDragDrop';
 import { usePrivacySettings } from './hooks/usePrivacySettings';
 import { useLayoutSettings } from './hooks/useLayoutSettings';
+import { useLibraryAccess } from './hooks/useLibraryAccess';
 import { installUpdateAndRestart } from './services/installUpdate';
 
 const HIGHLIGHT_DURATION_MS = 3000;
@@ -39,6 +44,12 @@ const DashboardContent = () => {
     const { viewMode, setViewMode, gridSize, setGridSize } = layout;
     const privacy = usePrivacySettings();
     const { censorThumbnails, blurAmount, hidePackageNames, hideCreatorNames } = privacy;
+    const shownPrivacy = {
+        censorThumbnails, blurAmount,
+        hidePackageNames: censorThumbnails && hidePackageNames,
+        hideCreatorNames: censorThumbnails && hideCreatorNames,
+    };
+    const { isLocked } = useLibraryAccess();
 
     // -- Modal State --
     const [showUpdateModal, setShowUpdateModal] = useState(false);
@@ -206,14 +217,10 @@ const DashboardContent = () => {
                 <div className="flex-1 flex flex-col min-w-0 min-h-0 relative">
                     {screen === 'settings' ? (
                         <SettingsPage layout={layout} privacy={privacy} onShowWhatsNew={showWhatsNew} />
+                    ) : isLocked(activeLibraryPath) ? (
+                        <LockedLibraryPage />
                     ) : screen === 'cleanup' ? (
-                        <CleanupScreen
-                            privacy={{
-                                censorThumbnails, blurAmount,
-                                hidePackageNames: censorThumbnails && hidePackageNames,
-                                hideCreatorNames: censorThumbnails && hideCreatorNames,
-                            }}
-                        />
+                        <CleanupScreen privacy={shownPrivacy} />
                     ) : (
                         <>
                             <FilterToolbar
@@ -336,7 +343,9 @@ const DashboardContent = () => {
                 />
             )}
 
-            <ToastContainer />
+            <LibraryWindows />
+            <JobResultDialog privacy={shownPrivacy} />
+            <ToastContainer><JobsCard privacy={shownPrivacy} /></ToastContainer>
         </div>
     );
 };

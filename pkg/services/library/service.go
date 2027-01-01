@@ -38,7 +38,8 @@ type LibraryService interface {
 
 	// ── Read Operations ───────────────────────────────────────────────────────
 
-	GetCounts(libraries []string) map[string]int
+	// Summarize reads the index, not the folders. Unknown libraries are left out.
+	Summarize(libraries []string) map[string]models.LibrarySummary
 	GetPackageContents(pkgPath string) ([]models.PackageContent, error)
 	GetThumbnail(pkgPath string) ([]byte, error)
 

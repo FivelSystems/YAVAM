@@ -75,10 +75,3 @@ func walkPackages(root string, options Options, onPackage func(path string, info
 		return nil
 	})
 }
-
-// CountPackages returns the number of package files in the library folder.
-func (s *Scanner) CountPackages(root string, options Options) (int, error) {
-	count := 0
-	err := walkPackages(root, options, func(string, os.FileInfo) { count++ }, func() {})
-	return count, err
-}

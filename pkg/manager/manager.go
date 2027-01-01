@@ -403,8 +403,8 @@ func (m *Manager) IsConfigured() bool {
 	return m.config.IsConfigured()
 }
 
-func (m *Manager) GetLibraryCounts(libraries []string) map[string]int {
-	return m.library.GetCounts(libraries)
+func (m *Manager) SummarizeLibraries(libraries []string) map[string]models.LibrarySummary {
+	return m.library.Summarize(libraries)
 }
 
 type DiskSpaceInfo struct {

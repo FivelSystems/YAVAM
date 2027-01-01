@@ -348,7 +348,7 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 	})))
 
 	// Library Counts Endpoint
-	mux.Handle("/api/library/counts", s.AuthMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	mux.Handle("/api/library/summaries", s.AuthMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "POST" {
 			s.writeError(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
@@ -372,9 +372,8 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 			}
 		}
 
-		counts := s.manager.GetLibraryCounts(libraries)
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(counts)
+		json.NewEncoder(w).Encode(s.manager.SummarizeLibraries(libraries))
 	})))
 
 	// Verify Endpoint

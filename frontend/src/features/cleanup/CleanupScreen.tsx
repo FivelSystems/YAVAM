@@ -4,9 +4,10 @@ import { Button } from '../../components/ui/Button';
 import { useLibraryContext } from '../../context/LibraryContext';
 import { usePackageContext } from '../../context/PackageContext';
 import { useIsPhone } from '../../hooks/useIsPhone';
+import { useLibraryAccess } from '../../hooks/useLibraryAccess';
 import { CleanupKind } from '../../types';
 import { formatBytes } from '../../utils/format';
-import { libraryName } from '../../utils/libraryName';
+import { countOf } from '../../utils/countOf';
 import { useAuth } from '../auth/AuthContext';
 import { LibrarySwitcher } from '../layout/LibrarySwitcher';
 import { RowPrivacy } from '../library/components/DependencyRow';
@@ -17,7 +18,7 @@ import { CleanupReviewModal } from './components/CleanupReviewModal';
 import { FindingList } from './components/FindingList';
 import { KeepRulePicker } from './components/KeepRulePicker';
 import { KindPicker } from './components/KindPicker';
-import { CLEANUP_KINDS, countOf } from './kinds';
+import { CLEANUP_KINDS } from './kinds';
 import { useCleanupRun } from './useCleanupRun';
 import { useCleanupSelection } from './useCleanupSelection';
 
@@ -28,7 +29,7 @@ interface CleanupWorkspaceProps {
 }
 
 const CleanupWorkspace = ({ libraryPath, privacy, onReview }: CleanupWorkspaceProps) => {
-    const { packages } = usePackageContext();
+    const { libraryPackages: packages } = usePackageContext();
     const selection = useCleanupSelection(packages, libraryPath);
     const { findings, picked, isPicked, pick, ignoredCount, clearIgnored } = selection;
     const [chosenKind, setChosenKind] = useState<CleanupKind | null>(null);
@@ -74,9 +75,10 @@ const CleanupWorkspace = ({ libraryPath, privacy, onReview }: CleanupWorkspacePr
 
 /** Suggests what could be removed from the open library and deletes only what the user confirms. */
 export const CleanupScreen = ({ privacy }: { privacy: RowPrivacy }) => {
-    const { activeLibraryPath } = useLibraryContext();
-    const { packages, setPackages, loadedLibraryPath, loading, scanStages, scanPackages } = usePackageContext();
+    const { activeLibraryPath, nameOf } = useLibraryContext();
+    const { libraryPackages: packages, setPackages, loadedLibraryPath, loading, scanStages, scanPackages } = usePackageContext();
     const { isGuest } = useAuth();
+    const { canEdit } = useLibraryAccess();
     const isPhone = useIsPhone();
     const [removals, setRemovals] = useState<PlannedRemoval[] | null>(null);
 
@@ -94,11 +96,12 @@ export const CleanupScreen = ({ privacy }: { privacy: RowPrivacy }) => {
 
     // Missing entries would make packages look unused, so a partial scan is not enough.
     const isLibraryKnown = !loading && scanStages.analyzing.done && loadedLibraryPath === activeLibraryPath;
-    const label = activeLibraryPath ? libraryName(activeLibraryPath) : 'No library';
+    const label = activeLibraryPath ? nameOf(activeLibraryPath) : 'No library';
 
     const renderBody = () => {
         if (isGuest) return <CleanupNotice Icon={Lock} title="Only looking around"><p>Sign in to clean up this library.</p></CleanupNotice>;
         if (!activeLibraryPath) return <CleanupNotice Icon={ScanSearch} title="No library open"><p>Open a library to clean it up.</p></CleanupNotice>;
+        if (!canEdit(activeLibraryPath)) return <CleanupNotice Icon={Lock} title="Only looking around"><p>This device may not change this library. That is set on the computer that runs YAVAM.</p></CleanupNotice>;
         if (loading) return <CleanupNotice Icon={ScanSearch} title="Waiting for the scan"><p>Every package has to be read before anything can be suggested.</p></CleanupNotice>;
         if (!isLibraryKnown) {
             return (
@@ -119,7 +122,7 @@ export const CleanupScreen = ({ privacy }: { privacy: RowPrivacy }) => {
                     <h1 className="text-2xl md:text-[30px] leading-9 font-semibold text-content">Cleanup</h1>
                     <p className="truncate text-sm text-soft" title={activeLibraryPath}>{label} · {countOf(packages.length, 'package')}</p>
                 </div>
-                <button onClick={() => void scanPackages('requested')} disabled={loading} aria-label="Scan again" title="Scan again" className="w-10 h-10 shrink-0 grid place-items-center rounded-full text-soft hover:text-content hover:bg-content/10 disabled:opacity-40"><RefreshCw size={18} /></button>
+                <button onClick={() => void scanPackages('requested')} disabled={loading || !canEdit(activeLibraryPath)} aria-label="Scan again" title="Scan again" className="w-10 h-10 shrink-0 grid place-items-center rounded-full text-soft hover:text-content hover:bg-content/10 disabled:opacity-40"><RefreshCw size={18} /></button>
             </header>
             {renderBody()}
             <CleanupReviewModal removals={removals} libraryPath={activeLibraryPath} libraryLabel={label} privacy={privacy} onConfirm={confirm} onClose={() => setRemovals(null)} />

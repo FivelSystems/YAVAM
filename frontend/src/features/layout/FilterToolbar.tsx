@@ -2,8 +2,10 @@ import { useMemo } from 'react';
 import clsx from 'clsx';
 import { AlertTriangle, LayoutGrid, List, RefreshCw, Square } from 'lucide-react';
 import { useFilterContext } from '../../context/FilterContext';
+import { useLibraryContext } from '../../context/LibraryContext';
 import { usePackageContext } from '../../context/PackageContext';
 import { useIsPhone } from '../../hooks/useIsPhone';
+import { useLibraryAccess } from '../../hooks/useLibraryAccess';
 import { addToken, clearField, hasToken } from '../../utils/search';
 import { ATTENTION_STATUSES } from '../../utils/search/vocabulary';
 import { CATEGORIES, useCategoryShortcuts } from '../library/categories';
@@ -73,11 +75,14 @@ const ViewToggle = ({ viewMode, setViewMode }: Pick<FilterToolbarProps, 'viewMod
 );
 
 const ScanControls = () => {
-    const { loading, scanReport, scanPackages, cancelScan } = usePackageContext();
+    const { loading, scanReport, refresh, cancelScan } = usePackageContext();
+    const { activeLibraryPath } = useLibraryContext();
+    const { canEdit } = useLibraryAccess();
+    if (!canEdit(activeLibraryPath)) return null;
     if (scanReport?.state === 'running') {
         return <button onClick={() => cancelScan()} aria-label="Stop the scan" title="Stop the scan" className={clsx(iconButton, 'hover:text-danger hover:bg-danger/10')}><Square size={14} fill="currentColor" /></button>;
     }
-    return <button onClick={() => scanPackages('requested')} disabled={loading} aria-label="Refresh packages" title="Refresh packages" className={clsx(iconButton, 'disabled:opacity-40')}><RefreshCw size={18} /></button>;
+    return <button onClick={refresh} disabled={loading} aria-label="Refresh packages" title="Refresh packages" className={clsx(iconButton, 'disabled:opacity-40')}><RefreshCw size={18} /></button>;
 };
 
 const CategoryRow = () => {

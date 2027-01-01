@@ -24,3 +24,10 @@ type Library struct {
 	// 0 means the index may have gaps.
 	LastScannedAt int64 `json:"lastScannedAt"`
 }
+
+// LibrarySummary is what the index knows about a library as a whole.
+type LibrarySummary struct {
+	Count   int   `json:"count"`
+	Bytes   int64 `json:"bytes"`
+	Corrupt int   `json:"corrupt"`
+}

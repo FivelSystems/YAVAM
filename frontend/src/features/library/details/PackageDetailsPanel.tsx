@@ -166,7 +166,7 @@ const PackageDetails = ({ pkg, privacy, isCreatorFiltered, onToggleCreatorFilter
     const withoutPreview = useMemo(() => contents.filter(item => !item.thumbnailBase64), [contents]);
     const selected = previews[selectedIndex];
 
-    const facts = [pkg.meta.version && `v${pkg.meta.version}`, formatBytes(pkg.size), pkg.type, pkg.licenseType || 'No license'].filter(Boolean);
+    const facts = [pkg.meta.version && `v${pkg.meta.version}`, formatBytes(pkg.size), pkg.type, pkg.licenseType || 'No license', pkg.libraryName && `in ${pkg.libraryName}`].filter(Boolean);
     const relatedProps = {
         privacy,
         onItemClick: onRelatedClick,

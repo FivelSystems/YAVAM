@@ -22,11 +22,11 @@ const cleanUp = vi.fn();
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ isGuest }) }));
 vi.mock('../layout/LibrarySwitcher', () => ({ LibrarySwitcher: () => null }));
 vi.mock('../../hooks/useThumbnail', () => ({ useThumbnail: () => undefined }));
-vi.mock('../../context/LibraryContext', () => ({ useLibraryContext: () => ({ activeLibraryPath: 'C:\\VaM' }) }));
+vi.mock('../../context/LibraryContext', () => ({ useLibraryContext: () => ({ activeLibraryPath: 'C:\\VaM', librarySettings: [], nameOf: () => 'VaM' }) }));
 vi.mock('../../context/PackageContext', () => ({
     usePackageContext: () => {
         const [packages, setPackages] = useState(initialPackages);
-        return { packages, setPackages, loading: false, loadedLibraryPath: 'C:\\VaM', scanStages: { analyzing: { done: isScanDone } }, scanPackages };
+        return { libraryPackages: packages, setPackages, loading: false, loadedLibraryPath: 'C:\\VaM', scanStages: { analyzing: { done: isScanDone } }, scanPackages };
     },
 }));
 

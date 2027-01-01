@@ -1,237 +1,173 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { config } from '../wailsjs/go/models';
-import { fetchWithAuth } from '../services/api';
-import { resolveActiveLibrary, rememberActiveLibrary } from './activeLibrary';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { hostApp, isHost, onHostEvent } from '../services/host';
+import { fetchLibraries } from '../services/libraries';
+import { Library } from '../types';
+import { isInFolder, libraryName } from '../utils/libraryName';
+import { isSamePath } from '../utils/normalizePath';
+import { describeBackendError } from '../utils/passwordRules';
+import { rememberActiveLibrary, resolveActiveLibrary } from './activeLibrary';
+import { useShownTogether } from './useShownTogether';
 
 const ADD_LIBRARY_FAILED_MESSAGE = "Couldn't add that folder. Check that it exists and that you can read it.";
-
-interface HostConfig {
-    setupDone: boolean;
-    libraries?: string[] | null;
-}
+const LIBRARIES_CHANGED_EVENT = 'libraries:changed';
+const SIGNED_IN_EVENT = 'auth:login';
 
 interface UseLibraryOptions {
     notifyError?: (message: string) => void;
 }
 
-const hasDesktopBridge = (): boolean =>
-    // @ts-ignore
-    Boolean(window.go && window.go.main && window.go.main.App);
-
-const fetchHostConfig = async (): Promise<HostConfig> => {
-    if (hasDesktopBridge()) {
-        // @ts-ignore
-        const cfg: config.Config | null = await window.go.main.App.GetConfig();
-        if (!cfg) throw new Error("The host returned no configuration");
-        return cfg;
-    }
-    const response = await fetchWithAuth('/api/config');
-    if (!response.ok) throw new Error("Failed to fetch config");
-    const data: HostConfig | null = await response.json();
-    if (!data) throw new Error("The host returned no configuration");
-    return data;
+const readRememberedPath = (): string => {
+    const current = localStorage.getItem('activeLibraryPath');
+    if (current) return current;
+    const saved = localStorage.getItem('savedLibraries');
+    const libraries: string[] = saved ? JSON.parse(saved) : [];
+    return libraries[0] ?? '';
 };
 
 export const useLibrary = ({ notifyError }: UseLibraryOptions = {}) => {
-    // -- State --
-    const [libraries, setLibraries] = useState<string[]>([]);
-    const [rememberedPath, setRememberedPath] = useState<string>(() => {
-        const current = localStorage.getItem("activeLibraryPath");
-        if (current) return current;
-        const saved = localStorage.getItem("savedLibraries");
-        const libs = saved ? JSON.parse(saved) : [];
-        return libs.length > 0 ? libs[0] : "";
-    });
-    const [activeLibIndex, setActiveLibIndex] = useState(0);
+    const [librarySettings, setLibrarySettings] = useState<Library[]>([]);
+    const [rememberedPath, setRememberedPath] = useState(readRememberedPath);
     const [needsSetup, setNeedsSetup] = useState(false);
     const [hostLibrariesLoaded, setHostLibrariesLoaded] = useState(false);
     const [libraryLoadFailed, setLibraryLoadFailed] = useState(false);
 
-    // Ref for stale closure access
-    const activeLibIndexRef = useRef(activeLibIndex);
-    useEffect(() => {
-        activeLibIndexRef.current = activeLibIndex;
-    }, [activeLibIndex]);
+    const libraries = useMemo(() => librarySettings.map(({ path }) => path), [librarySettings]);
+    // A path remembered by this client is not used until the host has said which libraries exist: the host decides.
+    const activeLibraryPath = hostLibrariesLoaded ? rememberedPath : '';
+    const activeLibIndex = Math.max(0, libraries.findIndex(path => isSamePath(path, rememberedPath)));
 
-    const rememberedPathRef = useRef(rememberedPath);
-    useEffect(() => {
-        rememberedPathRef.current = rememberedPath;
-    }, [rememberedPath]);
+    const latest = useRef({ librarySettings, rememberedPath });
+    latest.current = { librarySettings, rememberedPath };
+    const lastLoad = useRef(0);
 
-    const addInProgressRef = useRef(false);
-
-    // The path the app works on. A path remembered by this client is not used
-    // until the host has said which libraries exist: the host decides.
-    const activeLibraryPath = hostLibrariesLoaded ? rememberedPath : "";
-
-    // -- Helpers --
-
-    const selectLibrary = useCallback((pathOrIndex: string | number) => {
-        let path = "";
-        let index = -1;
-
-        if (typeof pathOrIndex === 'number') {
-            index = pathOrIndex;
-            if (index >= 0 && index < libraries.length) {
-                path = libraries[index];
-            }
-        } else {
-            path = pathOrIndex;
-            index = libraries.indexOf(path);
-        }
-
-        if (path && index !== -1) {
-            setActiveLibIndex(index);
-            setRememberedPath(path);
-            localStorage.setItem("activeLibraryPath", path);
-        }
-    }, [libraries]);
-
-    const addLibrary = useCallback(async (path: string) => {
-        if (!path || !hasDesktopBridge() || addInProgressRef.current) return;
-
-        if (libraries.includes(path)) {
-            selectLibrary(path);
-            return;
-        }
-
-        // The host refuses to scan a folder that is not a configured library,
-        // so it has to know the library before it becomes the active one.
-        addInProgressRef.current = true;
-        try {
-            // @ts-ignore
-            await window.go.main.App.AddConfiguredLibrary(path);
-        } catch (err) {
-            console.error("Failed to add library:", err);
-            notifyError?.(ADD_LIBRARY_FAILED_MESSAGE);
-            return;
-        } finally {
-            addInProgressRef.current = false;
-        }
-
-        const newLibs = [...libraries, path];
-        const active = { path, index: newLibs.length - 1 };
-        setLibraries(newLibs);
+    const showLibraries = useCallback((next: Library[], preferredPath = latest.current.rememberedPath) => {
+        const paths = next.map(({ path }) => path);
+        const active = resolveActiveLibrary(paths, preferredPath);
+        latest.current = { librarySettings: next, rememberedPath: active.path };
+        setLibrarySettings(next);
         setRememberedPath(active.path);
-        setActiveLibIndex(active.index);
-        rememberActiveLibrary(newLibs, active);
-    }, [libraries, selectLibrary, notifyError]);
-
-    const removeLibrary = useCallback((path: string) => {
-        setLibraries(prev => {
-            const index = prev.indexOf(path);
-            if (index === -1) return prev;
-
-            const newLibs = [...prev];
-            newLibs.splice(index, 1);
-            localStorage.setItem("savedLibraries", JSON.stringify(newLibs));
-
-            // Adjust selection
-            if (activeLibIndex >= newLibs.length) {
-                const newIdx = Math.max(0, newLibs.length - 1);
-                setActiveLibIndex(newIdx);
-                const newPath = newLibs[newIdx] || "";
-                setRememberedPath(newPath);
-                localStorage.setItem("activeLibraryPath", newPath);
-            } else if (index === activeLibIndex) {
-                // Removed currently active?
-                const newPath = newLibs[activeLibIndex] || (newLibs.length > 0 ? newLibs[0] : "");
-                setRememberedPath(newPath);
-                if (newPath) localStorage.setItem("activeLibraryPath", newPath);
-            } else if (index < activeLibIndex) {
-                setActiveLibIndex(prevIdx => prevIdx - 1);
-            }
-
-            // Sync Backend
-            // @ts-ignore
-            if (window.go && window.go.main && window.go.main.App) {
-                // @ts-ignore
-                window.go.main.App.RemoveConfiguredLibrary(path);
-            }
-
-            return newLibs;
-        });
-    }, [activeLibIndex]);
-
-    const reorderLibraries = useCallback((newOrder: string[]) => {
-        setLibraries(newOrder);
-        // @ts-ignore
-        if (window.go && window.go.main && window.go.main.App) {
-            // @ts-ignore
-            window.go.main.App.ReorderConfiguredLibraries(newOrder);
-        }
-
-        // Sync index
-        const newIdx = newOrder.indexOf(rememberedPath);
-        if (newIdx !== -1) {
-            setActiveLibIndex(newIdx);
-        }
-    }, [rememberedPath]);
-
-    // Desktop: Browse
-    const browseAndAdd = useCallback(async () => {
-        // @ts-ignore
-        if (window.go) {
-            try {
-                // @ts-ignore
-                const p = await window.go.main.App.SelectDirectory();
-                if (p) await addLibrary(p);
-            } catch (e) {
-                console.error(e);
-            }
-        }
-    }, [addLibrary]);
-
-    const applyHostLibraries = useCallback((hostLibraries: string[]) => {
-        const active = resolveActiveLibrary(hostLibraries, rememberedPathRef.current);
-        setLibraries(hostLibraries);
-        setRememberedPath(active.path);
-        setActiveLibIndex(active.index);
-        rememberActiveLibrary(hostLibraries, active);
-        setHostLibrariesLoaded(true);
+        rememberActiveLibrary(paths, active);
     }, []);
 
-    const loadHostLibraries = useCallback(async () => {
+    const reloadHostLibraries = useCallback(async () => {
+        const load = ++lastLoad.current;
         setLibraryLoadFailed(false);
         try {
-            const hostConfig = await fetchHostConfig();
+            const host = await fetchLibraries();
+            if (load !== lastLoad.current) return;
             // The setup wizard is desktop-only: FinishSetup() can only be called via Wails.
-            setNeedsSetup(!hostConfig.setupDone);
-            applyHostLibraries(hostConfig.libraries ?? []);
-        } catch (err) {
-            console.error("Failed to load the library list from the host:", err);
+            setNeedsSetup(!host.setupDone);
+            showLibraries(host.libraries);
+            setHostLibrariesLoaded(true);
+        } catch (error) {
+            if (load !== lastLoad.current) return;
+            console.error('Failed to load the library list from the host:', error);
             setLibraryLoadFailed(true);
         }
-    }, [applyHostLibraries]);
+    }, [showLibraries]);
 
     useEffect(() => {
-        void loadHostLibraries();
-    }, [loadHostLibraries]);
+        const reload = () => { void reloadHostLibraries(); };
+        reload();
+        const stopListening = onHostEvent(LIBRARIES_CHANGED_EVENT, reload);
+        window.addEventListener(SIGNED_IN_EVENT, reload);
+        return () => {
+            stopListening();
+            window.removeEventListener(SIGNED_IN_EVENT, reload);
+        };
+    }, [reloadHostLibraries]);
 
-    // Also: Sync Active Index when libraries list changes (Refactored from Dashboard)
-    useEffect(() => {
-        if (rememberedPath && libraries.length > 0) {
-            const idx = libraries.findIndex(l => l.toLowerCase() === rememberedPath.toLowerCase());
-            if (idx !== -1 && idx !== activeLibIndex) {
-                setActiveLibIndex(idx);
-            }
+    const selectLibrary = useCallback((path: string) => {
+        if (latest.current.librarySettings.some(library => library.path === path)) showLibraries(latest.current.librarySettings, path);
+    }, [showLibraries]);
+
+    /** Resolves to whether the folder is a library now. */
+    const addLibrary = useCallback(async (path: string, label = ''): Promise<boolean> => {
+        if (!path || !isHost()) return false;
+        const known = latest.current.librarySettings.find(library => isSamePath(library.path, path));
+        if (known) {
+            selectLibrary(known.path);
+            return true;
         }
-    }, [libraries, rememberedPath, activeLibIndex]);
+        try {
+            await hostApp().AddLibrary(path, label);
+            const { libraries: next } = await fetchLibraries();
+            lastLoad.current++;
+            showLibraries(next, path);
+            return true;
+        } catch (error) {
+            console.error('Failed to add library:', error);
+            notifyError?.(ADD_LIBRARY_FAILED_MESSAGE);
+            return false;
+        }
+    }, [notifyError, selectLibrary, showLibraries]);
 
+    /** Shows a change at once and takes it back if the host refuses it. */
+    const tryOnHost = useCallback(async (next: Library[], change: () => Promise<unknown>) => {
+        showLibraries(next);
+        try {
+            await change();
+            return true;
+        } catch (error) {
+            notifyError?.(`The change was not saved: ${describeBackendError(error)}`);
+            await reloadHostLibraries();
+            return false;
+        }
+    }, [notifyError, reloadHostLibraries, showLibraries]);
+
+    const changeLibrary = useCallback((path: string, patch: Partial<Library>) => {
+        const current = latest.current.librarySettings;
+        const changed = current.find(library => library.path === path);
+        if (!changed) return Promise.resolve(false);
+        const next = { ...changed, ...patch };
+        return tryOnHost(current.map(library => (library === changed ? next : library)), () => hostApp().UpdateLibrary(next));
+    }, [tryOnHost]);
+
+    const removeLibrary = useCallback((path: string) => tryOnHost(
+        latest.current.librarySettings.filter(library => library.path !== path),
+        () => hostApp().RemoveConfiguredLibrary(path),
+    ), [tryOnHost]);
+
+    const reorderLibraries = useCallback((order: string[]) => tryOnHost(
+        order.flatMap(path => latest.current.librarySettings.find(library => library.path === path) ?? []),
+        () => hostApp().ReorderConfiguredLibraries(order),
+    ), [tryOnHost]);
+
+    /** Makes the library read another folder. Rejects with the host's reason. */
+    const moveLibrary = useCallback(async (from: string, to: string) => {
+        await hostApp().MoveLibrary(from, to);
+        const { libraries: next } = await fetchLibraries();
+        lastLoad.current++;
+        showLibraries(next, isSamePath(latest.current.rememberedPath, from) ? to : undefined);
+    }, [showLibraries]);
+
+    const nameOf = useCallback((path: string) =>
+        librarySettings.find(library => isSamePath(library.path, path))?.label || libraryName(path), [librarySettings]);
+
+    /** The library a file belongs to; with one library inside another, the inner one. */
+    const libraryOf = useCallback((filePath: string) => libraries
+        .filter(path => isInFolder(filePath, path))
+        .reduce((longest, path) => (path.length > longest.length ? path : longest), ''), [libraries]);
+
+    const shownTogether = useShownTogether({ librarySettings, activeLibraryPath, selectLibrary });
 
     return {
-        libraries, setLibraries,
-        activeLibraryPath, setActiveLibraryPath: setRememberedPath,
-        activeLibIndex, setActiveLibIndex, // Exposing setters for hydration
+        libraries,
+        librarySettings,
+        activeLibraryPath,
+        activeLibIndex,
         needsSetup, setNeedsSetup,
         hostLibrariesLoaded,
         libraryLoadFailed,
-        reloadHostLibraries: loadHostLibraries,
+        reloadHostLibraries,
         selectLibrary,
         addLibrary,
+        changeLibrary,
         removeLibrary,
         reorderLibraries,
-        browseAndAdd,
-        activeLibIndexRef
+        moveLibrary,
+        nameOf,
+        libraryOf,
+        ...shownTogether,
     };
 };

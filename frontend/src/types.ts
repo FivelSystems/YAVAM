@@ -34,8 +34,31 @@ export interface VarPackage {
     obsoletedBy?: string;
     /** ISO 8601 package creation date; used for date sorting. */
     creationDate?: string;
+    /** The library it is in. Only set while several libraries are shown together. */
+    libraryName?: string;
     /** Tracks how much we know about this package from the three-phase scan. */
     scanPhase: ScanPhase;
+}
+
+/** A folder of packages and what its owner decided about it. */
+export interface Library {
+    path: string;
+    /** Empty shows the folder's name. */
+    label: string;
+    includeSubfolders: boolean;
+    isVisible: boolean;
+    isLocked: boolean;
+    hasPassword: boolean;
+    canEdit: boolean;
+    canDownload: boolean;
+    canDownloadMany: boolean;
+    hasBundleLimit: boolean;
+    bundleLimit: number;
+    bundleCountsDependencies: boolean;
+    /** Unix seconds; 0 means that the library was never read completely. */
+    lastScannedAt: number;
+    /** On other devices: false until a locked library is unlocked there. */
+    isOpen?: boolean;
 }
 
 /** Why Cleanup suggested removing a file. */

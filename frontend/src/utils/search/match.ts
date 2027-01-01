@@ -114,6 +114,8 @@ const tokenMatches = (token: SearchToken, pkg: VarPackage): boolean => {
         // `favorite:true` keeps favourites; `favorite:false` keeps the rest.
         case 'favorite': return !!pkg.isFavorite === (token.value !== 'false');
         case 'license': return licenseSlug(pkg.licenseType) === token.value;
+        // With a single library on screen, every package is in the one that is meant.
+        case 'library': return !pkg.libraryName || pkg.libraryName.toLowerCase() === token.value;
         default: return true;
     }
 };

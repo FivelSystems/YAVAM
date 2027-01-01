@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"yavam/pkg/models"
 	"yavam/pkg/utils"
 
 	_ "modernc.org/sqlite" // registers the "sqlite" driver
@@ -504,6 +505,18 @@ func (db *DB) GetPackagesByLibraryPath(path string) ([]PackageRow, error) {
 		out = append(out, p)
 	}
 	return out, rows.Err()
+}
+
+// SummarizeLibrary counts the packages of a library.
+func (db *DB) SummarizeLibrary(path string) (models.LibrarySummary, error) {
+	var summary models.LibrarySummary
+	err := db.conn.QueryRow(`
+		SELECT COUNT(*), COALESCE(SUM(p.size_bytes), 0), COALESCE(SUM(p.is_corrupt), 0)
+		FROM packages p
+		JOIN libraries l ON p.library_id = l.id
+		WHERE l.path_norm = ?
+	`, utils.CanonPath(path)).Scan(&summary.Count, &summary.Bytes, &summary.Corrupt)
+	return summary, err
 }
 
 // ── User metadata repository ────────────────────────────────────────────────────

@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { CloseAppDialog } from './CloseAppDialog';
 
+let isRunning = true;
+vi.mock('../../context/ServerContext', () => ({ useServerContext: () => ({ isRunning }) }));
+vi.mock('../../context/JobsContext', () => ({ useJobs: () => ({}) }));
+
 const install = (sessions: unknown[] = []) => {
     const app = {
         ListSessions: vi.fn().mockResolvedValue(sessions), SetCanAskBeforeClosing: vi.fn(), HideToTray: vi.fn(), QuitApp: vi.fn(),
@@ -25,6 +29,16 @@ describe('CloseAppDialog', () => {
         expect(app.QuitApp).not.toHaveBeenCalled();
         press('Close YAVAM');
         expect(app.QuitApp).toHaveBeenCalled();
+    });
+
+    it('names the work that closing would cut off, also without the server', async () => {
+        isRunning = false;
+        Object.assign(install(), { GetUnfinishedJobs: vi.fn().mockResolvedValue([{ id: '1', kind: 'delete', subject: '', state: 'running', total: 12, finished: 5, failures: [], bytes: 10, bytesDone: 4, startedAt: 1 }]) });
+        render(<CloseAppDialog />);
+        await askToClose();
+        expect(await screen.findByText('Deleting 12 files')).toBeInTheDocument();
+        expect(screen.queryByText(/web server is running/)).toBeNull();
+        isRunning = true;
     });
 
     it('can keep running in the background', async () => {

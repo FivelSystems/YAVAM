@@ -21,7 +21,7 @@ func libraryWithFolders(t *testing.T, files ...string) string {
 	return root
 }
 
-func TestScanAndCountAgreeOnWhichFoldersAreRead(t *testing.T) {
+func TestOptionsSayWhichFoldersAreRead(t *testing.T) {
 	root := libraryWithFolders(t, "A.Top.1.var", "sub/A.Deep.1.var", "$RECYCLE.BIN/A.Deleted.1.var")
 
 	for name, test := range map[string]struct {
@@ -35,12 +35,8 @@ func TestScanAndCountAgreeOnWhichFoldersAreRead(t *testing.T) {
 		if err != nil || !complete {
 			t.Fatalf("%s: complete=%v err=%v", name, complete, err)
 		}
-		count, err := NewScanner().CountPackages(root, test.options)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(packages) != test.want || count != test.want {
-			t.Errorf("%s: scanned %d, counted %d, want %d", name, len(packages), count, test.want)
+		if len(packages) != test.want {
+			t.Errorf("%s: scanned %d, want %d", name, len(packages), test.want)
 		}
 	}
 }

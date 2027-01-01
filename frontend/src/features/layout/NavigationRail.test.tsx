@@ -12,12 +12,11 @@ vi.mock('../../context/FilterContext', () => ({
     },
 }));
 vi.mock('../../context/LibraryContext', () => ({
-    useLibraryContext: () => ({ libraries: ['C:\\VaM\\Main'], activeLibIndex: 0 }),
+    useLibraryContext: () => ({ libraries: ['C:\\VaM\\Main'], shownLibraries: ['C:\\VaM\\Main'], activeLibraryPath: 'C:\\VaM\\Main', isMixed: false, nameOf: () => 'Main' }),
 }));
 vi.mock('../../context/PackageContext', () => ({ usePackageContext: () => ({ scanReport: null }) }));
-vi.mock('../library/LibraryList', () => ({
-    LibraryList: ({ onDone }: { onDone: () => void }) => <button onClick={onDone}>pick a library</button>,
-}));
+const openWindow = vi.fn();
+vi.mock('../library-manager/LibraryWindowContext', () => ({ useLibraryWindow: () => ({ window: null, open: openWindow }) }));
 
 const shortcuts: Record<string, () => void> = {};
 vi.mock('../../context/KeybindContext', () => ({
@@ -90,19 +89,10 @@ describe('NavigationRail', () => {
         expect(query).toBe('type:scene');
     });
 
-    it('opens and closes the library list from the same button', () => {
+    it('names the open library and opens the libraries window', () => {
         renderRail();
-        const trigger = button('Libraries, now Main');
-        const press = () => { fireEvent.mouseDown(trigger); fireEvent.click(trigger); };
-
-        press();
-        expect(screen.getByRole('dialog', { name: 'Libraries' })).toBeTruthy();
-        press();
-        expect(screen.queryByRole('dialog')).toBeNull();
-
-        press();
-        fireEvent.click(screen.getByText('pick a library'));
-        expect(screen.queryByRole('dialog')).toBeNull();
+        fireEvent.click(button('Libraries, now Main'));
+        expect(openWindow).toHaveBeenCalledExactlyOnceWith('libraries');
     });
 
     it('shows names until folded, and remembers the choice', () => {

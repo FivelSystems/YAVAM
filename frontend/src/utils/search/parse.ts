@@ -2,7 +2,7 @@ import { canonicalStatus } from './vocabulary';
 import { ParsedQuery, SearchToken, TokenField, TokenOp } from './types';
 
 const KNOWN_FIELDS: readonly TokenField[] = [
-    'status', 'creator', 'type', 'tag', 'size', 'rating', 'favorite', 'license',
+    'status', 'creator', 'type', 'tag', 'size', 'rating', 'favorite', 'license', 'library',
 ];
 
 /**

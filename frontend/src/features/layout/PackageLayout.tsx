@@ -1,5 +1,4 @@
 import { describeScanProblem } from '../../utils/scanProgress';
-import { libraryName } from '../../utils/libraryName';
 import React from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { VarPackage, DependencyLocation } from '../../types';
@@ -13,6 +12,8 @@ import { usePackageContext } from '../../context/PackageContext';
 import { useFilterContext } from '../../context/FilterContext';
 import { useSelectionContext } from '../../context/SelectionContext';
 import { useLibraryContext } from '../../context/LibraryContext';
+import { isHost } from '../../services/host';
+import { useLibraryWindow } from '../library-manager/LibraryWindowContext';
 import { useActionContext } from '../../context/ActionContext';
 import { useToasts } from '../../context/ToastContext';
 import { useIsPhone } from '../../hooks/useIsPhone';
@@ -53,11 +54,10 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
         isSelecting, toggleSelected, handlePackageClick, handleContextMenu, handleLongPress, setSelectedIds, setContextMenu, navigate
     } = useSelectionContext();
     const {
-        activeLibraryPath, selectLibrary, libraries, hostLibrariesLoaded,
-        libraryLoadFailed, reloadHostLibraries, browseAndAdd
+        activeLibraryPath, openLibrary, libraries, hostLibrariesLoaded,
+        libraryLoadFailed, reloadHostLibraries, nameOf, libraryOf, isMixed
     } = useLibraryContext();
-    // @ts-ignore
-    const canAddLibrary = Boolean(window.go);
+    const { open: openLibraryWindow } = useLibraryWindow();
     const { setPackageRating, setPackageFavorite, togglePackage } = useActionContext();
     const { addToast } = useToasts();
 
@@ -107,11 +107,11 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
                     return;
                 }
                 locatePackage(loc.filePath, loc.libraryPath);
-                selectLibrary(loc.libraryPath);
+                openLibrary(loc.libraryPath);
                 const versionNote = expectedVersion && (loc.version || "").toLowerCase() !== expectedVersion.toLowerCase()
                     ? ` — exact version not found, showing v${loc.version}`
                     : "";
-                addToast(`Switching to “${loc.libraryLabel}” for ${loc.packageName || displayName}${versionNote}`, "info");
+                addToast(`Switching to “${nameOf(loc.libraryPath)}” for ${loc.packageName || displayName}${versionNote}`, "info");
             })
             .catch(() => addToast(`Package not found: ${displayName}`, "error"));
     };
@@ -136,13 +136,18 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
     const handleDependencyClick = (depId: string) => {
         const cleanDep = normalizePath(depId);
         let requestedVersion = ""; // explicit numeric version, if one was asked for
+        // VaM only loads a dependency from the package's own library, so that copy comes first.
+        const ownLibrary = isMixed && selectedPackage ? libraryOf(selectedPackage.filePath) : '';
+        const searched = ownLibrary
+            ? [...packages].sort((a, b) => Number(libraryOf(b.filePath) === ownLibrary) - Number(libraryOf(a.filePath) === ownLibrary))
+            : packages;
 
         // 1. Try Path Match First (For "Used By" lookups where path is known)
-        let found = packages.find(p => normalizePath(p.filePath) === cleanDep);
+        let found = searched.find(p => normalizePath(p.filePath) === cleanDep);
 
         // 2. Try Exact ID Match (For "Dependency" lookups)
         if (!found) {
-            found = packages.find(p => {
+            found = searched.find(p => {
                 const id = `${p.meta.creator}.${p.meta.packageName}.${p.meta.version}`;
                 return id.toLowerCase() === cleanDep;
             });
@@ -173,7 +178,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
             }
 
             if (searchCreator && searchPkg) {
-                const candidates = packages.filter(p =>
+                const candidates = searched.filter(p =>
                     (p.meta.creator || "").toLowerCase() === searchCreator &&
                     (p.meta.packageName || "").toLowerCase() === searchPkg
                 );
@@ -248,8 +253,8 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
 
                 <div ref={scrollContainerRef} className="flex-1 overflow-auto custom-scrollbar [mask-image:linear-gradient(#000_calc(100%-28px),transparent)]">
                     {!hostLibrariesLoaded ? (libraryLoadFailed ? null : <LibrariesLoadingNotice />)
-                    : libraries.length === 0 ? <NoLibrariesNotice onAddLibrary={canAddLibrary ? browseAndAdd : undefined} />
-                    : scanSlots.phase === 'held' ? <ScanHoldNotice stages={scanStages} name={libraryName(activeLibraryPath)} onStop={() => void cancelScan()} /> : <CardGrid
+                    : libraries.length === 0 ? <NoLibrariesNotice onAddLibrary={isHost() ? () => openLibraryWindow('add') : undefined} />
+                    : scanSlots.phase === 'held' ? <ScanHoldNotice stages={scanStages} name={nameOf(activeLibraryPath)} onStop={() => void cancelScan()} /> : <CardGrid
                         packages={currentSlice}
                         currentPath={activeLibraryPath}
                         totalCount={packages.length}

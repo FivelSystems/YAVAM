@@ -1,10 +1,18 @@
-import { LibraryList } from '../../library/LibraryList';
-import { SettingSection } from '../components/SettingRow';
+import { Button } from '../../../components/ui/Button';
+import { useLibraryContext } from '../../../context/LibraryContext';
+import { useLibraryWindow } from '../../library-manager/LibraryWindowContext';
+import { SettingRow, SettingSection } from '../components/SettingRow';
 
-const stayOpen = () => undefined;
-
-export const LibrariesSection = () => (
-    <SettingSection title="Your libraries" note="A library is a folder with your packages. Press one to open it, or drag to change the order. Removing one from the list deletes no files.">
-        <div className="rounded-2xl bg-surface p-2"><LibraryList onDone={stayOpen} /></div>
-    </SettingSection>
-);
+export const LibrariesSection = () => {
+    const { libraries, nameOf } = useLibraryContext();
+    const { open } = useLibraryWindow();
+    const isEmpty = libraries.length === 0;
+    const title = isEmpty ? 'No libraries yet' : libraries.length === 1 ? '1 library' : `${libraries.length} libraries`;
+    return (
+        <SettingSection title="Your libraries" note="A library is a folder with your packages. Each has its own name, and its own rules for other devices.">
+            <SettingRow title={title} note={libraries.map(nameOf).join(', ')}>
+                <Button variant="secondary" onClick={() => open(isEmpty ? 'add' : 'libraries')}>{isEmpty ? 'Add a library…' : 'Manage libraries…'}</Button>
+            </SettingRow>
+        </SettingSection>
+    );
+};

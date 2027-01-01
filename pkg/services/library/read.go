@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"os"
 	"path/filepath"
 	"sort"
@@ -308,16 +309,20 @@ func unmarshalStringSlice(s string) []string {
 	return out
 }
 
-func (s *defaultLibraryService) GetCounts(libraries []string) map[string]int {
-	results := make(map[string]int)
-
-	// This was concurrent in manager
-	// We can keep it concurrent or simple sequential since it's just calling scanner.CountPackages
-	for _, lib := range libraries {
-		c, _ := s.scanner.CountPackages(lib, s.scanOptions(lib))
-		results[lib] = c
+func (s *defaultLibraryService) Summarize(libraries []string) map[string]models.LibrarySummary {
+	summaries := make(map[string]models.LibrarySummary, len(libraries))
+	if s.db == nil {
+		return summaries
 	}
-	return results
+	for _, path := range libraries {
+		summary, err := s.db.SummarizeLibrary(path)
+		if err != nil {
+			log.Printf("[Library] Could not summarize a library: %v", err)
+			continue
+		}
+		summaries[path] = summary
+	}
+	return summaries
 }
 
 func titleCase(s string) string {

@@ -2,8 +2,10 @@ import { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { VarPackage, PackageAnalysis, ScanStageProgress, ScanStages, ScanEvent, ScanReason, ScanReport } from '../types';
 import { IDLE_SLOTS, ScanSlots } from '../utils/slotLedger';
 import { fetchWithAuth } from '../services/api';
+import { onHostEvent } from '../services/host';
+import { fetchKnownPackages } from '../services/libraries';
 import { waitForEventStream } from '../services/wails-polyfill';
-import { normalizePath } from '../utils/normalizePath';
+import { isSamePath, normalizePath } from '../utils/normalizePath';
 
 const EMPTY_STAGES: ScanStages = {
     discovery: { current: 0, total: 0, done: false },
@@ -70,7 +72,25 @@ const applyAnalysis = (p: VarPackage, a: PackageAnalysis): VarPackage => {
     return pkgSignature(p) === pkgSignature(merged) ? p : merged;
 };
 
-export const usePackages = (activeLibraryPath: string) => {
+const collectTags = (packages: VarPackage[]) => [...new Set(packages.flatMap(pkg => pkg.tags ?? []))].sort();
+
+/** Keeps the rows that did not change, so that their cards are not drawn again. */
+const keepUnchanged = (shown: VarPackage[], current: VarPackage[]) => {
+    const shownByPath = new Map(shown.map(pkg => [pkg.filePath, pkg]));
+    return current.map(pkg => {
+        const known = shownByPath.get(pkg.filePath);
+        return known && pkgSignature(known) === pkgSignature(pkg) ? known : pkg;
+    });
+};
+
+interface UsePackagesOptions {
+    /** Without it only what the host already knows is shown. */
+    canScan?: boolean;
+}
+
+export const usePackages = (activeLibraryPath: string, { canScan = true }: UsePackagesOptions = {}) => {
+    const canScanRef = useRef(canScan);
+    canScanRef.current = canScan;
     const [packages, setPackages] = useState<VarPackage[]>([]);
     /** The library `packages` belongs to; lags behind the active library until its scan starts. */
     const [loadedLibraryPath, setLoadedLibraryPath] = useState('');
@@ -83,8 +103,6 @@ export const usePackages = (activeLibraryPath: string) => {
 
     const [scanStages, setScanStages] = useState<ScanStages>(EMPTY_STAGES);
     const [scanReport, setScanReport] = useState<ScanReport | null>(null);
-    /** What the last finished scan found, for web clients, which have no cached rows to compare with. */
-    const lastFoundRef = useRef<{ library: string; wasCorruptById: Map<string, boolean> } | null>(null);
     const scanSessionId = useRef(0);
     const scanAbortController = useRef<AbortController | null>(null);
     const [isCancelling, setIsCancelling] = useState(false);
@@ -167,7 +185,8 @@ export const usePackages = (activeLibraryPath: string) => {
         setLoading(true);
         setScanError(null);
         setScanStages(EMPTY_STAGES);
-        setScanReport({ id: currentId, library: activeLibraryPath, reason, state: 'running', isFirst: true, total: 0, added: 0, removed: 0, corrupt: 0 });
+        const isScanning = canScanRef.current;
+        setScanReport(isScanning ? { id: currentId, library: activeLibraryPath, reason, state: 'running', isFirst: true, total: 0, added: 0, removed: 0, corrupt: 0 } : null);
         const finishReport = (result: Partial<ScanReport>) =>
             setScanReport(previous => (previous?.id === currentId ? { ...previous, ...result } : previous));
         const failScan = (error: string) => {
@@ -176,8 +195,7 @@ export const usePackages = (activeLibraryPath: string) => {
             finishReport({ state: 'failed', error });
             setLoading(false);
         };
-        const lastFound = lastFoundRef.current;
-        const wasCorruptById = new Map(!window.go && lastFound?.library === activeLibraryPath ? lastFound.wasCorruptById : []);
+        const wasCorruptById = new Map<string, boolean>();
         const seenIds = new Set<string>();
         const corruptIds = new Set<string>();
         knownPathsRef.current.clear();
@@ -188,34 +206,36 @@ export const usePackages = (activeLibraryPath: string) => {
         // Seeding knownPathsRef stops the Light Pass re-adding cached rows as
         // skeletons (avoids a full→skeleton→full flicker); the Hard Pass still
         // updates them in place, and deleted files are pruned on scan:complete.
-        if (window.go) {
-            let cached: VarPackage[] = [];
-            try {
-                cached = await window.go.main.App.GetCachedPackages(activeLibraryPath);
-            } catch {
-                cached = [];
-            }
-            // A newer scan superseded us during the await (e.g. a library switch, or
-            // config validation nudging activeLibraryPath on launch). Abort so we
-            // don't clear the grid, steal listeners, or cancel the winning scan.
-            if (scanSessionId.current !== currentId) return;
+        let known: VarPackage[] = [];
+        let listError = '';
+        try {
+            known = await fetchKnownPackages(activeLibraryPath);
+        } catch (error) {
+            listError = error instanceof Error ? error.message : String(error);
+        }
+        // A newer scan superseded us during the await (e.g. a library switch, or
+        // config validation nudging activeLibraryPath on launch). Abort so we
+        // don't clear the grid, steal listeners, or cancel the winning scan.
+        if (scanSessionId.current !== currentId) return;
 
-            if (cached && cached.length > 0) {
-                cached.forEach(p => {
-                    knownPathsRef.current.add(normalizePath(p.filePath));
-                    wasCorruptById.set(scanIdentity(p.filePath), p.isCorrupt);
-                });
-                cacheSeededRef.current = true;
-                setPackages(cached.map(p => ({ ...p, scanPhase: 'analyzed' as const })));
-                placeSlots();
-            } else {
-                setPackages([]);
-            }
-        } else {
-            setPackages([]);
+        known.forEach(p => {
+            knownPathsRef.current.add(normalizePath(p.filePath));
+            wasCorruptById.set(scanIdentity(p.filePath), Boolean(p.isCorrupt));
+        });
+        setPackages(known);
+        if (known.length > 0) {
+            cacheSeededRef.current = true;
+            placeSlots();
         }
         setLoadedLibraryPath(activeLibraryPath);
         setFilteredPkgs([]);
+
+        if (!isScanning) {
+            setAvailableTags(collectTags(known));
+            if (listError) failScan(listError);
+            else setLoading(false);
+            return;
+        }
 
         let isGridHeld = !cacheSeededRef.current && !!window.runtime;
         if (isGridHeld) setScanSlots({ phase: 'held', epoch: ++slotsEpochRef.current });
@@ -437,9 +457,7 @@ export const usePackages = (activeLibraryPath: string) => {
                     const reconciled = (cacheSeededRef.current && seenThisScanRef.current.size > 0)
                         ? prev.filter(p => seenThisScanRef.current.has(normalizePath(p.filePath)))
                         : prev;
-                    const tags = new Set<string>();
-                    reconciled.forEach(p => p.tags?.forEach(t => tags.add(t)));
-                    setTimeout(() => setAvailableTags(Array.from(tags).sort()), 0);
+                    setTimeout(() => setAvailableTags(collectTags(reconciled)), 0);
                     return reconciled;
                 });
                 const isFirst = wasCorruptById.size === 0;
@@ -451,7 +469,6 @@ export const usePackages = (activeLibraryPath: string) => {
                     removed: seenIds.size === 0 ? 0 : [...wasCorruptById.keys()].filter(id => !seenIds.has(id)).length,
                     corrupt: [...corruptIds].filter(id => !wasCorruptById.get(id)).length,
                 });
-                lastFoundRef.current = { library: activeLibraryPath, wasCorruptById: new Map([...seenIds].map(id => [id, corruptIds.has(id)])) };
                 setLoading(false);
             });
 
@@ -495,6 +512,26 @@ export const usePackages = (activeLibraryPath: string) => {
             }
         }
     }, [activeLibraryPath, cancelScan]);
+
+    // A bulk action or another device changed files of the open library.
+    useEffect(() => {
+        if (!activeLibraryPath) return;
+        let isActive = true;
+        const stopListening = onHostEvent<ScanEvent<unknown>>('library:changed', async event => {
+            if (loadingRef.current || !isSamePath(event?.libraryPath ?? '', activeLibraryPath)) return;
+            const session = scanSessionId.current;
+            try {
+                const current = await fetchKnownPackages(activeLibraryPath);
+                if (isActive && session === scanSessionId.current) setPackages(shown => keepUnchanged(shown, current));
+            } catch (error) {
+                console.error('Could not list the packages again:', error);
+            }
+        });
+        return () => {
+            isActive = false;
+            stopListening();
+        };
+    }, [activeLibraryPath]);
 
     // Cleanup listeners on unmount
     useEffect(() => {

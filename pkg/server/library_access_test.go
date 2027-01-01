@@ -99,7 +99,7 @@ func routesOf(libraryDir, file string) map[permission][]routeCase {
 			{"contents", http.MethodPost, "/api/contents", map[string]string{"filePath": file}},
 			{"disk space", http.MethodGet, "/api/disk-space?path=" + quotedLibrary, nil},
 			{"collisions", http.MethodPost, "/api/scan/collisions", map[string]interface{}{"files": []string{"a.var"}, "path": libraryDir}},
-			{"count", http.MethodPost, "/api/library/counts", map[string]interface{}{"libraries": []string{libraryDir}}},
+			{"count", http.MethodPost, "/api/library/summaries", map[string]interface{}{"libraries": []string{libraryDir}}},
 		},
 		downloadPackages: {
 			{"file", http.MethodGet, "/files/?path=" + quotedFile, nil},

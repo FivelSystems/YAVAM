@@ -14,8 +14,9 @@ beforeEach(() => {
     (window as unknown as { go: unknown }).go = {
         main: {
             App: {
-                GetConfig: vi.fn(async () => ({ setupDone: true, libraries: hostLibraries })),
-                AddConfiguredLibrary: vi.fn(async () => { callOrder.push('host-add'); }),
+                GetConfig: vi.fn(async () => ({ setupDone: true })),
+                GetLibraries: vi.fn(async () => hostLibraries?.map(path => ({ path, label: '' })) ?? null),
+                AddLibrary: vi.fn(async (path: string) => { callOrder.push('host-add'); hostLibraries = [...(hostLibraries ?? []), path]; }),
             },
         },
     };
@@ -61,8 +62,8 @@ describe('useLibrary', () => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
         const { result } = renderHook(() => useLibrary({ notifyError }));
         await waitFor(() => expect(result.current.hostLibrariesLoaded).toBe(true));
-        (window as unknown as { go: { main: { App: { AddConfiguredLibrary: unknown } } } })
-            .go.main.App.AddConfiguredLibrary = vi.fn(async () => { throw new Error('refused'); });
+        (window as unknown as { go: { main: { App: { AddLibrary: unknown } } } })
+            .go.main.App.AddLibrary = vi.fn(async () => { throw new Error('refused'); });
 
         await act(async () => { await result.current.addLibrary(NEW_LIBRARY); });
 
@@ -102,8 +103,8 @@ describe('useLibrary', () => {
     it('does not add a library the host refused', async () => {
         const { result } = renderHook(useLibrary);
         await waitFor(() => expect(result.current.needsSetup).toBe(false));
-        (window as unknown as { go: { main: { App: { AddConfiguredLibrary: unknown } } } })
-            .go.main.App.AddConfiguredLibrary = vi.fn(async () => { throw new Error('refused'); });
+        (window as unknown as { go: { main: { App: { AddLibrary: unknown } } } })
+            .go.main.App.AddLibrary = vi.fn(async () => { throw new Error('refused'); });
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
         await act(async () => { await result.current.addLibrary(NEW_LIBRARY); });

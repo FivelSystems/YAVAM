@@ -36,6 +36,8 @@ const handleSidebarAction = vi.fn();
 vi.mock('../../context/ActionContext', () => ({
     useActionContext: () => ({ handleSidebarAction, handleDeleteClick: vi.fn() }),
 }));
+vi.mock('../../context/LibraryContext', () => ({ useLibraryContext: () => ({ activeLibraryPath: 'C:/lib' }) }));
+vi.mock('../../hooks/useLibraryAccess', () => ({ useLibraryAccess: () => ({ canEdit: () => true }) }));
 vi.mock('./LibrarySwitcher', () => ({ LibrarySwitcher: () => <button>Libraries</button> }));
 
 const pkg = (name: string, overrides: object = {}) => ({

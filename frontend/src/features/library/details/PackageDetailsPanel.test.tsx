@@ -9,6 +9,7 @@ const actions = {
 };
 let packages: VarPackage[] = [];
 vi.mock('../../../context/ActionContext', () => ({ useActionContext: () => actions }));
+vi.mock('../../../context/LibraryContext', () => ({ useLibraryContext: () => ({ isMixed: false, nameOf: (path: string) => path.split(/[\\/]/).pop() }) }));
 vi.mock('../../../context/PackageContext', () => ({ usePackageContext: () => ({ packages }) }));
 
 const makePackage = (name: string, extra: Partial<VarPackage> = {}): VarPackage => ({
@@ -83,7 +84,7 @@ describe('PackageDetailsPanel', () => {
 
     it('labels dependencies by where they are, and hides built-in ones', async () => {
         packages = [makePackage('Here')];
-        app.LocateDependencies.mockResolvedValue({ 'Other.Away.latest': { found: true, libraryLabel: 'Archive', isEnabled: true } });
+        app.LocateDependencies.mockResolvedValue({ 'Other.Away.latest': { found: true, libraryPath: 'D:/Archive', isEnabled: true } });
         show(makePackage('Needy', { meta: { creator: 'Maker', packageName: 'Needy', version: '1', dependencies: { 'Maker.Here.1': {}, 'Other.Away.latest': {}, 'Lost.Thing.3': {}, 'vam.core.1': {} } } }));
         const list = within(screen.getByRole('region', { name: 'Dependencies' }));
         await waitFor(() => expect(list.getByText('Archive')).toBeTruthy());

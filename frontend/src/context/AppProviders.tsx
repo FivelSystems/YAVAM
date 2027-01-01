@@ -9,6 +9,8 @@ import { FilterProvider } from './FilterContext';
 import { SelectionProvider } from './SelectionContext';
 import { ActionProvider } from './ActionContext';
 import { ToastProvider } from './ToastContext';
+import { JobsProvider } from './JobsContext';
+import { LibraryWindowProvider } from '../features/library-manager/LibraryWindowContext';
 
 // Utility to flatten Provider nesting
 // Reduces the list [A, B, C] into <A><B><C>{children}</C></B></A>
@@ -34,7 +36,9 @@ export const AppProviders = combineProviders(
     ScreenProvider,    // Level 1: The open screen decides which shortcuts apply
     ServerProvider,    // Level 2: Core Config
     LibraryProvider,
+    LibraryWindowProvider,
     PackageProvider,   // Level 2: Data
+    JobsProvider,
     FilterProvider,    // Level 3: UI State
     SelectionProvider,
     ActionProvider     // Level 4: Ops (Depend on everything)
