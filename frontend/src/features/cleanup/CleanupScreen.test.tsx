@@ -22,13 +22,16 @@ const access = { isGuest: false };
 const discover = { ...fakeDiscover, isOnline: false };
 const scanPackages = vi.fn();
 const actOn = vi.fn();
+const setContextMenu = vi.fn();
+const openWindow = vi.fn();
 const findCleanup = vi.fn(async (_query: unknown): Promise<CleanupAnswer> => ({ isScanned: true, findings: [] }));
 const findFreeAgain = vi.fn(async (_library: string): Promise<FreeAgain> => ({ filePaths: [], neededCount: 0, replaceable: [] }));
 
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => access }));
 vi.mock('../discover/DiscoverContext', () => ({ useDiscover: () => discover }));
 vi.mock('../pocket/PocketContext', () => ({ usePocket: () => ({ actOn }) }));
-vi.mock('../layout/LibrarySwitcher', () => ({ LibrarySwitcher: () => null }));
+vi.mock('../library-manager/LibraryWindowContext', () => ({ useLibraryWindow: () => ({ open: openWindow }) }));
+vi.mock('../../context/SelectionContext', () => ({ useSelectionContext: () => ({ setContextMenu }) }));
 vi.mock('../../hooks/useThumbnail', () => ({ useThumbnail: () => undefined }));
 vi.mock('../../context/LibraryContext', () => ({ useLibraryContext: () => ({ activeLibraryPath: 'C:\\VaM', librarySettings: [], nameOf: () => 'VaM' }) }));
 vi.mock('../../context/PackageContext', () => ({
@@ -36,6 +39,8 @@ vi.mock('../../context/PackageContext', () => ({
 }));
 
 const press = async (name: string | RegExp) => fireEvent.click(await screen.findByRole('button', { name }));
+const showKind = async (name: RegExp) => fireEvent.click(await screen.findByRole('radio', { name }));
+const REVIEW = /^Review/;
 const renderScreen = (shown: VarPackage[], findings: FoundFile[] = [], privacy = PRIVACY) => {
     packages.current = shown;
     findCleanup.mockResolvedValue({ isScanned: true, findings });
@@ -62,11 +67,32 @@ describe('CleanupScreen', () => {
             [makePackage('A.B.1.var'), makePackage('looks\\A.B.1.var'), makePackage('C.D.1.var', { isCorrupt: true })],
             [found('A.B.1.var', 'duplicate', { set: 's' }), found('looks\\A.B.1.var', 'duplicate', { set: 's', folder: 'looks', isSuggested: false }), found('C.D.1.var', 'corrupt')],
         );
-        await press('Review…');
+        await press(REVIEW);
         expect(actOn).toHaveBeenCalledExactlyOnceWith('delete', [inLibrary('A.B.1.var'), inLibrary('C.D.1.var')], { cleanup: { [inLibrary('A.B.1.var')]: 'duplicate', [inLibrary('C.D.1.var')]: 'corrupt' } });
 
         fireEvent.click(screen.getByRole('checkbox', { name: /in looks/ }));
         expect(screen.getByText('No copy stays')).toBeTruthy();
+    });
+
+    it('opens the menu of a package on right-click, without ticking it', async () => {
+        renderScreen(
+            [makePackage('A.B.1.var'), makePackage('looks\\A.B.1.var'), makePackage('C.D.1.var', { isCorrupt: true })],
+            [found('A.B.1.var', 'duplicate', { set: 's' }), found('looks\\A.B.1.var', 'duplicate', { set: 's', folder: 'looks', isSuggested: false }), found('C.D.1.var', 'corrupt')],
+        );
+        const copy = await screen.findByRole('checkbox', { name: /in looks/ });
+        fireEvent.contextMenu(copy, { clientX: 30, clientY: 40 });
+        expect(setContextMenu).toHaveBeenCalledExactlyOnceWith({ open: true, x: 30, y: 40, pkg: packages.current[1], mode: 'anchored' });
+        expect(copy.getAttribute('aria-checked')).toBe('true');
+
+        await showKind(/^Corrupt/);
+        fireEvent.contextMenu(screen.getByRole('checkbox', { name: /Delete D/ }));
+        expect(setContextMenu).toHaveBeenLastCalledWith(expect.objectContaining({ pkg: packages.current[2] }));
+    });
+
+    it('asks for one particular folder', async () => {
+        renderScreen([makePackage('A.B.1.var'), makePackage('looks\\A.B.1.var')], [found('A.B.1.var', 'duplicate', { set: 's' }), found('looks\\A.B.1.var', 'duplicate', { set: 's', folder: 'looks' })]);
+        await showKind(/^looks/);
+        await waitFor(() => expect(findCleanup).toHaveBeenLastCalledWith({ library: LIBRARY, keep: 'folder', folder: 'looks' }));
     });
 
     it('asks the backend again with another rule', async () => {
@@ -77,7 +103,7 @@ describe('CleanupScreen', () => {
 
     it('does not contact the VaM Hub while that is off', async () => {
         renderScreen([makePackage('A.B.1.var')]);
-        await press(/Free online, not checked yet/);
+        await showKind(/Free online, not checked yet/);
         await press('Go online');
         expect(discover.switchOnline).toHaveBeenCalledWith(true);
         expect(findFreeAgain).not.toHaveBeenCalled();
@@ -87,15 +113,15 @@ describe('CleanupScreen', () => {
         discover.isOnline = true;
         findFreeAgain.mockResolvedValue({ filePaths: [inLibrary('A.B.1.var'), inLibrary('C.D.1.var')], neededCount: 3, replaceable: [] });
         renderScreen([makePackage('A.B.1.var'), makePackage('C.D.1.var', { isEnabled: false })]);
-        await press(/Free online/);
+        await showKind(/Free online/);
         expect(findFreeAgain).not.toHaveBeenCalled();
         await press('Check the VaM Hub');
         expect((await screen.findAllByRole('checkbox')).map(box => box.getAttribute('aria-checked'))).toEqual(['false', 'false']);
         expect(screen.getByText(/3 more packages are on the VaM Hub too/)).toBeTruthy();
-        expect((screen.getByRole('button', { name: 'Review…' }) as HTMLButtonElement).disabled).toBe(true);
+        expect((screen.getByRole('button', { name: REVIEW }) as HTMLButtonElement).disabled).toBe(true);
 
         await press('Disabled');
-        await press('Review…');
+        await press(REVIEW);
         expect(actOn).toHaveBeenCalledExactlyOnceWith('delete', [inLibrary('C.D.1.var')], { cleanup: { [inLibrary('C.D.1.var')]: 'online' } });
     });
 
@@ -103,7 +129,7 @@ describe('CleanupScreen', () => {
         discover.isOnline = true;
         findFreeAgain.mockRejectedValueOnce('the VaM Hub is not answering');
         renderScreen([makePackage('A.B.1.var')]);
-        await press(/Free online/);
+        await showKind(/Free online/);
         await press('Check the VaM Hub');
         expect(await screen.findByText('The VaM Hub isn’t answering')).toBeTruthy();
         expect(screen.queryByRole('checkbox')).toBeNull();
@@ -123,8 +149,8 @@ describe('CleanupScreen', () => {
     it('suggests nothing until a scan has finished', async () => {
         packages.isScanDone = false;
         broken();
-        expect(screen.queryByRole('button', { name: 'Review…' })).toBeNull();
-        fireEvent.click(screen.getByText('Scan again'));
+        expect(screen.queryByRole('button', { name: REVIEW })).toBeNull();
+        fireEvent.click(screen.getAllByText('Scan again').pop()!);
         expect(scanPackages).toHaveBeenCalledOnce();
         cleanup();
 
@@ -137,7 +163,7 @@ describe('CleanupScreen', () => {
     it('offers nothing to guests', () => {
         access.isGuest = true;
         broken();
-        expect(screen.queryByRole('button', { name: 'Review…' })).toBeNull();
+        expect(screen.queryByRole('button', { name: REVIEW })).toBeNull();
         expect(findCleanup).not.toHaveBeenCalled();
     });
 

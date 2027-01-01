@@ -18,6 +18,8 @@ export const ToastContainer = ({ children }: { children?: ReactNode }) => {
                 'fixed z-toast flex flex-col items-start gap-3.5 pointer-events-none md:transition-[left] duration-200',
                 'max-md:left-6 max-md:right-3 max-md:bottom-[calc(8.5rem+env(safe-area-inset-bottom))] md:bottom-20',
                 '[body:has([role=toolbar])_&]:max-md:bottom-[calc(12.5rem+env(safe-area-inset-bottom))] [body:has([role=toolbar])_&]:md:bottom-36',
+                // Cleanup has its choices at the left, so there they lie over the pictures.
+                '[body:has(main[aria-label=Cleanup])_&]:md:!left-auto [body:has(main[aria-label=Cleanup])_&]:md:right-[30px] [body:has(main[aria-label=Cleanup])_&]:md:bottom-[92px] [body:has(main[aria-label=Cleanup])_&]:md:items-end',
                 hasNames ? 'md:left-[246px]' : 'md:left-[106px]',
             )}
         >

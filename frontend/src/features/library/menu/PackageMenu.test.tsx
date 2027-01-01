@@ -18,6 +18,8 @@ const selection = {
     contextMenu: { open: true, x: 0, y: 0, pkg: null as VarPackage | null, mode: 'anchored' },
     setContextMenu: vi.fn(), selectedIds: new Set<string>(), isSelecting: false, toggleSelected: vi.fn(),
 };
+const view = { screen: 'library' };
+vi.mock('../../../context/ScreenContext', () => ({ useScreenContext: () => view }));
 vi.mock('../../pocket/PocketContext', () => ({ usePocket: () => fakePocket }));
 vi.mock('../../../hooks/useLibraryAccess', () => ({ useLibraryAccess: () => access }));
 vi.mock('../../../context/ActionContext', () => ({ useActionContext: () => actions }));
@@ -40,8 +42,18 @@ describe('PackageMenu', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         selection.contextMenu.mode = 'anchored';
+        view.screen = 'library';
         access.canEdit = access.canDownload = () => true;
         (window as any).go = { main: { App: {} } };
+    });
+
+    it('leaves the selection of the grid alone on other screens', () => {
+        view.screen = 'cleanup';
+        const pkg = makePackage(`${LIBRARY}/Dress.var`), other = makePackage(`${LIBRARY}/Hat.var`);
+        open(pkg, [other], [pkg, other]);
+        expect(names()).not.toContain('Select');
+        press(/^Delete…/);
+        expect(fakePocket.act).toHaveBeenCalledWith('delete', [pkg]);
     });
 
     it('keeps this copy and hands over only the others in the same library', () => {

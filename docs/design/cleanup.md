@@ -84,6 +84,12 @@ Guests, and devices that may not change the library, see no suggestions.
 A duplicate without a copy that stays means the user chose to keep none, which both
 windows warn about.
 
+## Package menu
+
+A right-click or a long press on a file opens the same menu as in the library
+(`components/MenuArea.tsx`). Outside the library screen the menu acts on that one file
+only, never on packages selected in the library, and it leaves the picks as they are.
+
 ## State
 
 - The open screen lives in `ScreenContext`. Shortcuts that act on the package grid use

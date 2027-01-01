@@ -16,7 +16,7 @@ const BULK_ACTION_GROUPS: Partial<Record<TokenField, PackageGroupType>> = { stat
 const chipShape = 'h-9 md:h-7 px-2.5 inline-flex items-center gap-1.5 rounded-xl border text-sm md:text-[13px] font-bold transition-colors';
 
 const countTone = (tone: Facet['tone']) =>
-    tone === 'error' ? 'text-danger' : tone === 'warning' ? 'text-warning' : 'opacity-60';
+    tone === 'error' ? 'text-danger' : tone === 'warning' ? 'text-warning' : 'text-soft';
 
 const Section = ({ title, fields, children }: { title: string; fields?: string; children: React.ReactNode }) => (
     <section aria-label={title} className="grid gap-2 md:grid-cols-[88px_minmax(0,1fr)] md:gap-3">
@@ -58,10 +58,10 @@ export const FilterPanel = ({ foldedTerms, onFacetContextMenu, onTypeField }: Fi
                 title={`${exclusion ? '-' : ''}${field}:${value}`}
                 onClick={() => setSearchQuery(exclusion ? buildQueryString(tokens.filter(t => t !== exclusion)) : toggleToken(searchQuery, field, value))}
                 onContextMenu={groupType && count > 0 ? e => onFacetContextMenu(e, groupType, value) : undefined}
-                className={clsx(chipShape, isOn || exclusion ? termTone(!!exclusion) : 'bg-content/10 border-transparent text-soft hover:bg-content/15 hover:text-content')}
+                className={clsx(chipShape, isOn || exclusion ? termTone(!!exclusion) : 'bg-content/10 border-transparent text-content hover:bg-content/15')}
             >
                 {exclusion && '− '}{label}
-                <span className={clsx('tabular-nums', countTone(tone))}>{count.toLocaleString()}</span>
+                <span className={clsx('tabular-nums', !isOn && !exclusion && countTone(tone))}>{count.toLocaleString()}</span>
             </button>
         );
     };

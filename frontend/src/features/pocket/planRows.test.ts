@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PlanCopy, PlanRow } from '../../services/actions';
-import { countUsersLeft, doneCopies, familiesOf, packLines, withoutUnwanted } from './planRows';
+import { packLines } from '../../utils/packLines';
+import { countUsersLeft, doneCopies, familiesOf, withoutUnwanted } from './planRows';
 import { addContent, contentId, countContent, offerKey, removeContent, splitContent } from './pocketContent';
 
 const copy = (key: string, extra: Partial<PlanCopy> = {}): PlanCopy =>

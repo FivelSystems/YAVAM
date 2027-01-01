@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 import clsx from 'clsx';
-import { Check, ChevronDown, Link2, Moon, X } from 'lucide-react';
+import { Check, ChevronDown, Link2, X } from 'lucide-react';
+import { DisabledSticker, LIFTS_ON_HOVER, PICKED_PICTURE, PICTURE, PictureSheen, STICKER, TILE_NAME, TileButton, TileTick } from '../../../components/ui/PictureTile';
 import { useLibraryContext } from '../../../context/LibraryContext';
 import { ActionMode, PackageUser, PlannedPackage, PlanRow } from '../../../services/actions';
 import { formatBytes } from '../../../utils/format';
@@ -9,21 +10,7 @@ import { REASONS, shownPlanName } from '../actionWords';
 import { countUsersLeft, hasSeveralCopies, isAlreadyThere, isRunning, usersLeft } from '../planRows';
 import { PlanPicture } from './PlanPicture';
 
-export const PICTURE = 'relative block w-full aspect-square mb-1.5 rounded-xl shadow-picture transition duration-300 ease-spring';
-export const STICKER = 'inline-flex items-center gap-1 h-6 px-2 rounded-md border-2 border-soft bg-float font-display text-xs font-semibold text-content shadow-sticker';
-
-export const DisabledSticker = () => <span className={clsx(STICKER, 'absolute z-[2] left-1 bottom-1.5 -rotate-[4deg] max-md:w-6 max-md:px-0 max-md:justify-center')}><Moon size={12} /><span className="max-md:hidden">Disabled</span></span>;
-
-export const TakeOutButton = ({ name, onClick }: { name: string; onClick: () => void }) => (
-    <button
-        aria-label={`Take ${name} out of the pocket`}
-        title="Take out"
-        onClick={onClick}
-        className="absolute z-[3] right-1.5 top-0 mt-[calc(100%-34px)] w-7 h-7 grid place-items-center rounded-full bg-black/75 text-white md:opacity-0 group-hover/tile:opacity-100 focus-visible:opacity-100"
-    >
-        <X size={14} />
-    </button>
-);
+export const TakeOutButton = ({ name, onClick }: { name: string; onClick: () => void }) => <TileButton label={`Take ${name} out of the pocket`} title="Take out" Icon={X} onClick={onClick} />;
 
 interface TileLineProps {
     row: PlanRow;
@@ -55,8 +42,8 @@ const TileLine = ({ row, mode, privacy, sharedBy, note, onOpenInfo }: TileLinePr
                 aria-haspopup="dialog"
                 onClick={e => onOpenInfo(row, e.currentTarget)}
                 className={clsx(
-                    'relative mx-auto flex items-center justify-center gap-1 max-w-full h-5 rounded-md text-xs text-soft hover:text-content after:absolute after:-inset-1.5',
-                    users.length > 0 && 'pl-2 pr-1 font-bold text-content',
+                    'relative mx-auto flex items-center justify-center gap-1 max-w-full h-5 rounded-md text-xs after:absolute after:-inset-1.5',
+                    users.length > 0 ? 'pl-2 pr-1 font-bold text-content' : 'text-soft hover:text-content',
                     users.length > 0 && (isWarning ? 'bg-warning/25 shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--warning)_65%,transparent)]' : 'bg-content/10 hover:bg-content/20'),
                 )}
             >
@@ -108,24 +95,20 @@ export const PackageTile = ({ row, onToggle, onTakeOut, sharedBy = [], children,
                 onClick={() => onToggle(row)}
                 className={clsx(
                     PICTURE,
-                    isOn && 'outline outline-4 outline-[var(--tone)] scale-[.94]',
+                    isOn && PICKED_PICTURE,
                     isThere && 'outline outline-4 outline-content/50 scale-[.94]',
-                    !isOn && !isFixed && 'playful:hover:-translate-y-1 playful:hover:-rotate-[.9deg]',
+                    !isOn && !isFixed && LIFTS_ON_HOVER,
                 )}
             >
                 <PlanPicture pkg={pkg} privacy={line.privacy} className={clsx('!block w-full h-full rounded-[inherit]', !isOn && !isThere && 'saturate-[.45] brightness-[.6] opacity-60')} />
-                <span className="absolute inset-0 rounded-[inherit] bg-sheen pointer-events-none" />
-                {!isFixed && (
-                    <span aria-hidden="true" className={clsx('absolute z-[1] top-[7px] left-[7px] w-6 h-6 grid place-items-center rounded-md', isOn ? 'bg-[var(--tone)] text-status-ink playful:animate-squish' : 'bg-black/60 shadow-[inset_0_0_0_1.5px_rgb(255_255_255_/_.8)]')}>
-                        {isOn && <Check size={14} strokeWidth={3} />}
-                    </span>
-                )}
+                <PictureSheen />
+                {!isFixed && <TileTick isOn={isOn} />}
                 {isThere && <span className={clsx(STICKER, 'absolute z-[2] left-1 bottom-1.5 -rotate-[4deg]')}><Check size={12} strokeWidth={3.4} /><span className="max-md:hidden">Installed</span></span>}
                 {!pkg.isEnabled && !pkg.online && !isThere && <DisabledSticker />}
                 {sharedBy.length > 0 && <span className={clsx(STICKER, 'absolute z-[2] right-1 bottom-1.5 w-6 px-0 justify-center -rotate-[8deg]')}><Link2 size={12} /></span>}
             </button>
             {children}
-            <b className={clsx('block truncate font-display text-sm leading-[19px] font-medium text-content', !isOn && !isThere && 'opacity-70')}>{name}</b>
+            <b className={clsx(TILE_NAME, !isOn && !isThere && '!text-soft')}>{name}</b>
             <TileLine row={row} sharedBy={sharedBy} {...line} />
             {onTakeOut && !row.parent && <TakeOutButton name={name} onClick={() => onTakeOut(row)} />}
         </div>

@@ -1,10 +1,12 @@
 import clsx from 'clsx';
-import { Check, EyeOff, FileWarning } from 'lucide-react';
+import { EyeOff, FileWarning, Heart } from 'lucide-react';
+import { DisabledSticker, LIFTS_ON_HOVER, PICKED_PICTURE, PICTURE, PictureSheen, STICKER, TILE_NAME, TileButton, TileTick } from '../../../components/ui/PictureTile';
 import { formatBytes } from '../../../utils/format';
+import { shownName } from '../../../utils/shownName';
 import { PackageThumbnail } from '../../library/components/PackageThumbnail';
 import { RowPrivacy } from '../../library/components/RelationRow';
 import { Finding } from '../cleanupFindings';
-import { shownName } from '../../../utils/shownName';
+import { MenuArea, ShowPackageMenu } from './MenuArea';
 
 interface FindingTileProps {
     finding: Finding;
@@ -12,39 +14,40 @@ interface FindingTileProps {
     privacy: RowPrivacy;
     onToggle: () => void;
     onIgnore: () => void;
+    onShowMenu: ShowPackageMenu;
 }
 
 /** One file that could go. Ticked means it will be deleted. */
-export const FindingTile = ({ finding: { pkg, kind, note, isSuggested }, isPicked, privacy, onToggle, onIgnore }: FindingTileProps) => {
+export const FindingTile = ({ finding: { pkg, kind, note, isSuggested }, isPicked, privacy, onToggle, onIgnore, onShowMenu }: FindingTileProps) => {
     const name = shownName(pkg, privacy);
+    const areNamesHidden = privacy.hidePackageNames || privacy.hideCreatorNames;
     // The reason can name another package.
     const reason = privacy.hidePackageNames && note.startsWith('Used by') ? 'Used by another package' : note;
+    const size = formatBytes(pkg.size, 1);
+    const isWarning = kind === 'obsolete' && !isSuggested;
     return (
-        <article className="relative min-w-0">
+        <MenuArea pkg={pkg} onShowMenu={onShowMenu} title={areNamesHidden ? undefined : `${pkg.filePath}\n${size}`} className="group/tile relative min-w-0 text-center">
             <button
                 role="checkbox"
                 aria-checked={isPicked}
-                aria-label={`Delete ${name}. ${reason}`}
-                title={privacy.hidePackageNames || privacy.hideCreatorNames ? undefined : pkg.filePath}
+                aria-label={`Delete ${name}. ${reason}, ${size}${pkg.isEnabled ? '' : ', disabled'}`}
                 onClick={onToggle}
-                className="w-full grid gap-1.5 text-left rounded-xl"
+                className={clsx(PICTURE, LIFTS_ON_HOVER, isPicked && PICKED_PICTURE)}
             >
-                <span className={clsx('relative block aspect-square rounded-pill border-[3px] overflow-hidden', isPicked ? 'border-danger' : 'border-transparent')}>
-                    <PackageThumbnail
-                        pkg={pkg.isCorrupt ? undefined : pkg}
-                        privacy={privacy}
-                        className={clsx('w-full h-full', isPicked && 'opacity-60')}
-                        fallback={pkg.isCorrupt ? <FileWarning size={28} className="text-danger/70" /> : undefined}
-                    />
-                    <span className={clsx('absolute top-1.5 left-1.5 w-6 h-6 rounded-full border-2 grid place-items-center', isPicked ? 'bg-danger border-danger text-status-ink' : 'bg-canvas/70 border-line-strong')}>
-                        {isPicked && <Check size={14} strokeWidth={3} />}
-                    </span>
-                </span>
-                <span className="truncate font-display text-[15px] text-content">{name}</span>
-                <span className={clsx('text-xs', kind === 'obsolete' && !isSuggested ? 'text-warning' : 'text-muted')}>{reason}</span>
-                <span className="text-[11px] text-muted">{formatBytes(pkg.size, 1)}{!pkg.isEnabled && ' · disabled'}</span>
+                <PackageThumbnail
+                    pkg={pkg.isCorrupt ? undefined : pkg}
+                    privacy={privacy}
+                    className={clsx('w-full h-full rounded-[inherit]', pkg.isCorrupt && 'bg-hatch')}
+                    fallback={pkg.isCorrupt ? <FileWarning size={26} className="text-danger" /> : undefined}
+                />
+                <PictureSheen />
+                <TileTick isOn={isPicked} />
+                {pkg.isFavorite && <span title="Favourite" className={clsx(STICKER, 'absolute z-[2] top-1.5 right-1.5 w-6 px-0 justify-center -rotate-[8deg]')}><Heart size={13} className="text-heart fill-current" /></span>}
+                {!pkg.isEnabled && <DisabledSticker />}
             </button>
-            <button onClick={onIgnore} aria-label={`Never suggest ${name}`} title="Never suggest this" className="absolute top-1.5 right-1.5 w-9 h-9 md:w-7 md:h-7 grid place-items-center rounded-full bg-canvas/80 text-soft hover:text-content"><EyeOff size={14} /></button>
-        </article>
+            <b className={TILE_NAME}>{name}</b>
+            <small className={clsx('block truncate text-xs leading-5', isWarning ? 'text-warning' : 'text-soft')}>{kind === 'obsolete' ? reason : size}</small>
+            <TileButton label={`Never suggest ${name}`} title="Never suggest this" Icon={EyeOff} onClick={onIgnore} />
+        </MenuArea>
     );
 };

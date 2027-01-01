@@ -1,45 +1,41 @@
-import clsx from 'clsx';
+import { ToneCards } from '../../../components/ui/ToneCards';
 import { CleanupKind } from '../../../types';
-import { formatBytes } from '../../../utils/format';
-import { CleanupSelection } from '../useCleanupSelection';
-import { CLEANUP_KINDS } from '../kinds';
 import { countOf } from '../../../utils/countOf';
+import { formatBytes } from '../../../utils/format';
+import { Finding } from '../cleanupFindings';
+import { CLEANUP_KINDS } from '../kinds';
+import { CleanupSelection } from '../useCleanupSelection';
 
 interface KindPickerProps {
     selection: CleanupSelection;
+    libraryName: string;
     active: CleanupKind;
     onPick: (kind: CleanupKind) => void;
 }
 
-/** The kinds of things that could go: a column on desktop widths, a row on phones. */
-export const KindPicker = ({ selection: { findings, isPicked, online }, active, onPick }: KindPickerProps) => (
-    <div role="group" aria-label="What to clean up" className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-1 gap-1.5">
-        {CLEANUP_KINDS.map(({ id, label, Icon, iconClass }) => {
-            const found = findings.byKind[id];
-            const pickedCount = found.filter(isPicked).length;
-            const isKnown = id !== 'online' || online.result !== null;
-            const bytes = found.reduce((sum, finding) => sum + finding.pkg.size, 0);
-            return (
-                <button
-                    key={id}
-                    onClick={() => onPick(id)}
-                    aria-pressed={active === id}
-                    aria-label={`${label}, ${isKnown ? `${countOf(found.length, 'file')}, ${pickedCount.toLocaleString()} picked` : 'not checked yet'}`}
-                    className={clsx(
-                        'relative min-w-0 flex flex-col md:flex-row items-center gap-1 md:gap-3 p-2 md:px-3 md:py-2.5 rounded-xl text-center md:text-left transition-colors',
-                        active === id ? 'bg-content text-inverse' : 'bg-content/5 text-content hover:bg-content/10',
-                    )}
-                >
-                    <Icon size={20} className={clsx('shrink-0', active !== id && iconClass)} />
-                    <span className="min-w-0 max-w-full md:flex-1">
-                        <span className="block truncate font-display text-xs md:text-[15px] font-medium">{label}</span>
-                        <span className="hidden md:block truncate text-xs opacity-75">{!isKnown ? 'Not checked yet' : found.length === 0 ? 'Nothing found' : `${countOf(found.length, 'file')} · ${formatBytes(bytes, 1)}`}</span>
-                    </span>
-                    {pickedCount > 0 && (
-                        <span className="max-md:absolute max-md:top-1 max-md:right-1 shrink-0 px-1.5 py-0.5 rounded-full bg-canvas/70 text-[11px] leading-4 font-semibold tabular-nums text-content">{pickedCount.toLocaleString()}</span>
-                    )}
-                </button>
-            );
-        })}
-    </div>
-);
+const sizeOf = (found: Finding[]) => formatBytes(found.reduce((sum, { pkg }) => sum + pkg.size, 0), 1);
+
+/** The kinds of things that could go. */
+export const KindPicker = ({ selection: { findings: { byKind, duplicateSets }, isPicked, online }, libraryName, active, onPick }: KindPickerProps) => {
+    const describe = (kind: CleanupKind) => {
+        const found = byKind[kind];
+        if (kind === 'online' && online.result === null) return online.isOnline === false ? 'Needs a connection' : 'Not checked yet';
+        if (found.length === 0) return 'Nothing found';
+        // One copy of each package has to stay, so only the others count.
+        if (kind === 'duplicate') return `${countOf(duplicateSets.length, 'package')} · ${sizeOf(duplicateSets.flatMap(({ copies }) => copies.slice(1)))}`;
+        return `${countOf(found.length, 'file')} · ${sizeOf(found)}`;
+    };
+    return (
+        <ToneCards
+            title={`What could go from ${libraryName}`}
+            hidesTitleOnPhone
+            chosen={active}
+            onChoose={onPick}
+            cards={CLEANUP_KINDS.map(({ id, label, Icon, tone }) => {
+                const picked = byKind[id].filter(isPicked).length;
+                const isKnown = id !== 'online' || online.result !== null;
+                return { id, label, Icon, tone, picked, text: describe(id), ariaLabel: `${label}, ${isKnown ? `${countOf(byKind[id].length, 'file')}, ${picked.toLocaleString()} picked` : 'not checked yet'}` };
+            })}
+        />
+    );
+};
