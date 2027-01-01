@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 	"yavam/pkg/manager"
 	"yavam/pkg/services/config"
@@ -37,53 +38,29 @@ func setupLogging() (*os.File, error) {
 	return f, nil
 }
 
+// previousProcessExitWait lets a restarting YAVAM release its single-instance lock.
+const previousProcessExitWait = 4 * time.Second
+
 func main() {
+	if slices.Contains(os.Args, "--yavam-wait-for-exit") {
+		time.Sleep(previousProcessExitWait)
+	}
+	isFactoryReset := slices.Contains(os.Args, "--factory-reset")
+	var eraseErr error
+	if isFactoryReset {
+		eraseErr = utils.EraseDataDir()
+	}
+
 	f, _ := setupLogging()
 	if f != nil {
 		defer f.Close()
 	}
 	log.Printf("[Main] Process started. PID: %d\n", os.Getpid())
+	if isFactoryReset {
+		log.Printf("[Main] Factory reset finished, error: %v\n", eraseErr)
+	}
 
 	dataPath := utils.DataDir()
-
-	// Custom Flag Parsing for Restart Logic
-	// We parse manually to avoid affecting any Wails internal flags
-	shouldWipe := false
-	for _, arg := range os.Args {
-		if arg == "--yavam-wait-for-exit" {
-			log.Println("Wait flag detected. Sleeping 4s for parent to fully release singleton lock...")
-			time.Sleep(4 * time.Second)
-		}
-		if arg == "--factory-reset" {
-			shouldWipe = true
-		}
-	}
-
-	if shouldWipe {
-		log.Println("Performing Factory Reset...")
-		log.Printf("Target Data Path: %s\n", dataPath)
-
-		// Retry Loop
-		var err error
-		for i := 0; i < 10; i++ { // Increased to 10 attempts (10 seconds max)
-			log.Printf("Attempt %d/10 to wipe data...\n", i+1)
-			err = os.RemoveAll(dataPath)
-			if err == nil {
-				log.Println("Success: Data path wiped.")
-				break
-			}
-			log.Printf("Error wiping data: %v. Retrying in 1s...\n", err)
-			time.Sleep(1 * time.Second)
-		}
-
-		if err != nil {
-			log.Printf("CRITICAL: Failed to wipe data after retries: %v\n", err)
-		}
-
-		// Also ensure logs dir is gone if we split it
-		os.RemoveAll(utils.LegacyLogsDir())
-		log.Println("Factory Reset Logic Complete.")
-	}
 	os.MkdirAll(dataPath, 0755)
 	cfgService, err := config.NewFileConfigService(dataPath)
 	if err != nil {

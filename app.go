@@ -830,8 +830,11 @@ func (a *App) SetServerEnabled(enabled bool) error {
 	})
 }
 
-// SetServerPort Sets the HTTP Server Port
+// SetServerPort saves the port the HTTP server listens on from its next start.
 func (a *App) SetServerPort(port string) error {
+	if err := config.ValidatePort(port); err != nil {
+		return err
+	}
 	return a.manager.UpdateConfig(func(cfg *config.Config) {
 		cfg.ServerPort = port
 	})
@@ -914,6 +917,7 @@ func (a *App) RestartApp() error {
 	}, args...)
 	if err != nil {
 		a.isQuitting = false
+		a.pendingFactoryReset = false // A later restart must not erase data by surprise.
 	}
 	return err
 }
