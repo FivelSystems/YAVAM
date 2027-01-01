@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 
 	"yavam/pkg/models"
@@ -18,6 +19,9 @@ import (
 const (
 	kindZip       = "zip"
 	kindDuplicate = "duplicate"
+
+	// dependenciesFolder keeps what only came along apart from the picked packages in a ZIP.
+	dependenciesFolder = "Dependencies"
 )
 
 var (
@@ -44,11 +48,11 @@ type Bundle struct {
 }
 
 // Single returns the file if the bundle holds just one, which needs no ZIP.
-func (b *Bundle) Single() (path, name string, ok bool) {
+func (b *Bundle) Single() (file, name string, ok bool) {
 	if len(b.entries) != 1 {
 		return "", "", false
 	}
-	return b.entries[0].path, b.entries[0].name, true
+	return b.entries[0].path, path.Base(b.entries[0].name), true
 }
 
 // Files returns the names of the packages in the bundle.
@@ -74,8 +78,12 @@ func (m *Manager) PrepareBundle(viewer Viewer, request actions.Request, confirme
 	}
 	bundle := &Bundle{Name: BundleName(plan)}
 	for _, row := range plan.Rows {
+		name := row.Package.FileName
+		if row.Parent != "" {
+			name = path.Join(dependenciesFolder, name)
+		}
 		for _, c := range row.Copies {
-			bundle.entries = append(bundle.entries, bundleEntry{path: c.Path, name: row.Package.FileName, size: c.Size})
+			bundle.entries = append(bundle.entries, bundleEntry{path: c.Path, name: name, size: c.Size})
 			bundle.libraries = append(bundle.libraries, c.Library)
 		}
 	}

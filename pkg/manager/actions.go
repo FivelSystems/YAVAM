@@ -245,25 +245,17 @@ func (m *Manager) packageFilesChanged(paths []string) {
 	}
 }
 
-// BundleName suggests a file name for a ZIP with the given packages.
+// BundleName suggests a file name for a ZIP: that of the only picked package, or one with the date.
 func BundleName(plan *actions.Plan) string {
-	var picked, dependencies []*actions.Row
+	var picked []*actions.Row
 	for _, row := range plan.Rows {
-		if len(row.Copies) == 0 {
-			continue
-		}
-		if row.Parent == "" {
+		if row.Parent == "" && len(row.Copies) > 0 {
 			picked = append(picked, row)
-		} else {
-			dependencies = append(dependencies, row)
 		}
 	}
 	name := "YAVAM packages " + time.Now().Format("2006-01-02 15-04")
 	if len(picked) == 1 {
 		name = strings.TrimSuffix(picked[0].Package.FileName, filepath.Ext(picked[0].Package.FileName))
-	}
-	if len(dependencies) > 0 {
-		name += "+deps"
 	}
 	return name + ".zip"
 }

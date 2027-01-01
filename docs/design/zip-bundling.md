@@ -13,8 +13,11 @@ Several packages, with or without their dependencies, can be saved as one `.zip`
   fails or is stopped removes its unfinished file.
 - **No resume.** A streamed archive has no fixed length to continue from, so a broken
   browser download starts again.
-- **Names.** One package gives its own name, several give a name with the date. The save
-  dialog allows another one.
+- **Layout.** The picked packages are at the top of the ZIP, everything that only came along
+  is in a folder named `Dependencies`. A package that was picked itself stays at the top,
+  even if another one depends on it.
+- **Names.** One picked package gives the ZIP its own name, several give a name with the
+  date. The save dialog allows another one.
 - **Security.** Each file is validated against the configured libraries and the rights
   of the device. The browser receives a one-time link that is valid for one minute, so
   no session token appears in an address.

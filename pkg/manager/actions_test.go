@@ -216,7 +216,7 @@ func TestSaveAsZipReplacesTheChosenFileOnlyWhenComplete(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if bundle.Name != "A.Look.1+deps.zip" {
+	if bundle.Name != "A.Look.1.zip" {
 		t.Errorf("name = %s", bundle.Name)
 	}
 	target := filepath.Join(t.TempDir(), "out.zip")
@@ -224,7 +224,7 @@ func TestSaveAsZipReplacesTheChosenFileOnlyWhenComplete(t *testing.T) {
 	if status := finish(t, m, m.SaveBundle(jobs.Host, bundle, target, "")); status.Finished != 1 {
 		t.Fatalf("got %+v", status)
 	}
-	if got := zipNames(t, target); !slices.Equal(got, []string{"A.Look.1.var", "A.Skin.1.var"}) {
+	if got := zipNames(t, target); !slices.Equal(got, []string{"A.Look.1.var", "Dependencies/A.Skin.1.var"}) {
 		t.Errorf("in the ZIP: %v", got)
 	}
 
