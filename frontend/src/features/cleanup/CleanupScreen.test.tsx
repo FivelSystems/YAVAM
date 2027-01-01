@@ -78,6 +78,14 @@ describe('CleanupScreen', () => {
         expect(screen.getByText(/1 package will have no copy left/)).toBeTruthy();
     });
 
+    it('warns when the copy that stays has another file name', () => {
+        const original = makePackage('A.B.1.var');
+        renderScreen([original, makePackage('looks\\renamed.var', { meta: original.meta })]);
+        fireEvent.click(screen.getByRole('checkbox', { name: /in Main folder/ }));
+        press('Review…');
+        expect(screen.getByText(/only be left under another file name/)).toBeTruthy();
+    });
+
     it('suggests nothing until a scan has finished', () => {
         isScanDone = false;
         renderScreen([makePackage('A.B.1.var', { isCorrupt: true })]);

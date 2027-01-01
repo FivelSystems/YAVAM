@@ -46,7 +46,8 @@ Guests see no suggestions.
 ## Deleting
 
 1. **Review** lists every file with its folder and what stays instead of it. It warns when
-   a package would have no copy left, or only a disabled one.
+   a package would have no copy left, only a disabled one, or only one under another file
+   name.
 2. Files are sent one per call, desktop through `App.CleanUpPackage`, web through
    `POST /api/cleanup`. Each call carries the reason, the size seen by the scan, and the
    file that stays.

@@ -35,8 +35,11 @@ func VerifyCleanup(item models.CleanupItem) error {
 		return refuseCleanup("it is not a package file")
 	}
 	info, err := os.Lstat(item.FilePath)
-	if err != nil {
+	if errors.Is(err, fs.ErrNotExist) {
 		return err
+	}
+	if err != nil {
+		return refuseCleanup("it could not be checked")
 	}
 	if !info.Mode().IsRegular() {
 		return refuseCleanup("it is not a regular file")

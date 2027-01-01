@@ -139,4 +139,4 @@ The Cleanup screen adds `App.CleanUpPackage` and `POST /api/cleanup`, which dele
 -   The route requires a signed-in administrator session; guests are refused.
 -   The file and the one that stays instead must both resolve inside the same configured library (`Manager.CleanUpPackage`).
 -   The suggestion is verified on disk right before deleting (`library.VerifyCleanup`): size, regular package file, byte-for-byte equality for duplicates, a readable higher version for old versions, and an unreadable archive for corrupt files.
--   Files go to the Recycle Bin only, one per request, through the existing `DeleteToTrash` checks.
+-   Files go to the Recycle Bin only, one at a time, and only the exact file named (`DeleteExactToTrash`), so overlapping requests cannot remove every copy. The drive check also follows folder links.

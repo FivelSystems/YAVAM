@@ -34,7 +34,7 @@ export const folderOf = (pkg: VarPackage, libraryPath: string): string => {
     return segments.slice(0, -1).join(' / ');
 };
 
-const packageFileId = (pkg: VarPackage) => pkg.fileName.toLowerCase().replace(/\.var(\.disabled)?$/, '');
+export const packageFileId = (pkg: VarPackage) => pkg.fileName.toLowerCase().replace(/\.var(\.disabled)?$/, '');
 const declaredId = (pkg: VarPackage) => `${pkg.meta.creator}.${pkg.meta.packageName}.${pkg.meta.version}`.toLowerCase();
 const familyOf = (pkg: VarPackage) => `${pkg.meta.creator}.${pkg.meta.packageName}`.toLowerCase();
 const fileDate = (pkg: VarPackage) => Date.parse(pkg.creationDate ?? '') || 0;

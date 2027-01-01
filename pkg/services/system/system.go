@@ -19,6 +19,7 @@ type SystemService interface {
 	GetDiskSpace(path string) (DiskSpaceInfo, error)
 	OpenFolder(path string) error
 	DeleteToTrash(path string) error
+	DeleteExactToTrash(path string) error
 	CopyFilesToClipboard(paths []string) error
 	CutFileToClipboard(path string) error
 	GetFileDetails(paths []string) ([]models.FileDetail, error)
@@ -55,6 +56,10 @@ func (s *defaultSystemService) OpenFolder(path string) error {
 
 func (s *defaultSystemService) DeleteToTrash(path string) error {
 	return s.fs.DeleteToTrash(path)
+}
+
+func (s *defaultSystemService) DeleteExactToTrash(path string) error {
+	return s.fs.DeleteExactToTrash(path)
 }
 
 func (s *defaultSystemService) CopyFilesToClipboard(paths []string) error {

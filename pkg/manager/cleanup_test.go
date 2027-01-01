@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 
 	yavamfs "yavam/pkg/fs"
@@ -29,6 +30,7 @@ func TestCleanUpPackageDeletesOnlyTheVerifiedCopy(t *testing.T) {
 		t.Fatalf("expected only %s in the recycle bin, got %v", extra, sys.trashed)
 	}
 
+	writeFile(t, extra, "same")
 	writeFile(t, keeper, "edit")
 	if err := m.CleanUpPackage(libraryDir, duplicateOf(extra, keeper, 4)); !errors.Is(err, library.ErrCleanupRefused) {
 		t.Fatalf("expected a refusal, got %v", err)
@@ -49,6 +51,29 @@ func TestCleanUpPackageNeverFallsBackToTheTwinOfAMissingFile(t *testing.T) {
 	}
 	if len(sys.trashed) != 0 {
 		t.Fatalf("nothing may be deleted for a missing file: %v", sys.trashed)
+	}
+}
+
+func TestOverlappingCleanupsNeverRemoveEveryCopy(t *testing.T) {
+	m, sys, libraryDir, _ := newManagerWithLibrary(t)
+	first := filepath.Join(libraryDir, "A.B.1.var")
+	second := filepath.Join(libraryDir, "A.B.1.var.disabled")
+	writeFile(t, first, "same")
+	writeFile(t, second, "same")
+
+	var requests sync.WaitGroup
+	for range 10 {
+		for _, item := range []models.CleanupItem{duplicateOf(first, second, 4), duplicateOf(second, first, 4)} {
+			requests.Add(1)
+			go func() {
+				defer requests.Done()
+				_ = m.CleanUpPackage(libraryDir, item)
+			}()
+		}
+	}
+	requests.Wait()
+	if len(sys.trashed) != 1 {
+		t.Fatalf("expected one copy to stay, deleted %v", sys.trashed)
 	}
 }
 

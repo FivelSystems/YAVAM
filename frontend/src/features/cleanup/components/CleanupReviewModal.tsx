@@ -3,7 +3,7 @@ import { Button } from '../../../components/ui/Button';
 import Modal from '../../../components/ui/Modal';
 import { formatBytes } from '../../../utils/format';
 import { RowPrivacy } from '../../library/components/DependencyRow';
-import { folderOf, PlannedRemoval } from '../cleanupFindings';
+import { folderOf, packageFileId, PlannedRemoval } from '../cleanupFindings';
 import { CLEANUP_KINDS, countOf } from '../kinds';
 import { MAIN_FOLDER_LABEL } from './KeepRulePicker';
 import { shownFileName } from './shownName';
@@ -27,8 +27,9 @@ interface CleanupReviewModalProps {
 export const CleanupReviewModal = ({ removals, libraryPath, libraryLabel, privacy, onConfirm, onClose }: CleanupReviewModalProps) => {
     const planned = removals ?? [];
     const bytes = planned.reduce((sum, { finding }) => sum + finding.pkg.size, 0);
-    const lost = new Set(planned.filter(({ finding, keeper }) => finding.kind !== 'corrupt' && !keeper).map(({ finding }) => finding.pkg.fileName.toLowerCase().replace(/\.disabled$/, ''))).size;
+    const lost = new Set(planned.filter(({ finding, keeper }) => finding.kind !== 'corrupt' && !keeper).map(({ finding }) => packageFileId(finding.pkg))).size;
     const switchedOff = new Set(planned.filter(({ finding, keeper }) => finding.pkg.isEnabled && keeper && !keeper.isEnabled).map(({ keeper }) => keeper!.filePath)).size;
+    const renamed = new Set(planned.filter(({ finding, keeper }) => finding.kind === 'duplicate' && keeper && packageFileId(finding.pkg) !== packageFileId(keeper)).map(({ keeper }) => keeper!.filePath)).size;
     const placeOf = (pkg: PlannedRemoval['finding']['pkg']) => folderOf(pkg, libraryPath) || MAIN_FOLDER_LABEL;
     const describe = ({ finding, keeper }: PlannedRemoval) => {
         if (finding.kind === 'corrupt') return 'Cannot be read';
@@ -49,6 +50,7 @@ export const CleanupReviewModal = ({ removals, libraryPath, libraryLabel, privac
                 <p className="text-sm text-gray-400">They go to the Recycle Bin. The space is free once you empty it. Each file is checked again first, and left alone if it changed.</p>
                 {lost > 0 && <Warning>{countOf(lost, 'package')} will have no copy left in this library.</Warning>}
                 {switchedOff > 0 && <Warning>{countOf(switchedOff, 'package')} will only be left as a disabled file, so VaM will stop loading {switchedOff === 1 ? 'it' : 'them'}.</Warning>}
+                {renamed > 0 && <Warning>{countOf(renamed, 'package')} will only be left under another file name, so VaM may not find {renamed === 1 ? 'it' : 'them'}.</Warning>}
                 {CLEANUP_KINDS.map(({ id, label }) => {
                     const ofKind = planned.filter(({ finding }) => finding.kind === id);
                     return ofKind.length > 0 && (

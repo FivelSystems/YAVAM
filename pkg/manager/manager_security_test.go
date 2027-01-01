@@ -24,6 +24,11 @@ func (s *recordingSystemService) DeleteToTrash(path string) error {
 	s.trashed = append(s.trashed, path)
 	return nil
 }
+// DeleteExactToTrash really removes the file, so later requests see the result.
+func (s *recordingSystemService) DeleteExactToTrash(path string) error {
+	s.trashed = append(s.trashed, path)
+	return os.Remove(path)
+}
 func (s *recordingSystemService) GetFileDetails([]string) ([]models.FileDetail, error) {
 	return nil, nil
 }
