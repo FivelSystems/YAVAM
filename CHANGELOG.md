@@ -82,6 +82,7 @@
 - **Add Library Hidden in Browsers ([#99](https://github.com/FivelSystems/YAVAM/issues/99))**: The library list no longer offers **Add Library** in a browser, where it did nothing. Libraries are added in the desktop app.
 
 - **Settings That Did Nothing**: The limit of notifications, the server port, the factory reset and the **Ctrl+,** shortcut had no effect, and now work. Starting over asks you to type a word first, and lists what is erased and what stays.
+- **One Restart at a Time**: Starting over or restarting after an update can no longer open YAVAM twice, which could leave one copy running without saving anything.
 - **Clearing Saved Images**: YAVAM now says when they were cleared and how much space that freed, or how many could not be removed.
 - **Shortcut Conflicts**: A key combination that already belongs to another action is now refused, and the message names that action.
 
@@ -91,7 +92,6 @@
 ## [1.3.25] - 2026-12-30
 
 ### Fixed
-- **One Restart at a Time**: Starting over or restarting after an update can no longer open YAVAM twice, which could leave one copy running without saving anything.
 - **Reliable Restart After Updating**: YAVAM now restarts even when Windows does not allow the new process to be separated from the old one. If a restart still fails, a message asks you to reopen the app instead of nothing happening.
 - **Failed Update Downloads Keep Your Version**: When the download of an update fails, the installed version is left as it is. Previously an error page from the server could replace it.
 
