@@ -10,7 +10,7 @@ a theme file do anything except change colours.
 
 - A new look across the whole app: a floating menu and details panel, larger pictures
   with short labels for problems, and a bar with the actions for picked packages.
-- Built-in themes: Rose (default), Graphite, Grape, Matcha, AMOLED, Light, Catppuccin
+- Built-in themes: Rose (default), Classic (the colours of 1.x), Graphite, Grape, Matcha, AMOLED, Light, Catppuccin
   Mocha, Catppuccin Latte and Base16 Ocean.
 - A theme editor that starts from a few colours, works out the rest, and keeps text
   readable whatever is picked.

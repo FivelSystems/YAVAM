@@ -46,6 +46,12 @@ export const BUILT_IN_THEMES: Theme[] = [
         overrides: { surface: '#26151f', raised: '#38212d', float: '#452938', line: '#4d3040', lineStrong: '#7d5367', text2: '#e2c3cb', text3: '#b8969f', link: '#ff9db8' },
     },
     {
+        // The colours of YAVAM 1.x, for people who prefer what they know.
+        id: 'classic', name: 'Classic',
+        seeds: { bg: '#111827', text: '#f3f4f6', accent: '#2563eb', go: '#22c55e', danger: '#ef4444', warning: '#eab308', duplicate: '#a855f7' },
+        overrides: { surface: '#1f2937', raised: '#2b3544', float: '#374151', line: '#374151', lineStrong: '#4b5563', text2: '#d1d5db', text3: '#9ca3af', link: '#60a5fa', heart: '#f472b6', star: '#facc15' },
+    },
+    {
         id: 'graphite', name: 'Graphite',
         seeds: { bg: '#0e0f11', text: '#f2f3f5', accent: '#3dd6c0', go: '#3dd6c0', danger: '#ff6b6b', warning: '#f2b84b', duplicate: '#b98cff' },
         overrides: { surface: '#16171a', raised: '#1e2024', float: '#25282d', line: '#2e3137', lineStrong: '#4a4f58', text2: '#b4b8c0', text3: '#9298a2', link: '#7fe7d8', heart: '#ff7ab2', star: '#f5c84c' },
