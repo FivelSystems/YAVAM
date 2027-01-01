@@ -4,14 +4,13 @@ import ConfirmationModal from '../../../components/common/ConfirmationModal';
 import { Button } from '../../../components/ui/Button';
 import { useToasts } from '../../../context/ToastContext';
 import { describeBackendError } from '../../../utils/passwordRules';
-import { PasswordDialog } from '../components/PasswordDialog';
 import { ResetDialog } from '../components/ResetDialog';
 import { SavedImagesSetting } from '../components/SavedImagesSetting';
 import { SettingRow, SettingSection } from '../components/SettingRow';
 
-type OpenDialog = 'password' | 'restore' | 'reset' | null;
+type OpenDialog = 'restore' | 'reset' | null;
 
-export const SecuritySection = () => {
+export const DataSection = () => {
     const { addToast } = useToasts();
     const [dialog, setDialog] = useState<OpenDialog>(null);
     const closeDialog = () => setDialog(null);
@@ -37,12 +36,6 @@ export const SecuritySection = () => {
 
     return (
         <>
-            <SettingSection title="Security">
-                <SettingRow title="Password" note="Other devices need it to connect.">
-                    <Button variant="secondary" onClick={() => setDialog('password')}>Change…</Button>
-                </SettingRow>
-            </SettingSection>
-
             <SettingSection title="Your data">
                 <SettingRow title="Backup" note="One file with your settings, libraries, ratings and favourites. Your packages are not in it." isWideOnPhones>
                     <Button variant="secondary" onClick={saveBackup}>Export…</Button>
@@ -60,7 +53,6 @@ export const SecuritySection = () => {
                 </SettingRow>
             </SettingSection>
 
-            <PasswordDialog isOpen={dialog === 'password'} onClose={closeDialog} />
             <ResetDialog isOpen={dialog === 'reset'} onClose={closeDialog} />
             <ConfirmationModal
                 isOpen={dialog === 'restore'}

@@ -3,6 +3,9 @@ import clsx from 'clsx';
 import { AlertTriangle } from 'lucide-react';
 import { Toggle } from '../../../components/ui/Toggle';
 
+/** Marks the place a search led to, see useFoundSetting. */
+const FOUND_STYLE = 'rounded-xl transition duration-500 data-[found]:bg-accent/20 data-[found]:ring-8 data-[found]:ring-accent/20';
+
 interface SettingSectionProps {
     title: string;
     note?: ReactNode;
@@ -11,7 +14,7 @@ interface SettingSectionProps {
 
 export const SettingSection = ({ title, note, children }: SettingSectionProps) => (
     <section aria-label={title} className="max-w-[720px] grid grid-cols-1 gap-3.5 pb-8">
-        <div>
+        <div data-setting={title} className={FOUND_STYLE}>
             <h2 className="text-[19px] leading-6 font-semibold text-content">{title}</h2>
             {note && <p className="mt-1 text-sm text-soft">{note}</p>}
         </div>
@@ -28,7 +31,7 @@ interface SettingRowProps {
 }
 
 export const SettingRow = ({ title, note, isWideOnPhones = false, children }: SettingRowProps) => (
-    <div className="flex flex-wrap md:flex-nowrap items-center gap-x-5 gap-y-2 min-h-11">
+    <div data-setting={typeof title === 'string' ? title : undefined} className={clsx('flex flex-wrap md:flex-nowrap items-center gap-x-5 gap-y-2 min-h-11', FOUND_STYLE)}>
         <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-content">{title}</p>
             {note && <p className="text-[13px] leading-[18px] text-soft">{note}</p>}

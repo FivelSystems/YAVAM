@@ -3,6 +3,7 @@ import { Corners, Motion } from '../../appearance/appearance';
 import { useAppearance } from '../../appearance/AppearanceContext';
 import { ThemeEditor } from '../../appearance/components/ThemeEditor';
 import { ThemePicker } from '../../appearance/components/ThemePicker';
+import { MenuNamesSetting } from '../components/MenuNamesSetting';
 import { SettingRow, SettingSection } from '../components/SettingRow';
 
 const CORNER_OPTIONS: { value: Corners; label: string }[] = [
@@ -22,6 +23,7 @@ export const AppearanceSection = () => {
         <>
             <SettingSection title="Theme" note="Saved on this device only."><ThemePicker /></SettingSection>
             <SettingSection title="Make it yours"><ThemeEditor /></SettingSection>
+            <SettingSection title="Menu"><MenuNamesSetting /></SettingSection>
             <SettingSection title="Shape and movement">
                 <SettingRow title="Corners" isWideOnPhones>
                     <SegmentedControl ariaLabel="Corners" options={CORNER_OPTIONS} value={appearance.corners} onChange={corners => update({ corners })} />

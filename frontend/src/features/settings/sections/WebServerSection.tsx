@@ -10,6 +10,7 @@ import { ActivityList } from '../components/ActivityList';
 import { DeviceList } from '../components/DeviceList';
 import { NumberSetting } from '../components/NumberSetting';
 import { PairDeviceDialog } from '../components/PairDeviceDialog';
+import { PasswordSetting } from '../components/PasswordSetting';
 import { ReachableFromSetting } from '../components/ReachableFromSetting';
 import { ServerSwitch } from '../components/ServerSwitch';
 import { SettingError, SettingPanel, SettingSection, SettingToggle, SettingWarning } from '../components/SettingRow';
@@ -37,11 +38,17 @@ const AddressPanel = ({ address, onPair }: { address: string; onPair?: () => voi
     );
 };
 
-export const WebServerSection = ({ privacy }: { privacy: PrivacySettings }) => {
+interface WebServerSectionProps {
+    privacy: PrivacySettings;
+    /** Unfolds the advanced settings, for a search that leads to one of them. */
+    showsAdvanced?: boolean;
+}
+
+export const WebServerSection = ({ privacy, showsAdvanced = false }: WebServerSectionProps) => {
     const server = useServerContext();
     const { state, loadError, refresh } = useRemoteAccess();
     const [isPairing, setIsPairing] = useState(false);
-    const [showsAdvanced, setShowsAdvanced] = useState(false);
+    const [isUnfolded, setIsUnfolded] = useState(false);
     const [passwordError, setPasswordError] = useState('');
 
     const isOnlyThisComputer = state?.serverBindAddress === 'loopback';
@@ -69,32 +76,31 @@ export const WebServerSection = ({ privacy }: { privacy: PrivacySettings }) => {
                         <SettingToggle title="Start it together with YAVAM" checked={server.startsWithApp} onChange={server.saveStartsWithApp} />
                     </>
                 )}
-                {state && !state.hasCustomPassword && <SettingWarning>Set a password first, under Security and data. Until then no other device can pair or sign in.</SettingWarning>}
+                {state && !state.hasCustomPassword && <SettingWarning>Set a password first, under Who can get in. Until then no other device can pair or sign in.</SettingWarning>}
             </SettingSection>
 
             {server.isRunning && <SettingSection title="Devices"><DeviceList /></SettingSection>}
             <SettingSection title="Activity"><ActivityList privacy={privacy} /></SettingSection>
 
-            {server.isRunning && (
-                <SettingSection title="Who can get in">
-                    {loadError && <SettingError>These settings could not be loaded: {loadError}</SettingError>}
-                    {state && (
-                        <>
-                            <ReachableFromSetting bindAddress={state.serverBindAddress} refresh={refresh} />
-                            <SettingToggle
-                                title="Allow the password on other devices"
-                                note="It is sent unencrypted over your network, so someone listening there could read it. Pairing with a code is safer."
-                                checked={state.allowRemotePasswordLogin} onChange={allowPassword} disabled={!state.hasCustomPassword} isRisky
-                            />
-                            {passwordError && <SettingError>{passwordError}</SettingError>}
-                        </>
-                    )}
-                    <SettingToggle title="Let guests look around" note="No password or code needed." checked={server.allowsGuests} onChange={server.saveAllowsGuests} isRisky />
-                    {server.allowsGuests && <SettingWarning><b>Anyone on your network can see your library.</b> They still cannot enable, install or delete anything.</SettingWarning>}
-                </SettingSection>
-            )}
+            <SettingSection title="Who can get in">
+                {loadError && <SettingError>These settings could not be loaded: {loadError}</SettingError>}
+                {state && (
+                    <>
+                        <PasswordSetting hasPassword={state.hasCustomPassword} onChanged={refresh} />
+                        <ReachableFromSetting bindAddress={state.serverBindAddress} refresh={refresh} />
+                        <SettingToggle
+                            title="Allow the password on other devices"
+                            note="It is sent unencrypted over your network, so someone listening there could read it. Pairing with a code is safer."
+                            checked={state.allowRemotePasswordLogin} onChange={allowPassword} disabled={!state.hasCustomPassword} isRisky
+                        />
+                        {passwordError && <SettingError>{passwordError}</SettingError>}
+                    </>
+                )}
+                <SettingToggle title="Let guests look around" note="No password or code needed." checked={server.allowsGuests} onChange={server.saveAllowsGuests} isRisky />
+                {server.allowsGuests && <SettingWarning><b>Anyone on your network can see your library.</b> They still cannot enable, install or delete anything.</SettingWarning>}
+            </SettingSection>
 
-            {showsAdvanced ? (
+            {isUnfolded || showsAdvanced ? (
                 <SettingSection title="Advanced">
                     <NumberSetting
                         title="Port" note={`Change it only if another program uses this one.${server.isRunning ? ' Other devices then need the new address.' : ''}`}
@@ -102,7 +108,7 @@ export const WebServerSection = ({ privacy }: { privacy: PrivacySettings }) => {
                     />
                 </SettingSection>
             ) : (
-                <Button variant="ghost" icon={<ChevronDown size={16} />} onClick={() => setShowsAdvanced(true)}>Advanced</Button>
+                <Button variant="ghost" icon={<ChevronDown size={16} />} onClick={() => setIsUnfolded(true)}>Advanced</Button>
             )}
 
             <PairDeviceDialog isOpen={isPairing} onClose={() => setIsPairing(false)} address={address} refresh={refresh} />

@@ -170,7 +170,8 @@ describe('WebServerSection', () => {
         await open();
         expect(screen.queryByText('http://192.168.1.20:18888')).not.toBeInTheDocument();
 
-        expect(screen.queryByText('Who can get in')).not.toBeInTheDocument();
+        expect(screen.queryByText('Devices')).not.toBeInTheDocument();
+        expect(screen.getByText('Who can get in')).toBeInTheDocument();
         await toggle('Run the web server');
         expect(app.StartServer).toHaveBeenCalled();
         expect(screen.getByText('http://192.168.1.20:18888')).toBeInTheDocument();
