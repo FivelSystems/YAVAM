@@ -139,7 +139,7 @@ The Cleanup screen deletes files because of something concluded from an earlier 
 -   Asking for suggestions and deleting both require a signed-in device that may change the library; guests are refused.
 -   The file and the one that stays instead must both come from the index of the same configured library. A client names only the file and the reason, never the one that stays.
 -   The suggestion is verified on disk right before deleting (`library.VerifyCleanup`): size, regular package file, byte-for-byte equality for duplicates, a readable higher version for old versions, and an unreadable archive for corrupt files.
--   Packages that are free online are suggested only if the Hub itself hands out a file of the same name and size, neither side marks it as paid, and nothing depends on it. The backend checks this again when the job starts and refuses without an answer from the Hub.
+-   Packages that are available online are suggested only if the Hub itself hands out a file of the same name and size, neither side marks it as paid, and nothing depends on it. The backend checks this again when the job starts and refuses without an answer from the Hub.
 -   Files go to the Recycle Bin only, one at a time, and only the exact file named (`DeleteExactToTrash`), so overlapping requests cannot remove every copy. The drive check also follows folder links.
 
 ### 10. Library permissions and bulk jobs: reviewed before release (Jan 2027) -> **HARDENING**

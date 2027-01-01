@@ -36,7 +36,7 @@ export const REASONS: Record<CopyReason, string> = {
     used: 'Used by others',
     'not-permitted': 'Not allowed here',
     'from-creator': 'Get it from its creator',
-    'not-offered': 'Not free online right now',
+    'not-offered': 'Not on the VaM Hub at no cost right now',
 };
 
 export const countDependencies = (count: number) => `${count.toLocaleString()} ${count === 1 ? 'dependency' : 'dependencies'}`;

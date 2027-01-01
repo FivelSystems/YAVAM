@@ -17,9 +17,9 @@ import { RowPrivacy } from '../library/components/RelationRow';
 import { usePocket } from '../pocket/PocketContext';
 import { offerKey } from '../pocket/pocketContent';
 import { ScreenNotice } from '../../components/common/ScreenNotice';
+import { AvailableOnlineGate } from './components/AvailableOnlineGate';
 import { CleanupHeader } from './components/CleanupHeader';
 import { FindingList } from './components/FindingList';
-import { FreeOnlineGate } from './components/FreeOnlineGate';
 import { KeepRulePicker } from './components/KeepRulePicker';
 import { KindPicker } from './components/KindPicker';
 import { Finding } from './cleanupFindings';
@@ -99,7 +99,7 @@ const CleanupWorkspace = ({ libraryPath, privacy }: CleanupWorkspaceProps) => {
                         )}
                         {kind === 'corrupt' && shown.length > 0 && online.isOnline && (online.result
                             ? replaceable.length > 0 && <Button variant="secondary" icon={<Repeat2 size={17} />} onClick={() => actOn('install', replaceable.map(offerKey), { includesDependencies: false })}>Replace {replaceable.length.toLocaleString()} from the VaM Hub…</Button>
-                            : <Button variant="secondary" disabled={online.isAsking} onClick={() => void online.ask()}>{online.isAsking ? 'Asking the VaM Hub…' : 'Look for replacements'}</Button>
+                            : <Button variant="secondary" disabled={online.isAsking} onClick={() => void online.retry()}>{online.isAsking ? 'Looking for replacements…' : 'Look for replacements again'}</Button>
                         )}
                         {ignoredCount > 0 && (
                             <button onClick={clearIgnored} className="text-left text-xs text-accent-text hover:underline">{countOf(ignoredCount, 'package')} never suggested. Suggest again</button>
@@ -107,7 +107,7 @@ const CleanupWorkspace = ({ libraryPath, privacy }: CleanupWorkspaceProps) => {
                     </div>
                 </SidePanel>
                 <div className="md:flex-1 min-w-0 md:overflow-y-auto custom-scrollbar px-4 pt-2 pb-5 md:px-6 md:pb-9 md:[mask-image:linear-gradient(#000_calc(100%-26px),transparent)]" style={toneStyle(CLEANUP_KINDS.find(({ id }) => id === kind)!.tone)}>
-                    {kind === 'online' ? <FreeOnlineGate search={online}>{list}</FreeOnlineGate> : list}
+                    {kind === 'online' ? <AvailableOnlineGate search={online}>{list}</AvailableOnlineGate> : list}
                 </div>
             </div>
             <footer className="shrink-0 flex items-center gap-3 min-h-[62px] md:min-h-[72px] px-3.5 md:px-6 py-2 md:pt-2.5 md:pb-4 max-md:border-t max-md:border-line/60">

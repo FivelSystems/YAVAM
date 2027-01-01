@@ -16,7 +16,7 @@ the device may see. A file is listed under one kind only, in this order.
 | Duplicates | Same creator, name, version and size | The copies the keep rule does not choose |
 | Old versions | A readable, higher version of the same package exists | Yes, with the exceptions below |
 | Corrupt | The archive cannot be read | Yes |
-| Free online | The VaM Hub offers the same file for free, and nothing depends on it | Never |
+| Available online | The VaM Hub offers the same file at no cost, and nothing depends on it | Never |
 
 Files that lack a creator or a name are never compared with each other. A corrupt newer
 version never makes a working older one look replaceable.
@@ -38,10 +38,12 @@ consolidate copies. Changing the rule discards choices made by hand for duplicat
 - The same is true for a package in another library that has no copy of its own.
 - The old version is enabled and the newer one is disabled.
 
-### Free online
+### Available online
 
-The VaM Hub is asked only after a button is pressed, and only while looking online is on
-([Discover](discover.md)). The Hub's public file list is compared on this computer first,
+These are local packages that can be freed up, because they can be downloaded again. The
+VaM Hub is asked when Cleanup opens, only while looking online is on
+([Discover](discover.md)), and again when the packages of the library change. The answer
+outlives the screen. The Hub's public file list is compared on this computer first,
 so only names that it lists anyway are sent. A package is listed when
 
 - the Hub itself hands out a file of the same name and size, not another site;
@@ -66,7 +68,7 @@ Guests, and devices that may not change the library, see no suggestions.
    them (`cleanup` in the request). A duplicate set says so when no copy, only a disabled
    one, or only one under another file name would stay.
 2. The planner pairs each file with the one that stays instead of it, never with one that
-   goes as well. Files listed as free online are looked up again, unless the Hub answered
+   goes as well. Files listed as available online are looked up again, unless the Hub answered
    within the last hour. What it no longer offers, or what is needed by now, is locked.
 3. Files go one at a time. Right before each one, `library.VerifyCleanup` checks the reason
    on disk:

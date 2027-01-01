@@ -103,19 +103,17 @@ describe('CleanupScreen', () => {
 
     it('does not contact the VaM Hub while that is off', async () => {
         renderScreen([makePackage('A.B.1.var')]);
-        await showKind(/Free online, not checked yet/);
+        await showKind(/Available online, Needs a connection/);
         await press('Go online');
         expect(discover.switchOnline).toHaveBeenCalledWith(true);
         expect(findFreeAgain).not.toHaveBeenCalled();
     });
 
-    it('lists what is free online only when asked, with nothing ticked', async () => {
+    it('lists what is available online by itself, with nothing ticked', async () => {
         discover.isOnline = true;
         findFreeAgain.mockResolvedValue({ filePaths: [inLibrary('A.B.1.var'), inLibrary('C.D.1.var')], neededCount: 3, replaceable: [] });
         renderScreen([makePackage('A.B.1.var'), makePackage('C.D.1.var', { isEnabled: false })]);
-        await showKind(/Free online/);
-        expect(findFreeAgain).not.toHaveBeenCalled();
-        await press('Check the VaM Hub');
+        await showKind(/Available online/);
         expect((await screen.findAllByRole('checkbox')).map(box => box.getAttribute('aria-checked'))).toEqual(['false', 'false']);
         expect(screen.getByText(/3 more packages are on the VaM Hub too/)).toBeTruthy();
         expect((screen.getByRole('button', { name: REVIEW }) as HTMLButtonElement).disabled).toBe(true);
@@ -129,11 +127,23 @@ describe('CleanupScreen', () => {
         discover.isOnline = true;
         findFreeAgain.mockRejectedValueOnce('the VaM Hub is not answering');
         renderScreen([makePackage('A.B.1.var')]);
-        await showKind(/Free online/);
-        await press('Check the VaM Hub');
+        await showKind(/Available online/);
         expect(await screen.findByText('The VaM Hub isn’t answering')).toBeTruthy();
         expect(screen.queryByRole('checkbox')).toBeNull();
         await press('Try again');
+        await waitFor(() => expect(findFreeAgain).toHaveBeenCalledTimes(2));
+    });
+
+    it('asks the VaM Hub once for the same packages, also after leaving and coming back', async () => {
+        discover.isOnline = true;
+        findFreeAgain.mockResolvedValue({ filePaths: [], neededCount: 0, replaceable: [] });
+        renderScreen([makePackage('A.B.1.var')]).unmount();
+        render(<CleanupScreen privacy={PRIVACY} />);
+        expect(await screen.findByRole('radio', { name: /Available online, 0 files/ })).toBeTruthy();
+        expect(findFreeAgain).toHaveBeenCalledTimes(1);
+        cleanup();
+
+        renderScreen([makePackage('A.B.1.var')]);
         await waitFor(() => expect(findFreeAgain).toHaveBeenCalledTimes(2));
     });
 
@@ -141,7 +151,6 @@ describe('CleanupScreen', () => {
         discover.isOnline = true;
         findFreeAgain.mockResolvedValue({ filePaths: [], neededCount: 0, replaceable: [{ filePath: inLibrary('A.B.1.var'), id: 'A.B.1' }] });
         broken();
-        await press('Look for replacements');
         await press('Replace 1 from the VaM Hub…');
         expect(actOn).toHaveBeenCalledExactlyOnceWith('install', ['hub:A.B.1'], { includesDependencies: false });
     });

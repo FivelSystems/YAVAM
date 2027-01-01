@@ -23,15 +23,15 @@ interface FindingListProps {
 }
 
 export const FindingList = ({ kind, selection, privacy, onShowMenu }: FindingListProps) => {
-    const { findings: { duplicateSets, byKind }, isPicked, pick, ignore } = selection;
+    const { findings: { duplicateSets, byKind }, isPicked, pick, ignore, online } = selection;
     const [limit, setLimit] = useState(PAGE_LENGTH);
     const total = kind === 'duplicate' ? duplicateSets.length : byKind[kind].length;
     const toggle = (finding: Finding) => pick([finding], !isPicked(finding));
 
     if (total === 0) {
-        const isTidy = Object.values(byKind).every(found => found.length === 0);
-        const label = CLEANUP_KINDS.find(({ id }) => id === kind)!.label.toLowerCase();
-        return <ScreenNotice Icon={Sparkles} title={isTidy ? 'All tidy' : `No ${label}`}><p>{isTidy ? 'There is nothing to clean up in this library.' : kind === 'online' ? 'Nothing here is free on the VaM Hub in the same version and unused by other packages.' : 'Nothing to do here.'}</p></ScreenNotice>;
+        const isTidy = !online.isAsking && Object.values(byKind).every(found => found.length === 0);
+        const label = kind === 'online' ? 'packages to free up' : CLEANUP_KINDS.find(({ id }) => id === kind)!.label.toLowerCase();
+        return <ScreenNotice Icon={Sparkles} title={isTidy ? 'All tidy' : `No ${label}`}><p>{isTidy ? 'There is nothing to clean up in this library.' : kind === 'online' ? 'The VaM Hub has none of these at no cost in the same version, or other packages depend on them.' : 'Nothing to do here.'}</p></ScreenNotice>;
     }
 
     const renderSets = (columns: number) => {

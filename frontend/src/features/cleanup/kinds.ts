@@ -15,5 +15,5 @@ export const CLEANUP_KINDS: KindDetails[] = [
     { id: 'duplicate', label: 'Duplicates', Icon: Copy, tone: 'var(--duplicate)', help: 'Press a copy to keep or delete it. The ones you keep stay in their folder.' },
     { id: 'obsolete', label: 'Old versions', Icon: History, tone: 'var(--warning)', help: 'You have a newer version of these. Ones that may still be needed start unticked.' },
     { id: 'corrupt', label: 'Corrupt', Icon: FileWarning, tone: 'var(--danger)', help: 'These files cannot be read, so VaM will not load them.' },
-    { id: 'online', label: 'Free online', Icon: DownloadCloud, tone: 'var(--accent)', help: 'Healthy packages that the VaM Hub offers for free in the same version. Nothing here is ticked for you.' },
+    { id: 'online', label: 'Available online', Icon: DownloadCloud, tone: 'var(--accent)', help: 'Delete these to free up space. They are healthy, and the VaM Hub has the same version to download again at no cost. Nothing here is ticked for you.' },
 ];

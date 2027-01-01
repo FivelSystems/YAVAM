@@ -17,9 +17,10 @@ const sizeOf = (found: Finding[]) => formatBytes(found.reduce((sum, { pkg }) => 
 
 /** The kinds of things that could go. */
 export const KindPicker = ({ selection: { findings: { byKind, duplicateSets }, isPicked, online }, libraryName, active, onPick }: KindPickerProps) => {
+    const unknownOnline = online.result ? '' : online.isOnline === false ? 'Needs a connection' : online.error ? 'Could not check' : 'Checking…';
     const describe = (kind: CleanupKind) => {
         const found = byKind[kind];
-        if (kind === 'online' && online.result === null) return online.isOnline === false ? 'Needs a connection' : 'Not checked yet';
+        if (kind === 'online' && unknownOnline) return unknownOnline;
         if (found.length === 0) return 'Nothing found';
         // One copy of each package has to stay, so only the others count.
         if (kind === 'duplicate') return `${countOf(duplicateSets.length, 'package')} · ${sizeOf(duplicateSets.flatMap(({ copies }) => copies.slice(1)))}`;
@@ -33,8 +34,8 @@ export const KindPicker = ({ selection: { findings: { byKind, duplicateSets }, i
             onChoose={onPick}
             cards={CLEANUP_KINDS.map(({ id, label, Icon, tone }) => {
                 const picked = byKind[id].filter(isPicked).length;
-                const isKnown = id !== 'online' || online.result !== null;
-                return { id, label, Icon, tone, picked, text: describe(id), ariaLabel: `${label}, ${isKnown ? `${countOf(byKind[id].length, 'file')}, ${picked.toLocaleString()} picked` : 'not checked yet'}` };
+                const unknown = id === 'online' && unknownOnline;
+                return { id, label, Icon, tone, picked, text: describe(id), ariaLabel: `${label}, ${unknown || `${countOf(byKind[id].length, 'file')}, ${picked.toLocaleString()} picked`}` };
             })}
         />
     );
