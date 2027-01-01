@@ -11,7 +11,7 @@ const INPUT_WIDTH_PX = { desktop: 120, phone: 44 };
 export const termTone = (isExcluded: boolean) =>
     isExcluded ? 'bg-danger/15 text-danger border-danger/40' : 'bg-accent/30 text-accent-text border-accent/50';
 
-const termShape = 'h-8 md:h-7 shrink-0 inline-flex items-center rounded-md border text-xs font-medium whitespace-nowrap';
+const termShape = 'h-8 md:h-7 shrink-0 inline-flex items-center rounded-lg border text-xs font-bold whitespace-nowrap';
 const valueOf = (token: SearchToken) => token.raw.slice(token.raw.indexOf(':') + 1);
 
 const TermText = ({ token }: { token: SearchToken }) => (
@@ -55,7 +55,7 @@ export const FoldedTerms = ({ terms, onOpen }: { terms: SearchToken[]; onOpen: (
         onClick={onOpen}
         aria-label={`Show ${terms.length} more ${terms.length === 1 ? 'filter' : 'filters'}`}
         title={terms.map(term => term.raw).join('  ')}
-        className={clsx(termShape, 'px-2 border-transparent bg-float text-content tabular-nums')}
+        className={clsx(termShape, 'px-2 border-transparent bg-content/15 text-content tabular-nums')}
     >
         +{terms.length}
     </button>

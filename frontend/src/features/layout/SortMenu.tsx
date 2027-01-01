@@ -28,21 +28,21 @@ export const SortMenu = () => {
                 aria-expanded={isOpen}
                 aria-label={`Sort, now ${current}`}
                 title={`Sort: ${current}`}
-                className="h-10 px-2.5 inline-flex items-center gap-2 rounded-lg text-sm text-soft hover:text-content hover:bg-raised transition-colors"
+                className="h-10 px-3.5 inline-flex items-center gap-2 rounded-xl font-display font-medium text-sm text-soft hover:text-content hover:bg-content/10 transition-colors"
             >
                 <ArrowUpDown size={17} />
                 <span className="hidden min-[1100px]:inline whitespace-nowrap">{current}</span>
             </button>
             <Popover isOpen={isOpen} title="Sort" onClose={() => setIsOpen(false)} triggerRef={triggerRef} align="right" className="w-52">
-                <div className="p-1 max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+                <div className="p-2 max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
                     {SORT_OPTIONS.map(({ id, label, Icon }) => (
                         <button
                             key={id}
                             aria-pressed={sortMode === id}
                             onClick={() => { handleSortChange(id); setIsOpen(false); }}
                             className={clsx(
-                                'w-full h-12 md:h-9 px-3 flex items-center gap-2.5 rounded text-sm text-left transition-colors',
-                                sortMode === id ? 'text-accent-text bg-accent/10' : 'text-soft hover:bg-raised',
+                                'w-full h-12 md:h-9 px-3 flex items-center gap-2.5 rounded-lg text-sm font-semibold text-left transition-colors',
+                                sortMode === id ? 'text-accent-text bg-accent/15' : 'text-soft hover:bg-content/10 hover:text-content',
                             )}
                         >
                             <Icon size={15} />

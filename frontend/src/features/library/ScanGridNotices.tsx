@@ -23,7 +23,7 @@ export const ScanPendingNotice: React.FC<ScanPendingNoticeProps> = ({ count }) =
     if (count === 0) return null;
     const noun = count === 1 ? 'package' : 'packages';
     return (
-        <div role="status" className="shrink-0 px-4 py-2 text-xs text-soft bg-surface/60 border-b border-content/5">
+        <div role="status" className="shrink-0 self-center mb-1 px-4 py-1.5 rounded-xl text-xs font-semibold text-soft bg-content/10">
             {count.toLocaleString()} more {noun} will appear when the scan finishes.
         </div>
     );

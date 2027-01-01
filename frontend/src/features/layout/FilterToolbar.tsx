@@ -24,7 +24,7 @@ interface FilterToolbarProps {
     setGridSize: (val: number) => void;
 }
 
-const iconButton = 'w-10 h-10 shrink-0 grid place-items-center rounded-lg text-soft hover:text-content hover:bg-raised transition-colors';
+const iconButton = 'w-10 h-10 shrink-0 grid place-items-center rounded-full text-soft hover:text-content hover:bg-content/10 transition duration-200 ease-spring playful:hover:scale-110';
 
 /** Gathers every package with a problem. Absent while there are none. */
 const AttentionButton = () => {
@@ -45,8 +45,8 @@ const AttentionButton = () => {
             aria-label={`${total.toLocaleString()} need attention`}
             title="Missing dependencies, obsolete versions, duplicates and corrupt packages"
             className={clsx(
-                'h-10 px-3 shrink-0 inline-flex items-center gap-1.5 rounded-lg border text-sm transition-colors',
-                isOn ? 'bg-warning border-warning text-status-ink' : 'bg-warning/10 border-warning/30 text-warning hover:bg-warning/20',
+                'h-9 px-3.5 shrink-0 inline-flex items-center gap-1.5 rounded-xl text-sm font-bold transition-colors',
+                isOn ? 'bg-warning text-status-ink' : 'bg-warning/15 text-warning hover:bg-warning/25',
             )}
         >
             <AlertTriangle size={15} />
@@ -57,7 +57,7 @@ const AttentionButton = () => {
 };
 
 const ViewToggle = ({ viewMode, setViewMode }: Pick<FilterToolbarProps, 'viewMode' | 'setViewMode'>) => (
-    <div role="group" aria-label="View" className="shrink-0 flex items-center gap-1 bg-raised p-1 rounded-lg">
+    <div role="group" aria-label="View" className="shrink-0 flex items-center gap-0.5 bg-content/10 p-1 rounded-xl">
         {([['grid', 'Grid view', LayoutGrid], ['list', 'List view', List]] as const).map(([mode, label, Icon]) => (
             <button
                 key={mode}
@@ -65,9 +65,9 @@ const ViewToggle = ({ viewMode, setViewMode }: Pick<FilterToolbarProps, 'viewMod
                 aria-pressed={viewMode === mode}
                 aria-label={label}
                 title={label}
-                className={clsx('p-1.5 rounded transition-colors', viewMode === mode ? 'bg-float text-content shadow' : 'text-soft hover:text-content')}
+                className={clsx('px-2.5 h-8 rounded-lg transition-colors', viewMode === mode ? 'bg-accent text-accent-ink' : 'text-soft hover:text-content')}
             >
-                <Icon size={18} />
+                <Icon size={17} />
             </button>
         ))}
     </div>
@@ -88,7 +88,7 @@ const ScanControls = () => {
 
 const CategoryRow = () => {
     const { isActive, isShowingAll, pick, showAll } = useCategoryShortcuts();
-    const chip = (isOn: boolean) => clsx('h-10 px-3 shrink-0 inline-flex items-center gap-1.5 rounded-lg text-sm transition-colors', isOn ? 'bg-accent text-accent-ink' : 'bg-raised/60 text-soft');
+    const chip = (isOn: boolean) => clsx('h-9 px-3.5 shrink-0 inline-flex items-center gap-1.5 rounded-xl font-display text-sm transition-colors', isOn ? 'bg-content text-inverse font-semibold' : 'bg-content/5 text-soft');
     return (
         <div role="group" aria-label="Categories" className="flex gap-1.5">
             <button aria-pressed={isShowingAll} onClick={showAll} className={chip(isShowingAll)}>All</button>
@@ -105,8 +105,8 @@ export const FilterToolbar = ({ viewMode, setViewMode, gridSize, setGridSize }: 
     const view = <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />;
 
     return (
-        <header className="relative z-30 shrink-0 bg-surface border-b border-line shadow-md">
-            <div className="flex items-center gap-2 px-3 md:px-4 py-3">
+        <header className="relative z-30 shrink-0">
+            <div className="flex items-center gap-2 md:gap-3 px-3 md:px-6 py-2.5">
                 {isPhone && <LibrarySwitcher />}
                 <SearchBar />
                 {!isPhone && (
@@ -123,7 +123,7 @@ export const FilterToolbar = ({ viewMode, setViewMode, gridSize, setGridSize }: 
                                     onChange={e => setGridSize(Number(e.target.value))}
                                     aria-label="Image size"
                                     title="Image size"
-                                    className="hidden min-[1100px]:block w-24 h-2 rounded-lg appearance-none cursor-pointer bg-raised accent-accent"
+                                    className="hidden min-[1100px]:block w-24 cursor-pointer"
                                 />
                             )}
                             <ScanControls />
@@ -132,7 +132,7 @@ export const FilterToolbar = ({ viewMode, setViewMode, gridSize, setGridSize }: 
                 )}
             </div>
             {isPhone && (
-                <div className="flex items-center gap-1.5 px-3 pb-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div className="flex items-center gap-1.5 px-3 pb-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     <AttentionButton />
                     <SortMenu />
                     <CategoryRow />

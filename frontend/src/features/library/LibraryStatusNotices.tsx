@@ -9,7 +9,7 @@ interface ErrorBannerProps {
 }
 
 export const ErrorBanner: React.FC<ErrorBannerProps> = ({ message, actionLabel, onAction }) => (
-    <div role="alert" className="bg-danger/10 border-b border-danger/20 p-4 flex flex-col sm:flex-row items-center justify-center text-danger gap-3 shrink-0 text-center">
+    <div role="alert" className="mx-3 md:mx-6 mb-2 rounded-xl bg-danger/15 p-3 flex flex-col sm:flex-row items-center justify-center text-danger gap-3 shrink-0 text-center">
         <span className="flex items-center gap-3">
             <AlertTriangle className="w-5 h-5 shrink-0" />
             <span className="font-medium">{message}</span>
