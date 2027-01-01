@@ -4,7 +4,7 @@
 > **Now / Next / Later** — plus **Ideas**, and each links to a per-capability file.
 > Forward-looking ideas and plans live here; `TODO.md` is only for tasks doable today.
 >
-> Baseline v1.3.19 → milestone `2.0`. Last updated: 2026-12-30.
+> Baseline v1.3.19 → milestone `2.0`. Last updated: 2027-01-01.
 
 ## Status legend
 
@@ -39,6 +39,7 @@ Every capability carries a status, shown in its header and the tables below:
 |---|---|---|---|
 | 🔨 | [SQLite foundation + card rework](roadmap/sqlite-foundation.md) | 2.0 | Foundational. Finishing the P0 regression below. |
 | 🔨 | [Smart search + sidebar redesign](roadmap/search.md) | 2.0 | Search bar, filters and navigation menu are on `main`; the creator view is next. |
+| 🔨 | [Appearance & themes](roadmap/theming.md) | 2.0 | A first version of the new look and theme editor is built. |
 | 🔨 | Update channels (Stable/Unstable) | — | Off-roadmap; landed on `main`, verifying. See [RELEASING.md](RELEASING.md). |
 
 ## Next
@@ -55,7 +56,6 @@ Every capability carries a status, shown in its header and the tables below:
 | 🗄️ | [Pocket system + action modal](roadmap/pockets.md) | 2.0 | Centralises every bulk action; high risk. |
 | 🗄️ | [Hub integration + Discover + Cleanup](roadmap/hub-cleanup.md) | 2.0 | Builds on pockets. A first Cleanup screen is on `main`. |
 | 🗄️ | [Localization (i18n)](roadmap/localization.md) | 2.0 | Embedded community translations. |
-| 🗄️ | [Appearance & themes](roadmap/theming.md) | 2.0 | Bounded `--yavam-*` whitelist. |
 | 🗄️ | [Modular layout + split view + graph](roadmap/workspace.md) | 2.0 | Capstone; desktop-only. |
 
 ## Ideas
