@@ -23,8 +23,10 @@ export const useScreenContext = () => {
     return context;
 };
 
-/** A shortcut that acts on the package grid, so it must do nothing while another screen covers it. */
+const isWindowOpen = () => document.querySelector('[aria-modal="true"]') !== null;
+
+/** A shortcut that acts on the package grid, so it must do nothing while another screen or a window covers it. */
 export const useLibraryKeybind = (actionId: string, callback: (e: KeyboardEvent) => void, deps: React.DependencyList = []) => {
     const { screen } = useScreenContext();
-    useKeybindSubscription(actionId, e => { if (screen === 'library') callback(e); }, [screen, ...deps]);
+    useKeybindSubscription(actionId, e => { if (screen === 'library' && !isWindowOpen()) callback(e); }, [screen, ...deps]);
 };

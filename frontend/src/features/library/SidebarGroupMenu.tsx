@@ -1,9 +1,13 @@
-import { CheckCircle2, Download, Power, Sparkles, Trash2 } from 'lucide-react';
+import { Archive, Download, FolderInput, Moon, PocketKnife, Power, Sparkles, Trash2 } from 'lucide-react';
 import { VarPackage } from '../../types';
 import { STATUS_FILTERS } from '../../constants';
-import { useActionContext } from '../../context/ActionContext';
 import { AnchoredMenu, MenuDivider, MenuItem } from '../../components/ui/AnchoredMenu';
+import { useLibraryContext } from '../../context/LibraryContext';
+import { useLibraryAccess } from '../../hooks/useLibraryAccess';
+import { isHost } from '../../services/host';
+import { countOf } from '../../utils/countOf';
 import { isPackageInGroup, PackageGroupType } from '../../utils/packageGroup';
+import { usePocket } from '../pocket/PocketContext';
 
 interface SidebarGroupMenuProps {
     anchor: { x: number; y: number };
@@ -13,59 +17,44 @@ interface SidebarGroupMenuProps {
     onClose: () => void;
 }
 
-/** Bulk actions for a right-clicked creator/type/status in the filter panel —
- * an `AnchoredMenu` configuration, the sibling of `ContextMenu`'s per-package menu. */
+/** Bulk actions for a right-clicked creator, type or status in the filter panel. */
 export const SidebarGroupMenu = ({ anchor, groupType, groupKey, packages, onClose }: SidebarGroupMenuProps) => {
-    const { handleSidebarAction, handleDeleteClick } = useActionContext();
+    const { act, addToPocket } = usePocket();
+    const { libraries, libraryOf } = useLibraryContext();
+    const access = useLibraryAccess();
 
-    const inContext = (pkg: VarPackage) => isPackageInGroup(pkg, groupType, groupKey);
-    const hasDisabled = packages.some(p => inContext(p) && !p.isEnabled);
-    const hasEnabled = packages.some(p => inContext(p) && p.isEnabled);
-    const hasConflicts = packages.some(p => inContext(p) && (p.isDuplicate || p.isExactDuplicate));
-    // Cleanup is useful whenever there are actual conflicts, or whenever the
-    // group is a Creator/Type grouping (manual cleanup across a facet).
-    const showCleanup = hasConflicts || groupType === 'creator' || groupType === 'type';
-    const corruptPkgs = groupType === 'status' && groupKey === STATUS_FILTERS.CORRUPT
-        ? packages.filter(p => p.isCorrupt)
-        : [];
-
-    const hasEnableDisableSection = hasDisabled || hasEnabled;
+    const group = packages.filter(pkg => isPackageInGroup(pkg, groupType, groupKey));
+    const editable = group.filter(({ filePath }) => access.canEdit(libraryOf(filePath)));
+    const downloadable = group.filter(({ filePath }) => access.canDownload(libraryOf(filePath)));
+    const disabled = editable.filter(pkg => !pkg.isEnabled && !pkg.isCorrupt);
+    const enabled = editable.filter(pkg => pkg.isEnabled && !pkg.isCorrupt);
+    const old = editable.filter(pkg => pkg.isDuplicate && !pkg.isExactDuplicate && !pkg.isCorrupt);
+    const corrupt = groupType === 'status' && groupKey === STATUS_FILTERS.CORRUPT ? editable.filter(pkg => pkg.isCorrupt) : [];
+    const canInstall = downloadable.length > 0 && libraries.length > 1 && libraries.some(access.canEdit);
+    const canActOnAny = editable.length > 0 || downloadable.length > 0;
+    const SaveIcon = isHost() ? Archive : Download;
 
     return (
-        <AnchoredMenu anchor={anchor} onClose={onClose} className="min-w-[160px]">
-            <div className="px-3 py-1 text-xs font-bold text-muted uppercase tracking-wider border-b border-line/50 mb-1 truncate max-w-[200px]">
-                {groupKey}
+        <AnchoredMenu anchor={anchor} onClose={onClose} className="w-72" ariaLabel={`Actions for ${groupKey}`}>
+            <div className="px-3 pt-1.5 pb-1 text-center">
+                <b className="block font-display text-base font-medium text-content truncate">{groupKey}</b>
+                <small className="text-xs font-medium text-soft">{countOf(group.length, 'package')}</small>
             </div>
-
-            {hasDisabled && (
-                <MenuItem icon={<CheckCircle2 size={14} className="text-go" />} onSelect={() => handleSidebarAction('enable-all', groupType, groupKey)}>
-                    Enable All
-                </MenuItem>
-            )}
-            {hasEnabled && (
-                <MenuItem icon={<Power size={14} className="text-soft" />} onSelect={() => handleSidebarAction('disable-all', groupType, groupKey)}>
-                    Disable All
-                </MenuItem>
-            )}
-
-            {hasEnableDisableSection && showCleanup && <MenuDivider />}
-            {showCleanup && (
-                <MenuItem icon={<Sparkles size={14} className="text-duplicate" />} onSelect={() => handleSidebarAction('resolve-all', groupType, groupKey)}>
-                    Package Cleanup
-                </MenuItem>
-            )}
-
-            {(hasEnableDisableSection || showCleanup) && <MenuDivider />}
-            <MenuItem icon={<Download size={14} className="text-accent-text" />} onSelect={() => handleSidebarAction('install-all', groupType, groupKey)}>
-                Install All to Library
-            </MenuItem>
-
-            {corruptPkgs.length > 0 && (
+            {canActOnAny && (
                 <>
                     <MenuDivider />
-                    <MenuItem tone="danger" icon={<Trash2 size={14} className="text-danger" />} onSelect={() => handleDeleteClick(corruptPkgs[0], corruptPkgs)}>
-                        {`Delete (${corruptPkgs.length})`}
-                    </MenuItem>
+                    <MenuItem icon={<PocketKnife size={16} className="text-soft" />} onSelect={() => addToPocket(group)}>Add all to pocket</MenuItem>
+                </>
+            )}
+            {disabled.length > 0 && <MenuItem icon={<Power size={16} className="text-go" />} onSelect={() => act('enable', disabled)}>{`Enable ${disabled.length.toLocaleString()}…`}</MenuItem>}
+            {enabled.length > 0 && <MenuItem icon={<Moon size={16} className="text-soft" />} onSelect={() => act('disable', enabled)}>{`Disable ${enabled.length.toLocaleString()}…`}</MenuItem>}
+            {downloadable.length > 0 && <MenuItem icon={<SaveIcon size={16} className="text-soft" />} onSelect={() => act('download', downloadable)}>{isHost() ? 'Save all as ZIP…' : 'Download all…'}</MenuItem>}
+            {canInstall && <MenuItem icon={<FolderInput size={16} className="text-soft" />} onSelect={() => act('install', downloadable)}>Install all to other libraries…</MenuItem>}
+            {old.length > 0 && <MenuItem icon={<Sparkles size={16} className="text-warning" />} onSelect={() => act('delete', old)}>{`Remove ${countOf(old.length, 'old version')}…`}</MenuItem>}
+            {corrupt.length > 0 && (
+                <>
+                    <MenuDivider />
+                    <MenuItem tone="danger" icon={<Trash2 size={16} />} onSelect={() => act('delete', corrupt)}>{`Delete ${corrupt.length.toLocaleString()}…`}</MenuItem>
                 </>
             )}
         </AnchoredMenu>

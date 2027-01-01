@@ -1,94 +1,59 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { VarPackage } from '../../types';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { STATUS_FILTERS } from '../../constants';
+import { fakePocket } from '../../test/fakePocket';
+import { VarPackage } from '../../types';
+import { PackageGroupType } from '../../utils/packageGroup';
 import { SidebarGroupMenu } from './SidebarGroupMenu';
 
-const handleSidebarAction = vi.fn();
-const handleDeleteClick = vi.fn();
+const access = { canEdit: (_library: string) => true, canDownload: (_library: string) => true };
+vi.mock('../pocket/PocketContext', () => ({ usePocket: () => fakePocket }));
+vi.mock('../../hooks/useLibraryAccess', () => ({ useLibraryAccess: () => access }));
+vi.mock('../../context/LibraryContext', () => ({ useLibraryContext: () => ({ libraries: ['C:/lib', 'C:/other'], libraryOf: (path: string) => path.slice(0, path.lastIndexOf('/')) }) }));
 
-vi.mock('../../context/ActionContext', () => ({
-    useActionContext: () => ({ handleSidebarAction, handleDeleteClick }),
-}));
+const makePackage = (name: string, extra: Partial<VarPackage> = {}) =>
+    ({ filePath: `C:/lib/${name}`, fileName: name, size: 100, isEnabled: true, isCorrupt: false, missingDeps: [], meta: { creator: 'Creator', packageName: name, version: '1' }, ...extra }) as unknown as VarPackage;
+const on = makePackage('on'), off = makePackage('off', { isEnabled: false }), old = makePackage('old', { isDuplicate: true }), broken = makePackage('broken', { isCorrupt: true });
 
-const makePkg = (overrides: Partial<VarPackage> = {}): VarPackage => ({
-    filePath: 'C:/lib/Creator.Pkg.1.var',
-    fileName: 'Creator.Pkg.1.var',
-    size: 100,
-    isEnabled: true,
-    isCorrupt: false,
-    hasThumbnail: false,
-    thumbnailPath: '',
-    missingDeps: [],
-    isDuplicate: false,
-    isExactDuplicate: false,
-    categories: [],
-    scanPhase: 'analyzed',
-    meta: { creator: 'Creator', packageName: 'Pkg', version: '1', dependencies: {} },
-    ...overrides,
-});
+const show = (packages: VarPackage[], groupType: PackageGroupType = 'creator', groupKey = 'Creator') =>
+    render(<SidebarGroupMenu anchor={{ x: 0, y: 0 }} groupType={groupType} groupKey={groupKey} packages={packages} onClose={vi.fn()} />);
+const names = () => screen.queryAllByRole('menuitem').map(({ textContent }) => textContent);
+const press = (name: string) => fireEvent.click(screen.getByRole('menuitem', { name }));
 
-describe('SidebarGroupMenu dividers (fix: no divider next to an empty section)', () => {
-    const separatorCount = () => screen.queryAllByRole('separator').length;
-
-    it('renders no leading divider when the group has neither enabled nor disabled packages and no cleanup', () => {
-        render(
-            <SidebarGroupMenu
-                anchor={{ x: 0, y: 0 }}
-                groupType="status"
-                groupKey={STATUS_FILTERS.ALL}
-                packages={[]}
-                onClose={vi.fn()}
-            />,
-        );
-        expect(screen.getByRole('menuitem', { name: /Install All to Library/i })).toBeInTheDocument();
-        expect(separatorCount()).toBe(0);
+describe('SidebarGroupMenu', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        access.canEdit = access.canDownload = () => true;
     });
 
-    it('renders exactly one divider when there is an enable/disable section but no cleanup', () => {
-        // A disabled package in the "Disabled" status bucket offers "Enable All"; no
-        // conflicts and a status grouping (not creator/type) means no cleanup section.
-        render(
-            <SidebarGroupMenu
-                anchor={{ x: 0, y: 0 }}
-                groupType="status"
-                groupKey={STATUS_FILTERS.DISABLED}
-                packages={[makePkg({ isEnabled: false })]}
-                onClose={vi.fn()}
-            />,
-        );
-        expect(screen.getByRole('menuitem', { name: /Enable All/i })).toBeInTheDocument();
-        expect(screen.queryByRole('menuitem', { name: /Package Cleanup/i })).toBeNull();
-        expect(separatorCount()).toBe(1);
+    it('says how many packages each action reaches, and hands over exactly those', () => {
+        show([on, off, old, broken]);
+        expect(names()).toEqual(['Add all to pocket', 'Enable 1…', 'Disable 2…', 'Download all…', 'Install all to other libraries…', 'Remove 1 old version…']);
+        press('Enable 1…');
+        expect(fakePocket.act).toHaveBeenCalledWith('enable', [off]);
     });
 
-    it('renders two dividers when both the enable/disable and cleanup sections are present', () => {
-        // Creator/type groupings always show cleanup, regardless of conflicts.
-        render(
-            <SidebarGroupMenu
-                anchor={{ x: 0, y: 0 }}
-                groupType="creator"
-                groupKey="Creator"
-                packages={[makePkg({ isEnabled: false, meta: { creator: 'Creator', packageName: 'p', version: '1' } })]}
-                onClose={vi.fn()}
-            />,
-        );
-        expect(screen.getByRole('menuitem', { name: /Enable All/i })).toBeInTheDocument();
-        expect(screen.getByRole('menuitem', { name: /Package Cleanup/i })).toBeInTheDocument();
-        expect(separatorCount()).toBe(2);
+    it('hands over only old versions for removal', () => {
+        show([on, old, broken]);
+        press('Remove 1 old version…');
+        expect(fakePocket.act).toHaveBeenCalledWith('delete', [old]);
     });
 
-    it('shows Delete All Corrupt only for the Corrupt status bucket, with its own divider', () => {
-        const corrupt = makePkg({ isCorrupt: true });
-        render(
-            <SidebarGroupMenu
-                anchor={{ x: 0, y: 0 }}
-                groupType="status"
-                groupKey={STATUS_FILTERS.CORRUPT}
-                packages={[corrupt]}
-                onClose={vi.fn()}
-            />,
-        );
-        expect(screen.getByRole('menuitem', { name: /Delete \(1\)/i })).toBeInTheDocument();
+    it('offers to delete corrupt packages only in their own group', () => {
+        show([on, broken], 'status', STATUS_FILTERS.CORRUPT);
+        press('Delete 1…');
+        expect(fakePocket.act).toHaveBeenCalledWith('delete', [broken]);
+    });
+
+    it('offers only what this device may do', () => {
+        access.canEdit = () => false;
+        show([on, off, old]);
+        expect(names()).toEqual(['Add all to pocket', 'Download all…']);
+    });
+
+    it('has no divider without anything below it', () => {
+        show([]);
+        expect(names()).toEqual([]);
+        expect(screen.queryByRole('separator')).toBeNull();
     });
 });

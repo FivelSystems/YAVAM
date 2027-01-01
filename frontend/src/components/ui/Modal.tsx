@@ -17,6 +17,8 @@ interface ModalProps extends Omit<HTMLMotionProps<"div">, "title"> {
     isFlush?: boolean;
     children: React.ReactNode;
     footer?: React.ReactNode;
+    /** Shown beside the close button. */
+    headerActions?: React.ReactNode;
 }
 
 const sizeClasses: Record<ModalSize, string> = {
@@ -37,6 +39,7 @@ const Modal = ({
     isFlush = false,
     children,
     footer,
+    headerActions,
     className,
     ...props
 }: ModalProps) => {
@@ -57,7 +60,8 @@ const Modal = ({
     // Close on Escape
     useEffect(() => {
         const handleEscape = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') onClose();
+            // A menu or sheet above this window closes first.
+            if (e.key === 'Escape' && !e.defaultPrevented) onClose();
         };
         if (isOpen) window.addEventListener('keydown', handleEscape);
         return () => window.removeEventListener('keydown', handleEscape);
@@ -99,13 +103,14 @@ const Modal = ({
                         {(title || showCloseButton) && (
                             <div className="flex items-center justify-between px-5 sm:px-7 pt-5 pb-3 shrink-0">
                                 {title && (
-                                    <div>
+                                    <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                                         <h2 id={titleId} className="text-2xl font-semibold text-content">{title}</h2>
                                         {description && <p className="text-sm text-soft mt-1">{description}</p>}
                                     </div>
                                 )}
+                                {headerActions && <div className="shrink-0 flex items-center gap-4 mx-3">{headerActions}</div>}
                                 {showCloseButton && (
-                                    <CloseButton onClick={onClose} className="ml-auto -mr-2" />
+                                    <CloseButton onClick={onClose} className="ml-auto shrink-0 -mr-2" />
                                 )}
                             </div>
                         )}

@@ -5,11 +5,15 @@ import { Box, ChevronLeft, ChevronRight, Copy, LocateFixed, MoreHorizontal, Pock
 import { VarPackage } from '../../../types';
 import { usePackageContext } from '../../../context/PackageContext';
 import { useActionContext } from '../../../context/ActionContext';
+import { useLibraryContext } from '../../../context/LibraryContext';
+import { useLibraryAccess } from '../../../hooks/useLibraryAccess';
 import { useThumbnail } from '../../../hooks/useThumbnail';
 import { useLiveRatingFavorite } from '../../../hooks/useLiveRatingFavorite';
 import { Button } from '../../../components/ui/Button';
 import { RatingFavoriteControl } from '../../../components/ui/RatingFavoriteControl';
 import { formatBytes } from '../../../utils/format';
+import { findIdenticalCopies } from '../../../utils/packageCopies';
+import { usePocket } from '../../pocket/PocketContext';
 import { DependencyGroup } from '../components/DependencyGroup';
 import { CarouselImage, ImageCarouselModal } from '../components/ImageCarouselModal';
 import { getBlurStyle } from '../utils';
@@ -88,7 +92,15 @@ const ContentsWithoutPreview = ({ items, isNameHidden }: { items: PackageContent
 };
 
 const PackageActions = ({ pkg, onShowMenu }: Pick<PackageDetailsPanelProps, 'pkg' | 'onShowMenu'>) => {
-    const { togglePackage, handleDeleteClick, handleSingleResolve } = useActionContext();
+    const { togglePackage } = useActionContext();
+    const { packages } = usePackageContext();
+    const { libraryOf } = useLibraryContext();
+    const access = useLibraryAccess();
+    const { act, isInPocket, addToPocket, dropFromPocket } = usePocket();
+    const library = libraryOf(pkg.filePath);
+    const canEdit = access.canEdit(library);
+    const isPocketed = isInPocket(pkg);
+    const pocketLabel = isPocketed ? 'Take out of the pocket' : 'Add to pocket';
     const [isToggling, setIsToggling] = useState(false);
     const problem = packageProblem(pkg);
     const toggleLabel = pkg.isEnabled ? 'Disable' : 'Enable';
@@ -100,10 +112,11 @@ const PackageActions = ({ pkg, onShowMenu }: Pick<PackageDetailsPanelProps, 'pkg
     };
 
     const solutionFor = (): { label: string; variant: 'primary' | 'dangerFill'; run: () => void } | null => {
+        if (!canEdit) return null;
         switch (problem?.kind) {
-            case 'corrupt': return { label: 'Delete…', variant: 'dangerFill', run: () => handleDeleteClick(pkg, [pkg]) };
-            case 'duplicate':
-            case 'obsolete': return { label: 'Choose which to keep…', variant: 'primary', run: () => handleSingleResolve(pkg) };
+            case 'corrupt': return { label: 'Delete…', variant: 'dangerFill', run: () => act('delete', [pkg]) };
+            case 'duplicate': return { label: 'Keep only this copy…', variant: 'primary', run: () => act('delete', findIdenticalCopies(pkg, packages).filter(copy => libraryOf(copy.filePath) === library)) };
+            case 'obsolete': return { label: `Delete v${pkg.meta.version}…`, variant: 'primary', run: () => act('delete', [pkg]) };
             default: return null;
         }
     };
@@ -112,7 +125,7 @@ const PackageActions = ({ pkg, onShowMenu }: Pick<PackageDetailsPanelProps, 'pkg
     return (
         <div className="flex items-center gap-2.5">
             {solution && <Button variant={solution.variant} className={clsx(ACTION_SIZE, 'flex-1')} onClick={solution.run}>{solution.label}</Button>}
-            <Button
+            {canEdit && !pkg.isCorrupt && <Button
                 variant={pkg.isEnabled || solution ? 'secondary' : 'primary'}
                 className={clsx(ACTION_SIZE, solution ? SQUARE_ACTION : 'flex-1')}
                 aria-label={toggleLabel}
@@ -121,10 +134,17 @@ const PackageActions = ({ pkg, onShowMenu }: Pick<PackageDetailsPanelProps, 'pkg
                 onClick={toggle}
             >
                 <Power size={18} />{!solution && toggleLabel}
-            </Button>
-            <Button variant="secondary" aria-disabled="true" aria-label="Add to pocket, coming soon" title="Pocket: coming soon" className={clsx(ACTION_SIZE, SQUARE_ACTION, 'opacity-40 cursor-not-allowed')}>
+            </Button>}
+            {(canEdit || access.canDownload(library) || isPocketed) && <Button
+                variant="secondary"
+                aria-label={pocketLabel}
+                aria-pressed={isPocketed}
+                title={pocketLabel}
+                className={clsx(ACTION_SIZE, SQUARE_ACTION, isPocketed && 'text-accent-text')}
+                onClick={() => (isPocketed ? dropFromPocket([pkg.filePath]) : addToPocket([pkg]))}
+            >
                 <PocketKnife size={19} />
-            </Button>
+            </Button>}
             <Button
                 variant="secondary"
                 className={clsx(ACTION_SIZE, SQUARE_ACTION)}

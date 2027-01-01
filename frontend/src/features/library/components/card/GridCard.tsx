@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { MoreVertical } from 'lucide-react';
 import { CardCaption } from './CardCaption';
 import { CardPicture } from './CardPicture';
-import { CardQuickActions } from './CardQuickActions';
+import { CardQuickActions, PocketMark } from './CardQuickActions';
 import { CardSticker } from './CardSticker';
 import { CardTick } from './CardTick';
 import { CardBodyProps } from './cardTypes';
@@ -38,6 +38,7 @@ export const GridCard = ({ pkg, source, revealClassName, isOpen, isChecked, isSe
                 pkg={pkg}
                 className="absolute z-10 h-[26px] px-2.5 text-[12.5px] border-[2.5px] rotate-[4deg] max-md:left-2 max-md:bottom-2 md:-top-[7px] md:-right-[5px] playful:group-hover:-rotate-3 playful:group-hover:scale-105"
             />
+            <PocketMark pkg={pkg} className="absolute z-10 bottom-2.5 right-2.5 pointer-events-none md:[@media(hover:hover)]:group-hover:hidden" />
             {!isSelecting && <CardQuickActions pkg={pkg} {...rest} />}
         </div>
         <CardCaption pkg={pkg} hidePackageNames={rest.hidePackageNames} hideCreatorNames={rest.hideCreatorNames}>

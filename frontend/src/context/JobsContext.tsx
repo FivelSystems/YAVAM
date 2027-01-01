@@ -40,7 +40,9 @@ export const JobsProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const showInWindow = useCallback((id: string | null) => {
         windowJob.current = id;
         setWindowJobId(id);
-    }, []);
+        // Short work can end before its window knows its id.
+        if (id) removeToast(`job:${id}`);
+    }, [removeToast]);
 
     const receive = useCallback((next: Job[]) => {
         setJobs(next);
