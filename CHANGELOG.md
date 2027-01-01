@@ -91,6 +91,7 @@
 ## [1.3.25] - 2026-12-30
 
 ### Fixed
+- **One Restart at a Time**: Starting over or restarting after an update can no longer open YAVAM twice, which could leave one copy running without saving anything.
 - **Reliable Restart After Updating**: YAVAM now restarts even when Windows does not allow the new process to be separated from the old one. If a restart still fails, a message asks you to reopen the app instead of nothing happening.
 - **Failed Update Downloads Keep Your Version**: When the download of an update fails, the installed version is left as it is. Previously an error page from the server could replace it.
 

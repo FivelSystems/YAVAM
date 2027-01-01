@@ -56,7 +56,9 @@ type App struct {
 	trayRunning         bool
 	activity            *activity.Journal
 	canAskBeforeClosing atomic.Bool // the window is up and shows its own question
-	pendingFactoryReset bool // Flag to trigger wipe on restart
+	pendingFactoryReset bool        // Flag to trigger wipe on restart
+	isRestarting        atomic.Bool
+	restart             func(exit func(), args ...string) error
 
 	// Scan Cancellation
 	scanMu     sync.Mutex
@@ -79,6 +81,7 @@ func NewApp(assets fs.FS, m *manager.Manager) *App {
 	return &App{
 		manager: m,
 		assets:  assets,
+		restart: utils.RestartApplication,
 	}
 }
 
@@ -845,20 +848,24 @@ func (a *App) IsServerRunning() bool {
 	return a.server.IsRunning()
 }
 
-// RestartApp restarts the application
+// RestartApp restarts the application. Asking again while it restarts does nothing:
+// every call would start one more YAVAM, and after a reset each of them erases data.
 func (a *App) RestartApp() error {
+	if !a.isRestarting.CompareAndSwap(false, true) {
+		return nil
+	}
 	a.isQuitting = true // Force quit mode for restart
 	var args []string
 	if a.pendingFactoryReset {
 		args = append(args, "--factory-reset")
 	}
 
-	// Use unified restart logic
-	err := utils.RestartApplication(func() {
+	err := a.restart(func() {
 		runtime.Quit(a.ctx)
 	}, args...)
 	if err != nil {
 		a.isQuitting = false
+		a.isRestarting.Store(false)
 		a.pendingFactoryReset = false // A later restart must not erase data by surprise.
 	}
 	return err
