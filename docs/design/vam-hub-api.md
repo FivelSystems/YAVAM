@@ -1,7 +1,6 @@
 # Design: VaM Hub API reference
 
-> **Status:** Draft — reference material for a feature not yet scheduled for
-> implementation.
+> **Status:** Reference for `pkg/hub`. How YAVAM uses it: [discover.md](discover.md).
 > **Roadmap:** [VaM Hub integration + Discover + Cleanup view](../roadmap/hub-cleanup.md).
 
 Reference for the **Virt-A-Mate Hub** (`hub.virtamate.com`) HTTP surface, derived

@@ -42,6 +42,7 @@ Every capability carries a status, shown in its header and the tables below:
 | 🔨 | [Appearance & themes](roadmap/theming.md) | 1.4, 2.0 | The new look, themes and theme editor ship in 1.4. |
 | 🔨 | [Advanced library management](roadmap/library-management.md) | 1.4 | Names, rules per library, libraries shown together, background work. |
 | 🔨 | [Pocket](roadmap/pockets.md) | 1.4 | One window for every bulk action. |
+| 🔨 | [Hub integration + Discover + Cleanup](roadmap/hub-cleanup.md) | 1.4, 2.0 | Discover, missing dependencies, and freeing space with what can be downloaded again. |
 | 🔨 | Update channels (Stable/Unstable) | — | Off-roadmap; landed on `main`, verifying. See [RELEASING.md](RELEASING.md). |
 
 ## Next
@@ -51,7 +52,6 @@ In this order; the single steps are tracked in
 
 | Status | Capability | Targets | Notes |
 |---|---|---|---|
-| 📋 | [Hub integration + Discover + Cleanup](roadmap/hub-cleanup.md) | 2.0 | Builds on pockets. A first Cleanup screen is on `main`. |
 | 📋 | [Favourites, ratings, license filter](roadmap/ratings-favorites.md) | 2.0 | Thin layer on the same DB. |
 
 ## Later

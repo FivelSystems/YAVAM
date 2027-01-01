@@ -153,3 +153,15 @@ Each library can now be hidden, locked or limited for other devices, and bulk wo
 -   A bulk action is planned again by the backend when it starts, so a client cannot add files to a plan it was shown. Each file is checked once more right before it changes.
 -   Downloads of many packages use a random ticket that only a signed-in device can ask for. It works once and expires after a minute.
 -   Files are deleted to the Recycle Bin only.
+
+### 11. Looking online: reviewed before release (Jan 2027) -> **HARDENING**
+**Description:**
+YAVAM can search the VaM Hub and download packages from it. Everything the Hub answers is untrusted, and looking something up tells the Hub about the user.
+
+**Measures Applied:**
+-   Off by default. The host checks the setting for every call, and only the computer itself can turn it on (`pkg/manager/online.go`).
+-   Guests cannot reach the `/api/online/*` routes. Results name only libraries the device may see.
+-   API requests refuse redirects. Downloads accept only HTTPS addresses of known hosts, checked again after each redirect, so an answer cannot point YAVAM at the local network.
+-   File names from the Hub must be valid package names before they become a path. Downloads have an upper size limit, must arrive complete and be a readable package, and never overwrite one.
+-   Page addresses are built from the numeric id and never taken from an answer. Descriptions are shown as plain text.
+-   Requests carry no information about YAVAM or the user.
