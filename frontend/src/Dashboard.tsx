@@ -8,6 +8,7 @@ import { SystemModals } from './features/system/SystemModals';
 import { PackageActionModals } from './features/packages/PackageActionModals';
 import { GlobalDialogs } from './components/common/GlobalDialogs';
 import { ToastContainer } from './features/layout/ToastContainer';
+import { useScanNotices } from './features/layout/useScanNotices';
 import { EmptyState } from './features/layout/EmptyState';
 import DragDropOverlay from './features/upload/DragDropOverlay';
 import ContextMenu from './components/ui/ContextMenu';
@@ -124,6 +125,7 @@ const DashboardContent = () => {
         setPackageRating, setPackageFavorite
     } = useActionContext();
     const { screen } = useScreenContext();
+    useScanNotices();
 
     // Drag & Drop (Upload)
     const {
@@ -351,8 +353,6 @@ const DashboardContent = () => {
                 setConfirmationState={setConfirmationState}
             />
 
-            {/* Non-Blocking Scan Overlay */}
-            {/* Scan Blocking Overlay */}
             {loading && (
                 <ScanOverlay
                     isCancelling={isCancelling}

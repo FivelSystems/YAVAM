@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useMemo, useEffect } from 'react';
-import { VarPackage, PackageAnalysis, ScanStageProgress, ScanStages, ScanEvent } from '../types';
+import { VarPackage, PackageAnalysis, ScanStageProgress, ScanStages, ScanEvent, ScanReason, ScanReport } from '../types';
 import { IDLE_SLOTS, ScanSlots } from '../utils/slotLedger';
 import { fetchWithAuth } from '../services/api';
 import { waitForEventStream } from '../services/wails-polyfill';
@@ -10,6 +10,9 @@ const EMPTY_STAGES: ScanStages = {
     scanning:  { current: 0, total: 0, done: false },
     analyzing: { current: 0, total: 0, done: false },
 };
+
+/** Enabling or disabling a package renames its file, which must not look like one gone and one new. */
+const scanIdentity = (filePath: string) => normalizePath(filePath).replace(/\.disabled$/, '');
 
 // Signature of the fields that affect how a package renders, filters, and sorts.
 // Comparing signatures lets the scan skip no-op updates so memoized cards and the
@@ -79,6 +82,9 @@ export const usePackages = (activeLibraryPath: string) => {
     useEffect(() => { loadingRef.current = loading; }, [loading]);
 
     const [scanStages, setScanStages] = useState<ScanStages>(EMPTY_STAGES);
+    const [scanReport, setScanReport] = useState<ScanReport | null>(null);
+    /** What the last finished scan found, for web clients, which have no cached rows to compare with. */
+    const lastFoundRef = useRef<{ library: string; wasCorruptById: Map<string, boolean> } | null>(null);
     const scanSessionId = useRef(0);
     const scanAbortController = useRef<AbortController | null>(null);
     const [isCancelling, setIsCancelling] = useState(false);
@@ -113,7 +119,10 @@ export const usePackages = (activeLibraryPath: string) => {
             // cancelled → runThreePhase returns → defer scanWg.Done() fires → Wait() unblocks.
             await fetchWithAuth('/api/scan/cancel').catch(() => { /* non-fatal */ });
         }
-        if (resetLoading) setLoading(false);
+        if (resetLoading) {
+            setLoading(false);
+            setScanReport(previous => (previous?.state === 'running' ? { ...previous, state: 'stopped' } : previous));
+        }
         setIsCancelling(false);
     }, []);
 
@@ -134,11 +143,12 @@ export const usePackages = (activeLibraryPath: string) => {
     }, []);
 
     // ── Scan ──────────────────────────────────────────────────────────────────
-    const scanPackages = useCallback(async () => {
+    const scanPackages = useCallback(async (reason: ScanReason = 'followup') => {
         if (!activeLibraryPath) {
             // Invalidates the events a scan of the library that just went away may still send.
             scanSessionId.current++;
             await cancelScan();
+            setScanReport(null);
             setScanError(null);
             setPackages([]);
             setLoadedLibraryPath('');
@@ -157,6 +167,19 @@ export const usePackages = (activeLibraryPath: string) => {
         setLoading(true);
         setScanError(null);
         setScanStages(EMPTY_STAGES);
+        setScanReport({ id: currentId, library: activeLibraryPath, reason, state: 'running', isFirst: true, total: 0, added: 0, removed: 0, corrupt: 0 });
+        const finishReport = (result: Partial<ScanReport>) =>
+            setScanReport(previous => (previous?.id === currentId ? { ...previous, ...result } : previous));
+        const failScan = (error: string) => {
+            console.error('Library scan failed:', error);
+            setScanError(error);
+            finishReport({ state: 'failed', error });
+            setLoading(false);
+        };
+        const lastFound = lastFoundRef.current;
+        const wasCorruptById = new Map(!window.go && lastFound?.library === activeLibraryPath ? lastFound.wasCorruptById : []);
+        const seenIds = new Set<string>();
+        const corruptIds = new Set<string>();
         knownPathsRef.current.clear();
         seenThisScanRef.current.clear();
         cacheSeededRef.current = false;
@@ -178,7 +201,10 @@ export const usePackages = (activeLibraryPath: string) => {
             if (scanSessionId.current !== currentId) return;
 
             if (cached && cached.length > 0) {
-                cached.forEach(p => knownPathsRef.current.add(normalizePath(p.filePath)));
+                cached.forEach(p => {
+                    knownPathsRef.current.add(normalizePath(p.filePath));
+                    wasCorruptById.set(scanIdentity(p.filePath), p.isCorrupt);
+                });
                 cacheSeededRef.current = true;
                 setPackages(cached.map(p => ({ ...p, scanPhase: 'analyzed' as const })));
                 placeSlots();
@@ -335,6 +361,7 @@ export const usePackages = (activeLibraryPath: string) => {
             onLibraryEvent<VarPackage>('package:discovered', data => {
                 if (scanSessionId.current !== currentId) return;
                 seenThisScanRef.current.add(normalizePath(data.filePath));
+                seenIds.add(scanIdentity(data.filePath));
                 enumeratedPaths.add(normalizePath(data.filePath));
                 discoveredBuffer.push(data);
                 reholdIfPlacedEmpty();
@@ -348,6 +375,8 @@ export const usePackages = (activeLibraryPath: string) => {
             onLibraryEvent<VarPackage>('package:scanned', data => {
                 if (scanSessionId.current !== currentId) return;
                 seenThisScanRef.current.add(normalizePath(data.filePath));
+                seenIds.add(scanIdentity(data.filePath));
+                if (data.isCorrupt) corruptIds.add(scanIdentity(data.filePath));
                 if (visiblePathsRef.current.has(normalizePath(data.filePath))) {
                     visibleScannedBuffer.push(data);
                     scheduleFrameFlush();
@@ -378,7 +407,7 @@ export const usePackages = (activeLibraryPath: string) => {
                 });
             });
 
-            // Stage progress → update the stacked progress bar
+            // Stage progress
             onLibraryEvent<ScanStageProgress>('scan:stage', sp => {
                 if (scanSessionId.current !== currentId) return;
                 setScanStages(prev => ({
@@ -413,14 +442,23 @@ export const usePackages = (activeLibraryPath: string) => {
                     setTimeout(() => setAvailableTags(Array.from(tags).sort()), 0);
                     return reconciled;
                 });
+                const isFirst = wasCorruptById.size === 0;
+                finishReport({
+                    state: 'done',
+                    isFirst,
+                    total: seenIds.size,
+                    added: isFirst ? 0 : [...seenIds].filter(id => !wasCorruptById.has(id)).length,
+                    removed: seenIds.size === 0 ? 0 : [...wasCorruptById.keys()].filter(id => !seenIds.has(id)).length,
+                    corrupt: [...corruptIds].filter(id => !wasCorruptById.get(id)).length,
+                });
+                lastFoundRef.current = { library: activeLibraryPath, wasCorruptById: new Map([...seenIds].map(id => [id, corruptIds.has(id)])) };
                 setLoading(false);
             });
 
             onLibraryEvent<string>('scan:error', err => {
                 if (scanSessionId.current !== currentId) return;
                 if (err?.includes('canceled')) return;
-                setScanError(err);
-                setLoading(false);
+                failScan(err);
             });
         }
 
@@ -429,8 +467,7 @@ export const usePackages = (activeLibraryPath: string) => {
             try {
                 await window.go.main.App.ScanPackages(activeLibraryPath);
             } catch (e: any) {
-                setScanError(e.message || String(e));
-                setLoading(false);
+                failScan(e.message || String(e));
             }
         } else {
             // Web (server) mode — SSE/REST fallback.
@@ -453,8 +490,7 @@ export const usePackages = (activeLibraryPath: string) => {
                 // AbortError = we cancelled on purpose; don't clear loading here since
                 // cancelScan() already handles state via resetLoading.
                 if (e.name !== 'AbortError') {
-                    setScanError(e.message || String(e));
-                    setLoading(false);
+                    failScan(e.message || String(e));
                 }
             }
         }
@@ -512,6 +548,7 @@ export const usePackages = (activeLibraryPath: string) => {
         setLoading,
         scanStages,
         setScanStages,
+        scanReport,
         scanPackages,
         cancelScan,
         prioritizePackages,
@@ -519,10 +556,5 @@ export const usePackages = (activeLibraryPath: string) => {
         creatorStatus,
         typeStatus,
         isCancelling,
-        // Legacy alias so existing consumers keep working while we migrate
-        scanProgress: {
-            current: scanStages.scanning.current,
-            total: scanStages.scanning.total,
-        },
     };
 };

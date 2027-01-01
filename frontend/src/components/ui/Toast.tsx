@@ -1,23 +1,28 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { X, CheckCircle, AlertCircle, Info, AlertTriangle, Trash2 } from 'lucide-react';
-import { clsx } from 'clsx';
+import { ReactNode, useEffect, useRef } from 'react';
+import { AlertTriangle, Check, Info, LucideIcon, X } from 'lucide-react';
+import clsx from 'clsx';
 import { motion } from 'framer-motion';
+import { useIsPhone } from '../../hooks/useIsPhone';
+import { Button } from './Button';
+import { PercentRing } from './PercentRing';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning' | 'progress';
+
+export interface ToastAction {
+    label: string;
+    run: () => void;
+}
 
 export interface ToastItem {
     id: string;
     message: string;
     type: ToastType;
-    action?: () => void;
-    /** Only used when type === 'progress'. Updated in-place via updateToast(). */
+    note?: string;
+    actions?: ToastAction[];
+    /** Files done so far, for `progress`. */
     progress?: { current: number; total: number };
-    /**
-     * When false, the component's own countdown timer is disabled.
-     * Used by completeProgressToast to let the context's setTimeout be the sole dismiss controller.
-     * Defaults to true for all normal toasts.
-     */
-    autoClose?: boolean;
+    /** Follows the running library scan. */
+    isScan?: boolean;
 }
 
 interface ToastProps {
@@ -25,132 +30,105 @@ interface ToastProps {
     onRemove: (id: string) => void;
 }
 
-const TOAST_CLASS = "relative px-4 py-3 rounded-xl bg-float shadow-floating w-80 max-w-full mb-2 pointer-events-auto overflow-hidden";
+interface ToastBodyProps extends ToastProps {
+    percent?: number;
+    closeLabel?: string;
+    /** Extra buttons beside the close button. */
+    controls?: ReactNode;
+    children?: ReactNode;
+}
 
-export const Toast: React.FC<ToastProps> = ({ toast, onRemove }) => {
-    const DURATION = 3000;
-    const [isPaused, setIsPaused] = useState(false);
+const SHORT_MS = 5000;
+const LONG_MS = 9000;
+const RETRY_MS = 1000;
+const SWIPE_PX = 80;
 
-    const startRef = useRef(Date.now());
-    const remainingRef = useRef(DURATION);
-    const timerRef = useRef<ReturnType<typeof setTimeout>>();
+const LOOKS: Record<Exclude<ToastType, 'progress'>, { Icon: LucideIcon; tone: string; mark: string }> = {
+    success: { Icon: Check, tone: '[--tone:var(--go)]', mark: 'bg-go text-status-ink' },
+    info: { Icon: Info, tone: '[--tone:var(--text)]', mark: 'bg-content text-inverse' },
+    warning: { Icon: AlertTriangle, tone: '[--tone:var(--warning)]', mark: 'bg-warning text-status-ink' },
+    error: { Icon: X, tone: '[--tone:var(--danger)]', mark: 'bg-danger text-status-ink' },
+};
 
-    // Progress toasts and toasts that opt out of auto-close are persistent.
-    const isProgress = toast.type === 'progress';
-    const shouldAutoClose = toast.autoClose !== false; // default true
+/** Errors and running work stay until they are dealt with. Anything to read or choose stays longer. */
+const lifetimeOf = ({ type, note, actions }: ToastItem) => {
+    if (type === 'error' || type === 'progress') return null;
+    return note || actions?.length ? LONG_MS : SHORT_MS;
+};
+
+const percentOf = ({ progress }: ToastItem) => (progress?.total ? Math.round((progress.current / progress.total) * 100) : 0);
+const fileCount = ({ progress }: ToastItem) => progress && `${progress.current.toLocaleString()} of ${progress.total.toLocaleString()} files`;
+
+const Mark = ({ type, percent }: { type: ToastType; percent: number }) => {
+    if (type === 'progress') return <PercentRing percent={percent} className="-ml-3.5">{percent}<small className="text-[9px] text-soft">%</small></PercentRing>;
+    const { Icon, mark } = LOOKS[type];
+    return <span className={clsx('-ml-3.5 w-[46px] h-[46px] shrink-0 grid place-items-center rounded-full border-[2.5px] border-edge shadow-sticker -rotate-[9deg]', mark)}><Icon size={20} strokeWidth={2.6} /></span>;
+};
+
+/** The surface of a toast: how it comes, goes and is swiped away. It stays mounted while its content changes. */
+export const Toast = ({ toast, onRemove, children }: ToastProps & { children: ReactNode }) => {
+    const isPhone = useIsPhone();
+    const surface = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        if (isProgress || !shouldAutoClose) return; // no auto-dismiss for these
-        if (isPaused) return;
-
-        startRef.current = Date.now();
-        timerRef.current = setTimeout(() => {
-            onRemove(toast.id);
-        }, remainingRef.current);
-
-        return () => {
-            if (timerRef.current) clearTimeout(timerRef.current);
-            const elapsed = Date.now() - startRef.current;
-            remainingRef.current = Math.max(0, remainingRef.current - elapsed);
+        const lifetime = lifetimeOf(toast);
+        if (lifetime === null) return;
+        let timer: ReturnType<typeof setTimeout>;
+        // Asking at the end, instead of following enter and leave events, cannot get stuck when a hovered toast is removed.
+        const leaveUnlessInUse = () => {
+            if (surface.current?.parentElement?.matches(':hover, :focus-within')) timer = setTimeout(leaveUnlessInUse, RETRY_MS);
+            else onRemove(toast.id);
         };
-    }, [isPaused, isProgress, shouldAutoClose, onRemove, toast.id]);
-
-    const handleClick = () => {
-        if (toast.action) {
-            toast.action();
-        }
-    };
-
-    const icons = {
-        success: <CheckCircle size={20} className="text-go" />,
-        error: <AlertCircle size={20} className="text-danger" />,
-        info: <Info size={20} className="text-accent-text" />,
-        warning: <AlertTriangle size={20} className="text-warning" />,
-        progress: <Trash2 size={20} className="text-accent-text" />,
-    };
-
-    const progressBarColors = {
-        success: "bg-go",
-        error: "bg-danger",
-        info: "bg-accent",
-        warning: "bg-warning",
-        progress: "bg-accent",
-    };
-
-    if (isProgress && toast.progress) {
-        const { current, total } = toast.progress;
-        const pct = total > 0 ? Math.round((current / total) * 100) : 0;
-
-        return (
-            <motion.div
-                layout
-                initial={{ opacity: 0, y: 50, scale: 0.9 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, x: -20, scale: 0.9 }}
-                className={clsx(TOAST_CLASS, "flex flex-col gap-2")}
-            >
-                {/* Header row */}
-                <div className="flex items-center gap-3">
-                    <div className="shrink-0">{icons.progress}</div>
-                    <p className="text-sm text-content flex-1 font-medium leading-snug z-10">{toast.message}</p>
-                    <span className="text-xs font-mono text-accent-text tabular-nums shrink-0">{pct}%</span>
-                </div>
-
-                {/* Progress bar track */}
-                <div className="h-1.5 w-full bg-raised rounded-full overflow-hidden">
-                    <div
-                        className="h-full bg-gloss rounded-full transition-all duration-200 ease-out"
-                        style={{ width: `${pct}%` }}
-                    />
-                </div>
-
-                {/* File counter */}
-                <div className="flex justify-between text-[10px] text-muted font-mono">
-                    <span>{current} / {total} files</span>
-                    <span>{total - current} left</span>
-                </div>
-            </motion.div>
-        );
-    }
+        timer = setTimeout(leaveUnlessInUse, lifetime);
+        return () => clearTimeout(timer);
+    }, [toast, onRemove]);
 
     return (
         <motion.div
-            layout
-            initial={{ opacity: 0, y: 50, scale: 0.9 }}
+            ref={surface}
+            layout="position"
+            role={toast.type === 'error' ? 'alert' : undefined}
+            initial={{ opacity: 0, y: 26, scale: 0.86 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, x: -20, scale: 0.9 }}
+            exit={{ opacity: 0, scale: 0.86, transition: { duration: 0.16 } }}
+            transition={{ type: 'spring', stiffness: 460, damping: 26 }}
+            drag={isPhone ? 'x' : false}
+            dragSnapToOrigin
+            onDragEnd={(_, { offset }) => { if (Math.abs(offset.x) > SWIPE_PX) onRemove(toast.id); }}
             className={clsx(
-                TOAST_CLASS, "flex items-center gap-3",
-                toast.action && "cursor-pointer hover:brightness-110 transition"
+                'pointer-events-auto touch-pan-y w-full md:w-auto md:min-w-[250px] md:max-w-[380px] py-[11px] pr-2.5 rounded-2xl shadow-floating bg-float',
+                'bg-[radial-gradient(90px_90px_at_14px_28px,color-mix(in_srgb,var(--tone)_30%,transparent),transparent)]',
+                toast.type === 'progress' ? 'md:!w-80 [--tone:var(--accent)]' : LOOKS[toast.type].tone,
             )}
-            onMouseEnter={() => setIsPaused(true)}
-            onMouseLeave={() => setIsPaused(false)}
-            onClick={handleClick}
         >
-            {/* Inject Keyframes once per instance (or globally, but harmless here due to dedupe by browser) */}
-            <style>{`
-                @keyframes toast-progress {
-                    from { width: 0%; }
-                    to { width: 100%; }
-                }
-            `}</style>
-
-            <div className="shrink-0">{icons[toast.type]}</div>
-            <p className="text-sm text-content flex-1 font-medium break-words leading-snug z-10">{toast.message}</p>
-            <button onClick={() => onRemove(toast.id)} className="text-muted hover:text-content transition-colors p-1 z-10 shrink-0">
-                <X size={16} />
-            </button>
-
-            {/* Progress Bar */}
-            <div className="absolute bottom-0 left-0 h-1 w-full bg-content/10">
-                <div
-                    className={clsx("h-full origin-left", progressBarColors[toast.type])}
-                    style={{
-                        animation: `toast-progress ${DURATION}ms linear forwards`,
-                        animationPlayState: isPaused ? 'paused' : 'running'
-                    }}
-                />
-            </div>
+            {children}
         </motion.div>
+    );
+};
+
+export const ToastBody = ({ toast, onRemove, percent = percentOf(toast), closeLabel = 'Close', controls, children }: ToastBodyProps) => {
+    const note = toast.note ?? fileCount(toast);
+    return (
+        <>
+            <div className="flex items-center gap-3">
+                <Mark type={toast.type} percent={percent} />
+                <div className="flex-1 min-w-0 py-[3px]">
+                    <p className="font-display text-[15.5px] leading-5 font-medium text-content break-words">{toast.message}</p>
+                    {note && <p className="mt-px text-[13px] leading-[18px] font-semibold text-soft tabular-nums">{note}</p>}
+                </div>
+                <div className="self-start flex mt-0.5">
+                    {controls}
+                    <button onClick={() => onRemove(toast.id)} aria-label={closeLabel} title={closeLabel} className="w-10 h-10 md:w-[30px] md:h-[30px] grid place-items-center rounded-full text-soft hover:text-content hover:bg-content/10"><X size={16} /></button>
+                </div>
+            </div>
+            {children}
+            {!!toast.actions?.length && (
+                <div className="flex flex-wrap gap-2 pt-2 pb-[3px] pl-11">
+                    {toast.actions.map((action, index) => (
+                        <Button key={action.label} size="sm" variant={toast.type === 'error' && index === 0 ? 'primary' : 'secondary'} className="max-md:h-[42px]" onClick={() => { onRemove(toast.id); action.run(); }}>{action.label}</Button>
+                    ))}
+                </div>
+            )}
+        </>
     );
 };

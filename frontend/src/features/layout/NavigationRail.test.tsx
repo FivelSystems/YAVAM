@@ -14,6 +14,7 @@ vi.mock('../../context/FilterContext', () => ({
 vi.mock('../../context/LibraryContext', () => ({
     useLibraryContext: () => ({ libraries: ['C:\\VaM\\Main'], activeLibIndex: 0 }),
 }));
+vi.mock('../../context/PackageContext', () => ({ usePackageContext: () => ({ scanReport: null }) }));
 vi.mock('../library/LibraryList', () => ({
     LibraryList: ({ onDone }: { onDone: () => void }) => <button onClick={onDone}>pick a library</button>,
 }));

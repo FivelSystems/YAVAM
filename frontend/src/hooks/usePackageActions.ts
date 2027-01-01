@@ -101,7 +101,7 @@ export const usePackageActions = (
     setScanProgress?: (progress: { current: number; total: number }) => void,
     addProgressToast?: (message: string, current: number, total: number) => string,
     updateToast?: (id: string, patch: any) => void,
-    completeProgressToast?: (id: string, message: string, type: 'success' | 'warning' | 'error', dismissAfterMs?: number) => void,
+    completeProgressToast?: (id: string, message: string, type: 'success' | 'warning' | 'error') => void,
     removeToast?: (id: string) => void
 ) => {
     // -- Local State for Modals --
@@ -304,7 +304,7 @@ export const usePackageActions = (
                     if (unsafeVolume.length > 0) finalMsg += ` (${unsafeVolume.length} skipped: no Recycle Bin on that volume)`;
                     if (failed.length > 0) finalMsg += ` (⚠️ ${failed.length} failed)`;
                     const finalType = succeeded === 0 && alreadyMissing.length === 0 ? 'error' : allOk ? 'success' : 'warning';
-                    completeProgressToast(toastId, finalMsg, finalType, 3500);
+                    completeProgressToast(toastId, finalMsg, finalType);
                 } else {
                     // Fallback if toast APIs not available.
                     if (succeeded > 0) addToast(
@@ -388,7 +388,7 @@ export const usePackageActions = (
                 if (unsafeVolumeFiles.length > 0) finalMsg += ` (${unsafeVolumeFiles.length} skipped: no Recycle Bin on that volume)`;
                 if (failedFiles.length > 0) finalMsg += ` (⚠️ ${failedFiles.length} failed)`;
                 const finalType = successCount === 0 && alreadyMissingCount === 0 ? 'error' : allOk ? 'success' : 'warning';
-                completeProgressToast(toastId, finalMsg, finalType, 3500);
+                completeProgressToast(toastId, finalMsg, finalType);
             } else {
                 if (toastId && removeToast) removeToast(toastId);
                 if (successCount > 0) addToast(

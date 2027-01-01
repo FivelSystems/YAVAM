@@ -90,6 +90,54 @@ describe('library scoping', () => {
     });
 });
 
+describe('scan report', () => {
+    const reportOf = (result: { current: ReturnType<typeof useGrid> }) => result.current.packageLogic.scanReport;
+    const scanAll = async (result: { current: ReturnType<typeof useGrid> }, found: VarPackage[]) => {
+        await startScan(result);
+        discoveryStage(0, found.length);
+        found.forEach(pkg => emit('package:discovered', pkg));
+        found.forEach(pkg => emit('package:scanned', pkg));
+        advanceBatch();
+        emit('scan:complete', true);
+        advanceBatch();
+    };
+
+    it('counts what is new, gone and newly corrupt compared with the last scan', async () => {
+        cachedRows = [buildPackage('Kept'), buildPackage('Gone'), buildPackage('Known', { isCorrupt: true })];
+        const { result } = renderHook(useGrid);
+        await scanAll(result, [buildPackage('Kept'), buildPackage('Known', { isCorrupt: true }), buildPackage('New'), buildPackage('Broken', { isCorrupt: true })]);
+
+        expect(reportOf(result)).toMatchObject({ state: 'done', isFirst: false, total: 4, added: 2, removed: 1, corrupt: 1 });
+    });
+
+    it('does not take a disabled package for one gone and one new', async () => {
+        cachedRows = [buildPackage('Alpha')];
+        const { result } = renderHook(useGrid);
+        await scanAll(result, [buildPackage('Alpha', { filePath: `${LIBRARY}/AddonPackages/Alpha.1.var.disabled`, isEnabled: false })]);
+
+        expect(reportOf(result)).toMatchObject({ added: 0, removed: 0 });
+    });
+
+    it('calls nothing new on the first scan of a library', async () => {
+        const { result } = renderHook(useGrid);
+        await scanAll(result, [buildPackage('Alpha')]);
+
+        expect(reportOf(result)).toMatchObject({ state: 'done', isFirst: true, total: 1, added: 0 });
+    });
+
+    it('tells a stopped scan and a failed one apart', async () => {
+        const { result } = renderHook(useGrid);
+        await startScan(result);
+        await act(async () => { await result.current.packageLogic.cancelScan(); });
+        expect(reportOf(result)?.state).toBe('stopped');
+
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        await startScan(result);
+        emit('scan:error', 'Access is denied.');
+        expect(reportOf(result)).toMatchObject({ state: 'failed', error: 'Access is denied.' });
+    });
+});
+
 describe('library removal', () => {
     it('stops the scan and empties the grid when the active library goes away, ignoring its late events', async () => {
         const { result, rerender } = renderHook(

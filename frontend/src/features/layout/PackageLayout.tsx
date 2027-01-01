@@ -1,3 +1,5 @@
+import { describeScanProblem } from '../../utils/scanProgress';
+import { libraryName } from '../../utils/libraryName';
 import React from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { VarPackage, DependencyLocation } from '../../types';
@@ -40,7 +42,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
     censorThumbnails, blurAmount, hidePackageNames, hideCreatorNames
 }) => {
     // Context Consumption
-    const { packages, scanError, loading: isScanActive, scanSlots, scanStages } = usePackageContext();
+    const { packages, scanError, loading: isScanActive, scanSlots, scanStages, scanPackages, cancelScan } = usePackageContext();
     const {
         filteredPkgs, pendingCount, currentPage, itemsPerPage, goToPage, locatePackage,
         searchQuery, setSearchQuery, clearFilters
@@ -226,6 +228,8 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
         hidePackageNames: censorThumbnails && hidePackageNames,
         hideCreatorNames: censorThumbnails && hideCreatorNames,
     };
+    // With packages on screen, a notification tells it instead.
+    const scanProblem = scanError && packages.length === 0 ? describeScanProblem(scanError) : null;
     const hasPages = filteredPkgs.length > itemsPerPage;
 
     return (
@@ -238,14 +242,14 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
                         onAction={reloadHostLibraries}
                     />
                 )}
-                {scanError && <ErrorBanner message={`Library Access Error: ${scanError}`} />}
+                {scanProblem && <ErrorBanner message={`${scanProblem.title}. ${scanProblem.note}`} actionLabel="Try again" onAction={() => void scanPackages('requested')} />}
 
                 <ScanPendingNotice count={pendingCount} />
 
                 <div ref={scrollContainerRef} className="flex-1 overflow-auto custom-scrollbar [mask-image:linear-gradient(#000_calc(100%-28px),transparent)]">
                     {!hostLibrariesLoaded ? (libraryLoadFailed ? null : <LibrariesLoadingNotice />)
                     : libraries.length === 0 ? <NoLibrariesNotice onAddLibrary={canAddLibrary ? browseAndAdd : undefined} />
-                    : scanSlots.phase === 'held' ? <ScanHoldNotice stages={scanStages} /> : <CardGrid
+                    : scanSlots.phase === 'held' ? <ScanHoldNotice stages={scanStages} name={libraryName(activeLibraryPath)} onStop={() => void cancelScan()} /> : <CardGrid
                         packages={currentSlice}
                         currentPath={activeLibraryPath}
                         totalCount={packages.length}

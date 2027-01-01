@@ -88,6 +88,25 @@ export interface ScanStageProgress {
     done: boolean;
 }
 
+/** Who started a scan: the user, opening a library, or an action that changed files. */
+export type ScanReason = 'requested' | 'opened' | 'followup';
+
+/** One scan of the open library and, once it is done, what it found. */
+export interface ScanReport {
+    id: number;
+    library: string;
+    reason: ScanReason;
+    state: 'running' | 'done' | 'stopped' | 'failed';
+    /** Nothing was known about the library before, so nothing counts as new. */
+    isFirst: boolean;
+    total: number;
+    added: number;
+    removed: number;
+    /** Corrupt packages that were not known to be corrupt. */
+    corrupt: number;
+    error?: string;
+}
+
 export interface ScanStages {
     discovery: { current: number; total: number; done: boolean };
     scanning:  { current: number; total: number; done: boolean };

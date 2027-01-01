@@ -104,7 +104,7 @@ export const CleanupScreen = ({ privacy }: { privacy: RowPrivacy }) => {
             return (
                 <CleanupNotice Icon={ScanSearch} title="The last scan did not finish">
                     <p>Every package has to be read before anything can be suggested.</p>
-                    <Button icon={<RefreshCw size={16} />} onClick={() => void scanPackages()}>Scan again</Button>
+                    <Button icon={<RefreshCw size={16} />} onClick={() => void scanPackages('requested')}>Scan again</Button>
                 </CleanupNotice>
             );
         }
@@ -119,7 +119,7 @@ export const CleanupScreen = ({ privacy }: { privacy: RowPrivacy }) => {
                     <h1 className="text-2xl md:text-[30px] leading-9 font-semibold text-content">Cleanup</h1>
                     <p className="truncate text-sm text-soft" title={activeLibraryPath}>{label} · {countOf(packages.length, 'package')}</p>
                 </div>
-                <button onClick={() => void scanPackages()} disabled={loading} aria-label="Scan again" title="Scan again" className="w-10 h-10 shrink-0 grid place-items-center rounded-full text-soft hover:text-content hover:bg-content/10 disabled:opacity-40"><RefreshCw size={18} /></button>
+                <button onClick={() => void scanPackages('requested')} disabled={loading} aria-label="Scan again" title="Scan again" className="w-10 h-10 shrink-0 grid place-items-center rounded-full text-soft hover:text-content hover:bg-content/10 disabled:opacity-40"><RefreshCw size={18} /></button>
             </header>
             {renderBody()}
             <CleanupReviewModal removals={removals} libraryPath={activeLibraryPath} libraryLabel={label} privacy={privacy} onConfirm={confirm} onClose={() => setRemovals(null)} />

@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, LayoutGrid, List, RefreshCw, X } from 'lucide-react';
-import { ScanProgressBar } from '../../components/common/ScanProgressBar';
+import { AlertTriangle, LayoutGrid, List, RefreshCw, Square } from 'lucide-react';
 import { useFilterContext } from '../../context/FilterContext';
 import { usePackageContext } from '../../context/PackageContext';
 import { useIsPhone } from '../../hooks/useIsPhone';
@@ -74,16 +73,11 @@ const ViewToggle = ({ viewMode, setViewMode }: Pick<FilterToolbarProps, 'viewMod
 );
 
 const ScanControls = () => {
-    const { loading, scanStages, scanPackages, cancelScan } = usePackageContext();
-    if (!loading) {
-        return <button onClick={() => scanPackages()} aria-label="Refresh packages" title="Refresh packages" className={iconButton}><RefreshCw size={18} /></button>;
+    const { loading, scanReport, scanPackages, cancelScan } = usePackageContext();
+    if (scanReport?.state === 'running') {
+        return <button onClick={() => cancelScan()} aria-label="Stop the scan" title="Stop the scan" className={clsx(iconButton, 'hover:text-danger hover:bg-danger/10')}><Square size={14} fill="currentColor" /></button>;
     }
-    return (
-        <div className="shrink-0 flex items-center gap-1">
-            <ScanProgressBar stages={scanStages} variant="circular" />
-            <button onClick={() => cancelScan()} aria-label="Cancel scan" title="Cancel scan" className={clsx(iconButton, 'hover:text-danger hover:bg-danger/10')}><X size={18} /></button>
-        </div>
-    );
+    return <button onClick={() => scanPackages('requested')} disabled={loading} aria-label="Refresh packages" title="Refresh packages" className={clsx(iconButton, 'disabled:opacity-40')}><RefreshCw size={18} /></button>;
 };
 
 const CategoryRow = () => {
