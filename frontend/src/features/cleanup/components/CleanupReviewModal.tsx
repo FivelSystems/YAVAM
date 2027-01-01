@@ -9,8 +9,8 @@ import { MAIN_FOLDER_LABEL } from './KeepRulePicker';
 import { shownFileName } from './shownName';
 
 const Warning = ({ children }: { children: React.ReactNode }) => (
-    <p className="flex items-start gap-2.5 p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/20 text-sm text-yellow-200">
-        <AlertTriangle size={16} className="shrink-0 mt-0.5 text-yellow-400" /><span>{children}</span>
+    <p className="flex items-start gap-2.5 p-3 rounded-lg bg-warning/15 text-sm text-warning">
+        <AlertTriangle size={16} className="shrink-0 mt-0.5 text-warning" /><span>{children}</span>
     </p>
 );
 
@@ -44,10 +44,10 @@ export const CleanupReviewModal = ({ removals, libraryPath, libraryLabel, privac
             size="lg"
             title={`Delete ${countOf(planned.length, 'file')}?`}
             description={`From ${libraryLabel}, ${formatBytes(bytes, 1)}`}
-            footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="danger" onClick={onConfirm}>Delete {countOf(planned.length, 'file')}</Button></>}
+            footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="dangerFill" onClick={onConfirm}>Delete {countOf(planned.length, 'file')}</Button></>}
         >
             <div className="grid gap-4">
-                <p className="text-sm text-gray-400">They go to the Recycle Bin. The space is free once you empty it. Each file is checked again first, and left alone if it changed.</p>
+                <p className="text-sm text-soft">They go to the Recycle Bin. The space is free once you empty it. Each file is checked again first, and left alone if it changed.</p>
                 {lost > 0 && <Warning>{countOf(lost, 'package')} will have no copy left in this library.</Warning>}
                 {switchedOff > 0 && <Warning>{countOf(switchedOff, 'package')} will only be left as a disabled file, so VaM will stop loading {switchedOff === 1 ? 'it' : 'them'}.</Warning>}
                 {renamed > 0 && <Warning>{countOf(renamed, 'package')} will only be left under another file name, so VaM may not find {renamed === 1 ? 'it' : 'them'}.</Warning>}
@@ -55,12 +55,12 @@ export const CleanupReviewModal = ({ removals, libraryPath, libraryLabel, privac
                     const ofKind = planned.filter(({ finding }) => finding.kind === id);
                     return ofKind.length > 0 && (
                         <section key={id} aria-label={label} className="grid gap-1">
-                            <h3 className="text-sm font-semibold text-gray-200">{label} <span className="font-normal text-gray-500">{ofKind.length.toLocaleString()}</span></h3>
-                            <ul className="max-h-48 overflow-y-auto custom-scrollbar rounded-lg bg-gray-900/50 divide-y divide-gray-700/50">
+                            <h3 className="text-sm font-semibold text-content">{label} <span className="font-normal text-muted">{ofKind.length.toLocaleString()}</span></h3>
+                            <ul className="max-h-48 overflow-y-auto custom-scrollbar rounded-lg bg-content/5">
                                 {ofKind.map(removal => (
                                     <li key={removal.finding.pkg.filePath} className="px-3 py-2 text-xs">
-                                        <span className="block text-gray-200 [overflow-wrap:anywhere]">{shownFileName(removal.finding.pkg.fileName, privacy)}</span>
-                                        <span className="block text-gray-500">{placeOf(removal.finding.pkg)} · {describe(removal)}</span>
+                                        <span className="block text-content [overflow-wrap:anywhere]">{shownFileName(removal.finding.pkg.fileName, privacy)}</span>
+                                        <span className="block text-muted">{placeOf(removal.finding.pkg)} · {describe(removal)}</span>
                                     </li>
                                 ))}
                             </ul>

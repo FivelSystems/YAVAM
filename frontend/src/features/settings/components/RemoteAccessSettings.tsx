@@ -118,35 +118,35 @@ function PairingPanel({ state, api, refreshState }: {
             tooltip="Sign in a phone or tablet with a one-time code instead of the password."
         >
             {!canPair ? (
-                <p className="text-xs text-orange-300 bg-orange-900/20 border border-orange-900/30 p-2 rounded">
+                <p className="text-xs text-warning bg-warning/10 border border-warning/10 p-2 rounded">
                     Set an administrator password first (Settings &gt; Security). Pairing and remote sign-in stay disabled until then.
                 </p>
             ) : (
                 <div className="space-y-3">
                     {grant && (
-                        <div className="text-center bg-gray-900 border border-gray-700 rounded-lg p-4 space-y-1">
+                        <div className="text-center bg-canvas border border-line rounded-lg p-4 space-y-1">
                             <div
                                 aria-label="Pairing code"
-                                className="text-3xl sm:text-4xl font-mono font-bold tracking-widest text-white select-all"
+                                className="text-3xl sm:text-4xl font-mono font-bold tracking-widest text-content select-all"
                             >
                                 {grant.code}
                             </div>
-                            <div className="text-xs text-gray-400" aria-live="off">
+                            <div className="text-xs text-soft" aria-live="off">
                                 Expires in {formatCountdown(secondsLeft)}
                             </div>
                         </div>
                     )}
 
                     {!grant && state.pairing?.active && (
-                        <p className="text-xs text-gray-400">
+                        <p className="text-xs text-soft">
                             A code is currently active, but it can only be shown when it is created. Generate a new one to see it.
                         </p>
                     )}
-                    {expired && <p className="text-xs text-gray-400">The code expired. Generate a new one if needed.</p>}
-                    {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
+                    {expired && <p className="text-xs text-soft">The code expired. Generate a new one if needed.</p>}
+                    {error && <p role="alert" className="text-xs text-danger">{error}</p>}
 
                     <div className="flex items-center justify-between gap-3 flex-wrap">
-                        <p className="text-xs text-orange-300 flex items-start gap-2 flex-1 min-w-[12rem]">
+                        <p className="text-xs text-warning flex items-start gap-2 flex-1 min-w-[12rem]">
                             <AlertTriangle size={14} className="shrink-0 mt-0.5" />
                             <span>
                                 Anyone on your network who enters this code before it expires gets access to your library.
@@ -205,7 +205,7 @@ function BindAddressSetting({ state, api, refreshState }: {
         <SettingGroup title="Listen address" tooltip="Which network interfaces the web server accepts connections on.">
             <div className="space-y-2 px-1" role="radiogroup" aria-label="Listen address">
                 {BIND_OPTIONS.map(option => (
-                    <label key={option.mode} className="flex items-start gap-3 cursor-pointer text-sm text-gray-200">
+                    <label key={option.mode} className="flex items-start gap-3 cursor-pointer text-sm text-content">
                         <input
                             type="radio"
                             name="server-bind-mode"
@@ -216,7 +216,7 @@ function BindAddressSetting({ state, api, refreshState }: {
                         />
                         <span>
                             {option.label}
-                            <span className="block text-xs text-gray-500">{option.hint}</span>
+                            <span className="block text-xs text-muted">{option.hint}</span>
                         </span>
                     </label>
                 ))}
@@ -232,7 +232,7 @@ function BindAddressSetting({ state, api, refreshState }: {
                     />
                 )}
 
-                {error && <p role="alert" className="text-xs text-red-400 bg-red-900/20 border border-red-900/30 p-2 rounded">{error}</p>}
+                {error && <p role="alert" className="text-xs text-danger bg-danger/10 border border-danger/10 p-2 rounded">{error}</p>}
 
                 <div className="flex justify-end">
                     <Button size="sm" onClick={apply} loading={saving} disabled={unchanged || !requested}>
@@ -292,7 +292,7 @@ export default function RemoteAccessSettings() {
 
     if (!api) return null;
     if (loadError && !state) {
-        return <p role="alert" className="text-xs text-red-400">Could not load remote access settings: {loadError}</p>;
+        return <p role="alert" className="text-xs text-danger">Could not load remote access settings: {loadError}</p>;
     }
     if (!state) return null;
 
@@ -315,7 +315,7 @@ export default function RemoteAccessSettings() {
                 </SettingItem>
                 <p className={clsx(
                     "text-xs flex items-start gap-2 p-2 rounded",
-                    state.allowRemotePasswordLogin ? "bg-red-900/20 border border-red-900/30 text-red-300" : "text-gray-500"
+                    state.allowRemotePasswordLogin ? "bg-danger/10 border border-danger/10 text-danger" : "text-muted"
                 )}>
                     <ShieldAlert size={14} className="shrink-0 mt-0.5" />
                     <span>
@@ -323,7 +323,7 @@ export default function RemoteAccessSettings() {
                         Pairing codes are the safer way to add a device.
                     </span>
                 </p>
-                {toggleError && <p role="alert" className="text-xs text-red-400 mt-2">{toggleError}</p>}
+                {toggleError && <p role="alert" className="text-xs text-danger mt-2">{toggleError}</p>}
             </SettingGroup>
 
             <BindAddressSetting state={state} api={api} refreshState={refreshState} />

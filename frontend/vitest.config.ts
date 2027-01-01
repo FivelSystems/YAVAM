@@ -5,6 +5,7 @@ import path from 'path';
 
 export default defineConfig({
     plugins: [react()],
+    server: { fs: { allow: ['..'] } }, // The app icon test reads `build/`.
     test: {
         globals: true,
         environment: 'jsdom',

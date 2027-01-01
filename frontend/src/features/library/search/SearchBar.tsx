@@ -45,7 +45,7 @@ const ResultCount = () => {
     const { filteredPkgs, searchQuery } = useFilterContext();
     const total = packages.length.toLocaleString();
     return (
-        <span aria-live="polite" className="hidden min-[900px]:inline shrink-0 text-xs text-gray-400 whitespace-nowrap tabular-nums">
+        <span aria-live="polite" className="hidden min-[900px]:inline shrink-0 text-xs text-soft whitespace-nowrap tabular-nums">
             {searchQuery.trim() ? `${filteredPkgs.length.toLocaleString()} of ${total}` : `${total} ${packages.length === 1 ? 'package' : 'packages'}`}
         </span>
     );
@@ -228,20 +228,20 @@ export const SearchBar = () => {
     );
     const foldedTerms = terms.slice(0, foldedCount);
     const placeholder = terms.length > 0 ? (isPhone ? '' : 'Add more') : isPhone ? 'Search' : 'Search packages, creators or tags';
-    const surfaceShape = 'z-50 bg-gray-800 border border-gray-700 rounded-lg shadow-xl max-md:fixed max-md:inset-x-3 md:absolute md:top-full md:mt-2 md:left-0 md:right-0 md:min-w-[480px]';
+    const surfaceShape = 'z-50 bg-float rounded-2xl shadow-floating animate-pop max-md:fixed max-md:inset-x-3 md:absolute md:top-full md:mt-2 md:left-0 md:right-0 md:min-w-[480px]';
 
     return (
         <div ref={rootRef} className="relative min-w-0 flex-1 md:flex-[6_1_420px] md:max-w-[900px]">
-            {isPhone && isFiltersOpen && <div className="fixed inset-0 z-40 bg-black/60" onClick={() => setSurface('closed')} />}
-            <div className={clsx('flex items-center gap-2 h-11 md:h-10 pl-3 pr-1 bg-gray-700 rounded-lg ring-1', surface === 'closed' ? 'ring-transparent' : 'relative z-50 ring-blue-500/60')}>
-                <Search size={18} className={clsx('text-gray-400 shrink-0', terms.length > 0 && 'max-md:hidden')} />
+            {isPhone && isFiltersOpen && <div className="fixed inset-0 z-40 bg-shade/70 backdrop-blur-sm" onClick={() => setSurface('closed')} />}
+            <div className={clsx('flex items-center gap-2 h-[46px] pl-4 pr-1.5 bg-raised/80 rounded-pill ring-inset', surface !== 'closed' && 'relative z-50 max-md:bg-raised ring-2 ring-accent shadow-[0_0_0_5px_color-mix(in_srgb,var(--accent)_15%,transparent)]')}>
+                <Search size={18} className={clsx('text-soft shrink-0', terms.length > 0 && 'max-md:hidden')} />
                 <div ref={lineRef} className="flex items-center gap-1.5 flex-1 min-w-0 h-full overflow-hidden">
                     {foldedTerms.length > 0 && <FoldedTerms terms={foldedTerms} onOpen={() => setSurface('filters')} />}
                     {terms.slice(foldedCount).map(renderTerm)}
                     <input
                         id="search-input"
                         ref={inputRef}
-                        className="flex-1 min-w-[40px] h-full bg-transparent outline-none text-sm text-ellipsis placeholder-gray-500 text-gray-200"
+                        className="flex-1 min-w-[40px] h-full bg-transparent outline-none text-sm text-ellipsis placeholder-muted text-content"
                         placeholder={placeholder}
                         aria-label="Search packages"
                         value={draft}
@@ -256,7 +256,7 @@ export const SearchBar = () => {
                 </div>
                 {!isPhone && <ResultCount />}
                 {(terms.length > 0 || draft) && (
-                    <button type="button" onClick={clearAll} aria-label="Clear search" title="Clear search" className="p-1.5 rounded text-gray-400 hover:text-white transition-colors shrink-0">
+                    <button type="button" onClick={clearAll} aria-label="Clear search" title="Clear search" className="p-1.5 rounded-full text-soft hover:text-content hover:bg-content/10 transition-colors shrink-0">
                         <X size={15} />
                     </button>
                 )}
@@ -269,18 +269,18 @@ export const SearchBar = () => {
                     aria-label="Filters"
                     title="Filters. Right-click for actions on all packages."
                     className={clsx(
-                        'h-9 md:h-8 px-2.5 shrink-0 inline-flex items-center gap-2 rounded-md text-sm font-medium transition-colors',
-                        isFiltersOpen ? 'bg-blue-600 text-white' : 'bg-gray-600/70 text-gray-200 hover:bg-gray-600 hover:text-white',
+                        'h-[34px] px-3 shrink-0 inline-flex items-center gap-2 rounded-xl font-display text-sm font-medium transition-colors',
+                        isFiltersOpen ? 'bg-accent text-accent-ink' : 'bg-content/10 text-content hover:bg-content/15',
                     )}
                 >
                     <SlidersHorizontal size={16} />
-                    <span className="hidden min-[1100px]:inline">Filters</span>
+                    <span className="hidden min-[1280px]:inline">Filters</span>
                 </button>
             </div>
             <TermRuler terms={terms} rulerRef={rulerRef} />
 
             {suggestions.length > 0 && (
-                <ul className={clsx(surfaceShape, 'max-h-80 overflow-y-auto py-1 custom-scrollbar')} style={isPhone ? { top: phoneSurfaceTop } : undefined}>
+                <ul className={clsx(surfaceShape, 'max-h-80 overflow-y-auto p-2 custom-scrollbar')} style={isPhone ? { top: phoneSurfaceTop } : undefined}>
                     {suggestions.map((s, i) => (
                         <li key={s.insertText}>
                             <button
@@ -290,13 +290,13 @@ export const SearchBar = () => {
                                 onClick={() => applySuggestion(s)}
                                 onMouseEnter={() => setHighlight(i)}
                                 className={clsx(
-                                    'w-full min-h-[44px] md:min-h-[34px] flex items-center px-3 text-sm text-left transition-colors',
-                                    i === highlight ? 'bg-blue-600/20 text-blue-200' : 'text-gray-200 hover:bg-gray-700',
+                                    'w-full min-h-[44px] md:min-h-[34px] flex items-center px-3 rounded-lg text-sm font-semibold text-left',
+                                    i === highlight ? 'bg-accent/20 text-accent-text' : 'text-content',
                                 )}
                             >
-                                <span className="text-gray-500 shrink-0">{s.field}:</span>
+                                <span className="text-muted shrink-0">{s.field}:</span>
                                 {s.kind === 'value' && <span className="truncate">{s.label}</span>}
-                                <span className="ml-auto pl-3 text-xs text-gray-500 shrink-0 tabular-nums">{s.total?.toLocaleString() ?? s.detail}</span>
+                                <span className="ml-auto pl-3 text-xs text-muted shrink-0 tabular-nums">{s.total?.toLocaleString() ?? s.detail}</span>
                             </button>
                         </li>
                     ))}
@@ -319,7 +319,7 @@ export const SearchBar = () => {
                     />
                     {/* Only a phone hides the packages behind the panel. Elsewhere they change beside it. */}
                     {isPhone && (
-                        <footer className="shrink-0 flex gap-2 p-3 border-t border-gray-700">
+                        <footer className="shrink-0 flex gap-2 p-3">
                             <Button variant="secondary" onClick={clearAll} disabled={!searchQuery.trim()}>Clear</Button>
                             <Button variant="primary" onClick={() => setSurface('closed')} className="flex-1">
                                 Show {filteredPkgs.length.toLocaleString()} {filteredPkgs.length === 1 ? 'package' : 'packages'}

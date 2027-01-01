@@ -59,7 +59,7 @@ We separate "System Configuration" from "User Preferences".
 
 ### Scalability: How to add more settings?
 We follow the **Domain Grouping** pattern. Do not add everything to one file.
-*   **New Theme Settings?** Create `useThemeSettings.ts` (Primary Color, Font Size).
+*   **New Theme Settings?** Extend `src/features/appearance/` and read them with `useAppearance()`. See [design/theming.md](../design/theming.md).
 *   **New Network Settings?** Create `useNetworkSettings.ts` (Timeout, Retry Count).
 *   **Need to see EVERYTHING?** (e.g., for a "Reset All" button) -> Create a `useAllSettings()` hook that simply calls `usePrivacySettings()`, `useLayoutSettings()`, etc., and returns them together. This gives you flexibility without coupling.
 

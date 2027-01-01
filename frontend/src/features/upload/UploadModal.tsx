@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { X, Upload, Trash2, File as FileIcon, RefreshCw, Folder, ChevronDown, CheckCircle, AlertOctagon } from 'lucide-react';
+import { Upload, Trash2, File as FileIcon, RefreshCw, Folder, ChevronDown, CheckCircle, AlertOctagon } from 'lucide-react';
+import { CloseButton } from '../../components/ui/CloseButton';
 import { clsx } from 'clsx';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useToasts } from '../../context/ToastContext';
@@ -378,24 +379,22 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
 
     return (
         <AnimatePresence>
-            <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+            <div className="fixed inset-0 z-modal flex items-center justify-center bg-shade/70 backdrop-blur-sm p-4">
                 <motion.div
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.95 }}
-                    className="bg-gray-800 border border-gray-700 rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh]"
+                    className="bg-surface rounded-3xl shadow-floating w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh]"
                     onClick={(e) => e.stopPropagation()}
                 >
                     {/* Header */}
-                    <div className="p-4 border-b border-gray-700 flex justify-between items-center bg-gray-900/50">
-                        <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                            <Upload size={20} className="text-blue-400" />
+                    <div className="p-4 flex justify-between items-center">
+                        <h2 className="text-lg font-bold text-content flex items-center gap-2">
+                            <Upload size={20} className="text-accent-text" />
                             Upload to Library
                         </h2>
                         {!loading && !finishedResult && (
-                            <button onClick={onClose} className="text-gray-400 hover:text-white transition-colors">
-                                <X size={20} />
-                            </button>
+                            <CloseButton onClick={onClose} />
                         )}
                     </div>
 
@@ -422,31 +421,31 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
                     ) : (
                         <div className="flex-1 overflow-hidden flex flex-col p-4 space-y-4">
                             {/* Unified Location Control Bar */}
-                            <div className="flex bg-gray-900/50 border border-gray-700 rounded-lg overflow-visible" ref={dropdownRef}>
+                            <div className="flex bg-content/5 rounded-lg overflow-visible" ref={dropdownRef}>
                                 {/* Library Selector */}
-                                <div className="flex-1 border-r border-gray-700 relative">
+                                <div className="flex-1 min-w-0 border-r border-line relative">
                                     <div
                                         onClick={() => !loading && setIsDropdownOpen(!isDropdownOpen)}
                                         className={clsx(
-                                            "w-full h-full p-3 flex items-center gap-3 cursor-pointer hover:bg-white/5 transition-colors relative",
+                                            "w-full h-full p-3 flex items-center gap-3 cursor-pointer hover:bg-content/5 transition-colors relative",
                                             loading && "opacity-50 cursor-not-allowed"
                                         )}
                                     >
-                                        <div className="p-2 bg-blue-500/20 text-blue-400 rounded-lg shrink-0">
+                                        <div className="p-2 bg-accent/20 text-accent-text rounded-lg shrink-0">
                                             <Folder size={20} />
                                         </div>
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center gap-2">
-                                                <span className="font-medium text-white truncate">{getLibName(selectedLib)}</span>
-                                                <ChevronDown size={14} className={clsx("text-gray-500 transition-transform", isDropdownOpen && "rotate-180")} />
+                                                <span className="font-medium text-content truncate">{getLibName(selectedLib)}</span>
+                                                <ChevronDown size={14} className={clsx("text-muted transition-transform", isDropdownOpen && "rotate-180")} />
                                             </div>
-                                            <div className="text-xs text-gray-500 truncate">{selectedLib}</div>
+                                            <div className="text-xs text-muted truncate">{selectedLib}</div>
                                         </div>
                                     </div>
 
                                     {/* Dropdown Menu */}
                                     {isDropdownOpen && (
-                                        <div className="absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-20 max-h-48 overflow-y-auto custom-scrollbar">
+                                        <div className="absolute top-full left-0 right-0 mt-1 bg-float rounded-lg shadow-floating z-20 max-h-48 overflow-y-auto custom-scrollbar">
                                             {libraries.map(lib => (
                                                 <div
                                                     key={lib}
@@ -454,16 +453,16 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
                                                         setSelectedLib(lib);
                                                         setIsDropdownOpen(false);
                                                     }}
-                                                    className="p-3 hover:bg-gray-700 cursor-pointer flex items-center gap-3"
+                                                    className="p-3 hover:bg-raised cursor-pointer flex items-center gap-3"
                                                 >
-                                                    <Folder size={16} className={lib.replace(/\\/g, '/').toLowerCase() === selectedLib.replace(/\\/g, '/').toLowerCase() ? "text-blue-400" : "text-gray-500"} />
+                                                    <Folder size={16} className={lib.replace(/\\/g, '/').toLowerCase() === selectedLib.replace(/\\/g, '/').toLowerCase() ? "text-accent-text" : "text-muted"} />
                                                     <div className="min-w-0">
-                                                        <div className={clsx("text-sm font-medium", lib.replace(/\\/g, '/').toLowerCase() === selectedLib.replace(/\\/g, '/').toLowerCase() ? "text-white" : "text-gray-300")}>
+                                                        <div className={clsx("text-sm font-medium", lib.replace(/\\/g, '/').toLowerCase() === selectedLib.replace(/\\/g, '/').toLowerCase() ? "text-content" : "text-soft")}>
                                                             {getLibName(lib)}
                                                         </div>
-                                                        <div className="text-xs text-gray-500 truncate">{lib}</div>
+                                                        <div className="text-xs text-muted truncate">{lib}</div>
                                                     </div>
-                                                    {lib.replace(/\\/g, '/').toLowerCase() === selectedLib.replace(/\\/g, '/').toLowerCase() && <CheckCircle size={14} className="text-blue-400 ml-auto" />}
+                                                    {lib.replace(/\\/g, '/').toLowerCase() === selectedLib.replace(/\\/g, '/').toLowerCase() && <CheckCircle size={14} className="text-accent-text ml-auto" />}
                                                 </div>
                                             ))}
                                         </div>
@@ -471,22 +470,22 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
                                 </div>
 
                                 {/* Space Info Section */}
-                                <div className="w-40 p-3 flex flex-col justify-center bg-gray-900/30">
+                                <div className="w-28 sm:w-40 shrink-0 p-3 flex flex-col justify-center bg-canvas/30">
                                     <div className="flex items-center justify-between mb-1">
-                                        <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Storage</span>
-                                        <button onClick={checkContext} disabled={loading} className="text-gray-500 hover:text-white" title="Refresh">
+                                        <span className="text-[10px] uppercase font-bold text-muted tracking-wider">Storage</span>
+                                        <button onClick={checkContext} disabled={loading} aria-label="Refresh free space" title="Refresh" className="p-1 -m-1 text-muted hover:text-content">
                                             <RefreshCw size={12} className={isCheckingSpace ? "animate-spin" : ""} />
                                         </button>
                                     </div>
                                     <div className={clsx(
                                         "text-sm font-bold truncate flex items-center gap-2",
-                                        !diskSpace ? "text-red-400" :
-                                            (diskSpace.free < totalSize) ? "text-red-500" : "text-green-400"
+                                        !diskSpace ? "text-danger" :
+                                            (diskSpace.free < totalSize) ? "text-danger" : "text-go"
                                     )}>
                                         {!diskSpace ? "Unavailable" : formatBytes(diskSpace.free)}
                                     </div>
                                     {isSpaceCritical && diskSpace && (
-                                        <div className="text-[10px] text-red-400 mt-1 leading-tight flex items-center gap-1">
+                                        <div className="text-[10px] text-danger mt-1 leading-tight flex items-center gap-1">
                                             <AlertOctagon size={10} /> Full
                                         </div>
                                     )}
@@ -495,9 +494,9 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
 
 
                             {/* Staging List */}
-                            <div className="flex-1 bg-gray-900/50 rounded-lg border border-gray-700 overflow-y-auto custom-scrollbar p-2 space-y-1 relative">
+                            <div className="flex-1 bg-content/5 rounded-lg overflow-y-auto custom-scrollbar p-2 space-y-1 relative">
                                 {queue.length === 0 ? (
-                                    <div className="h-full flex flex-col items-center justify-center text-gray-500 border-2 border-dashed border-gray-700 rounded-lg m-2">
+                                    <div className="h-full flex flex-col items-center justify-center text-muted border-2 border-dashed border-line rounded-lg m-2">
                                         <Upload size={32} className="mb-2 opacity-50" />
                                         <p>Drop more files here</p>
                                     </div>
@@ -507,18 +506,18 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
                                             key={f.id}
                                             className={clsx(
                                                 "flex items-center justify-between p-2 rounded border transition-colors group",
-                                                f.isDuplicate ? "bg-yellow-500/10 border-yellow-500/30" : "bg-gray-800/50 border-gray-700/50 hover:border-gray-600"
+                                                f.isDuplicate ? "bg-warning/10 border-warning/30" : "bg-surface/50 border-line/50 hover:border-line-strong"
                                             )}
                                         >
                                             <div className="flex items-center gap-3 overflow-hidden">
-                                                <FileIcon size={16} className={f.isDuplicate ? "text-yellow-500" : "text-blue-400"} />
+                                                <FileIcon size={16} className={f.isDuplicate ? "text-warning" : "text-accent-text"} />
                                                 <div className="min-w-0">
-                                                    <p className={clsx("text-sm truncate", f.isDuplicate ? "text-yellow-200/70" : "text-gray-200")} title={f.name}>
+                                                    <p className={clsx("text-sm truncate", f.isDuplicate ? "text-warning/70" : "text-content")} title={f.name}>
                                                         {f.name}
                                                     </p>
-                                                    <div className="flex gap-2 text-[10px] text-gray-500">
+                                                    <div className="flex gap-2 text-[10px] text-muted">
                                                         <span>{formatBytes(f.size)}</span>
-                                                        {f.isDuplicate && <span className="text-yellow-500 font-bold uppercase tracking-wider">Skip</span>}
+                                                        {f.isDuplicate && <span className="text-warning font-bold uppercase tracking-wider">Skip</span>}
                                                     </div>
                                                 </div>
                                             </div>
@@ -526,7 +525,8 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
                                             {!f.isDuplicate && (
                                                 <button
                                                     onClick={() => removeFile(f.id)}
-                                                    className="text-gray-500 hover:text-red-400 p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                    aria-label={`Remove ${f.name}`}
+                                                    className="shrink-0 p-2 text-muted hover:text-danger md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                                                 >
                                                     <Trash2 size={14} />
                                                 </button>
@@ -537,7 +537,7 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
                             </div>
 
                             {/* Queue Stats */}
-                            <div className="flex justify-between items-center text-xs text-gray-500 px-1">
+                            <div className="flex justify-between items-center text-xs text-muted px-1">
                                 <span>{validCount} files to install {duplicateCount > 0 && `(${duplicateCount} skipped)`}</span>
                                 <span>Total Size: {formatBytes(totalSize)}</span>
                             </div>
@@ -547,33 +547,33 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
                     {/* Footer Actions (Show if NOT finished) */}
                     {!finishedResult && (
                         loading ? (
-                            <div className="p-4 bg-gray-900/80 border-t border-gray-700">
+                            <div className="p-4 bg-canvas/80 border-t border-line">
                                 <div className="space-y-2">
-                                    <div className="flex justify-between text-xs text-gray-400 uppercase font-bold tracking-wider">
+                                    <div className="flex justify-between text-xs text-soft uppercase font-bold tracking-wider">
                                         <span>Installing...</span>
                                         <span>{installProgress ? Math.round((installProgress.current / installProgress.total) * 100) : 0}%</span>
                                     </div>
-                                    <div className="h-2 bg-gray-700 rounded-full overflow-hidden">
+                                    <div className="h-2 bg-raised rounded-full overflow-hidden">
                                         <div
-                                            className="h-full bg-blue-500 transition-all duration-300 ease-out"
+                                            className="h-full bg-accent transition-all duration-300 ease-out"
                                             style={{ width: `${installProgress ? (installProgress.current / installProgress.total) * 100 : 0}%` }}
                                         />
                                     </div>
-                                    <p className="text-center text-xs text-gray-500">
+                                    <p className="text-center text-xs text-muted">
                                         {installProgress?.current || 0} / {installProgress?.total || validCount} processed
                                     </p>
                                 </div>
                             </div>
                         ) : (
-                            <div className="p-4 border-t border-gray-700 bg-gray-900/50 flex justify-end gap-3">
+                            <div className="p-4 flex justify-end gap-3">
                                 <button
                                     onClick={handleInstall}
                                     disabled={!canInstall}
                                     className={clsx(
                                         "w-full py-3 rounded-lg font-bold text-shadow transition-all shadow-lg flex items-center justify-center gap-2",
                                         !canInstall
-                                            ? "bg-gray-700 text-gray-500 cursor-not-allowed opacity-50"
-                                            : "bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-blue-900/20"
+                                            ? "bg-raised text-muted cursor-not-allowed opacity-50"
+                                            : "bg-gloss hover:brightness-110 text-accent-ink shadow-gloss"
                                     )}
                                 >
                                     {isSpaceUnavailable ? "Library Unavailable" :

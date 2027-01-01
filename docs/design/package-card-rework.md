@@ -1,7 +1,8 @@
 # Design: Package card rework (phase 3)
 
-> **Status:** Draft — open decisions listed at the end are unresolved, including
-> one roadmap conflict that needs reconciling before implementation starts.
+> **Status:** Superseded in part. The cards were rebuilt in
+> `frontend/src/features/library/components/card/`; where this document differs, the
+> code is current.
 > **Roadmap:** [SQLite foundation + card rework](../roadmap/sqlite-foundation.md)
 > (Now) is where "card rework" is tracked; this phase also delivers the mobile
 > entry point promised by [Favourites, ratings, license filter](../roadmap/ratings-favorites.md)

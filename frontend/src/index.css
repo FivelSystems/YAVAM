@@ -3,41 +3,64 @@
 @tailwind utilities;
 
 :root {
-    font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-    line-height: 1.5;
-    font-weight: 400;
-
+    --round: 1;
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    /* Shown only until the saved theme is applied, so the window does not open white. */
+    background-color: var(--bg, #1a0e15);
+    color: var(--text, #fff1ea);
     color-scheme: dark;
-    color: rgba(255, 255, 255, 0.87);
-    background-color: #242424;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+:root[data-motion="calm"] {
+    --spring: ease-out;
 }
 
 body {
     margin: 0;
     min-width: 320px;
     min-height: 100vh;
+    font-variant-numeric: tabular-nums;
 }
 
-/* Custom Scrollbars */
+@layer base {
+    h1, h2, h3 {
+        @apply font-display;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: 2px;
+    }
+
+    input[type="range"] {
+        accent-color: var(--accent);
+    }
+}
+
+/* Fredoka has narrow spaces. */
+h1, h2, h3, .font-display {
+    word-spacing: .12em;
+}
+
 ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 10px;
+    height: 10px;
 }
 
 ::-webkit-scrollbar-track {
-    background: #111827;
-    /* gray-900 */
+    background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-    background: #374151;
-    /* gray-700 */
-    border-radius: 4px;
+    background: var(--line) content-box;
+    border: 3px solid transparent;
+    border-radius: 9px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: #4b5563;
-    /* gray-600 */
+    background-color: var(--line-strong);
 }
 
 /* Wails Drag Region */
@@ -45,36 +68,21 @@ body {
     --wails-draggable: drag;
 }
 
-/* Neon Pulse Animation for Package Location */
-@keyframes neon-flash {
-    0% {
-        box-shadow: 0 0 0 0px rgba(236, 72, 153, 0);
-        border-color: rgba(236, 72, 153, 0) !important;
-    }
-
-    20% {
-        box-shadow: 0 0 15px 2px rgba(236, 72, 153, 0.6), inset 0 0 10px rgba(236, 72, 153, 0.2);
-        border-color: rgba(236, 72, 153, 1) !important;
-    }
-
-    50% {
-        box-shadow: 0 0 20px 4px rgba(236, 72, 153, 0.8), inset 0 0 20px rgba(236, 72, 153, 0.3);
-        border-color: rgba(236, 72, 153, 1) !important;
-    }
-
-    80% {
-        box-shadow: 0 0 15px 2px rgba(236, 72, 153, 0.6), inset 0 0 10px rgba(236, 72, 153, 0.2);
-        border-color: rgba(236, 72, 153, 1) !important;
-    }
-
-    100% {
-        box-shadow: 0 0 0 0px rgba(236, 72, 153, 0);
-        border-color: rgba(236, 72, 153, 0) !important;
-    }
+/* Movement turned off in the settings. Spinners keep turning: they say that something is still working. */
+:root[data-motion="off"] *:not(.animate-spin),
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
 }
 
-.animate-neon-flash {
-    animation: neon-flash 3s ease-out forwards;
+@media (prefers-reduced-motion: reduce) {
+    *:not(.animate-spin), *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
 }
 
 /* Shared scan-progress shimmer. Applied only to cards still waiting on scan
@@ -98,7 +106,7 @@ body {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 8%, transparent), transparent);
     animation: scan-shimmer 1.6s linear infinite;
 }
 

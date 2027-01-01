@@ -23,11 +23,11 @@ export const SettingGroup = ({
 }: SettingGroupProps) => {
     const [showTooltip, setShowTooltip] = useState(false);
 
-    const baseStyle = "rounded-xl p-2 border space-y-1 transition-all";
+    const baseStyle = "rounded-2xl p-3 space-y-1 transition-all";
     const variants = {
-        default: "bg-gray-700/20 border-gray-700/50",
-        danger: "bg-red-900/10 border-red-900/30",
-        info: "bg-blue-900/10 border-blue-900/30",
+        default: "bg-content/5",
+        danger: "bg-danger/10",
+        info: "bg-accent/10",
     };
 
     return (
@@ -49,12 +49,12 @@ export const SettingGroup = ({
                                     size={12}
                                     className={clsx(
                                         "transition-colors cursor-help",
-                                        variant === 'danger' ? "text-red-400/50 hover:text-red-400" : "text-gray-600 hover:text-gray-400",
-                                        showTooltip ? (variant === 'danger' ? "text-red-400" : "text-blue-400") : ""
+                                        variant === 'danger' ? "text-danger/50 hover:text-danger" : "text-muted hover:text-soft",
+                                        showTooltip ? (variant === 'danger' ? "text-danger" : "text-accent-text") : ""
                                     )}
                                 />
                                 <div className={clsx(
-                                    "absolute left-0 top-6 w-64 bg-black/90 border border-gray-700 text-xs text-gray-300 p-2 rounded shadow-xl z-50 pointer-events-none transition-opacity duration-200",
+                                    "absolute left-0 top-6 w-64 bg-content text-inverse text-xs font-semibold p-3 rounded-md shadow-xl z-50 pointer-events-none transition-opacity duration-200",
                                     showTooltip ? "opacity-100" : "opacity-0 invisible"
                                 )}>
                                     {tooltip}
@@ -63,8 +63,8 @@ export const SettingGroup = ({
                         )}
 
                         {title && <h4 className={clsx(
-                            "text-xs font-bold uppercase tracking-wider",
-                            variant === 'danger' ? "text-red-300" : "text-gray-500"
+                            "font-display text-[15px] font-medium",
+                            variant === 'danger' ? "text-danger" : "text-content"
                         )}>{title}</h4>}
                     </div>
                     {action && <div>{action}</div>}
@@ -74,8 +74,7 @@ export const SettingGroup = ({
             {/* Divider if header exists and children exist */}
             {(title || tooltip || action) && children && (
                 <div className={clsx(
-                    "border-t pt-2 mt-2",
-                    variant === 'danger' ? "border-red-900/30" : "border-gray-700/50"
+                    "pt-1"
                 )}>
                     {children}
                 </div>

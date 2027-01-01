@@ -1,67 +1,86 @@
-import { useState } from 'react';
-import { Minus, Square, X, Pin } from 'lucide-react';
-import { WindowMinimise, WindowToggleMaximise, Quit } from '../../wailsjs/runtime/runtime';
+import { ReactNode, useEffect, useState } from 'react';
+import clsx from 'clsx';
+import { Copy, Minus, Pin, Square, X } from 'lucide-react';
+import { WindowIsMaximised, WindowMinimise, WindowToggleMaximise, Quit } from '../../wailsjs/runtime/runtime';
+import { Logo } from './Logo';
 
+interface WindowButtonProps {
+    label: string;
+    onClick: () => void;
+    className?: string;
+    isPressed?: boolean;
+    children: ReactNode;
+}
+
+const WindowButton = ({ label, onClick, className, isPressed, children }: WindowButtonProps) => (
+    <button
+        onClick={onClick}
+        aria-label={label}
+        aria-pressed={isPressed}
+        title={label}
+        className={clsx(
+            'w-[34px] h-[30px] shrink-0 grid place-items-center rounded-lg transition duration-200 ease-spring active:scale-90 focus-visible:-outline-offset-2',
+            className ?? 'text-soft hover:text-content hover:bg-content/10',
+        )}
+    >
+        {children}
+    </button>
+);
+
+/** Windows can also be maximised by dragging or with the keyboard, so the window itself is asked. */
+const useIsMaximised = (isDesktop: boolean) => {
+    const [isMaximised, setIsMaximised] = useState(false);
+    useEffect(() => {
+        if (!isDesktop) return;
+        const update = () => { WindowIsMaximised().then(setIsMaximised).catch(() => setIsMaximised(false)); };
+        update();
+        window.addEventListener('resize', update);
+        return () => window.removeEventListener('resize', update);
+    }, [isDesktop]);
+    return isMaximised;
+};
+
+/** The top edge of the desktop window. Part of the background, so only its buttons stand out. */
 const TitleBar = () => {
-    const [isPinned, setIsPinned] = useState(false);
-
-    const handlePin = async () => {
-        const newState = !isPinned;
-        setIsPinned(newState);
-        // @ts-ignore
-        await window.go.main.App.SetAlwaysOnTop(newState);
-    };
-
-    const handleMaximize = async () => {
-        WindowToggleMaximise();
-    };
-
     // @ts-ignore
-    const isWeb = !window.go;
+    const isDesktop = Boolean(window.go);
+    const [isPinned, setIsPinned] = useState(false);
+    const isMaximised = useIsMaximised(isDesktop);
 
-    if (isWeb) return null;
+    if (!isDesktop) return null;
+
+    const togglePin = async () => {
+        const next = !isPinned;
+        setIsPinned(next);
+        try {
+            // @ts-ignore
+            await window.go.main.App.SetAlwaysOnTop(next);
+        } catch (error) {
+            console.error('Could not change whether the window stays on top:', error);
+            setIsPinned(!next);
+        }
+    };
 
     return (
-        <div className="h-8 bg-gray-900 flex justify-between items-center select-none w-full border-b border-gray-800 z-50">
-            {/* Draggable Area */}
-            <div className="flex-1 h-full wails-drag flex items-center px-4 gap-2">
-                {/* App Icon/Title can go here if desired */}
-                <div className="w-4 h-4 rounded bg-blue-600 shadow-[0_0_10px_rgba(37,99,235,0.5)]"></div>
-                <span className="text-xs font-bold text-gray-400 tracking-wider">YAVAM</span>
+        <div className="group relative z-50 h-[38px] shrink-0 w-full flex items-center gap-0.5 pr-[7px] select-none">
+            <div className="wails-drag flex-1 h-full flex items-center gap-2 pl-[17px]">
+                <Logo className="w-[21px] h-[21px] transition-transform duration-300 ease-spring playful:group-hover:-rotate-6 playful:group-hover:scale-110" />
+                <span className="font-display text-sm font-semibold tracking-wider text-soft">YAVAM</span>
             </div>
-
-            {/* Window Controls - Desktop Only */}
-            {!isWeb && (
-                <div className="flex h-full">
-                    <button
-                        onClick={handlePin}
-                        className={`px-3 h-full flex items-center justify-center transition-colors ${isPinned ? 'text-blue-400 bg-blue-500/10' : 'text-gray-500 hover:bg-gray-800 hover:text-gray-200'
-                            }`}
-                        title={isPinned ? "Unpin from Top" : "Pin to Top"}
-                    >
-                        {isPinned ? <Pin size={14} fill="currentColor" /> : <Pin size={14} />}
-                    </button>
-                    <div className="w-px h-1/2 bg-gray-800 my-auto mx-1"></div>
-                    <button
-                        onClick={WindowMinimise}
-                        className="px-4 h-full flex items-center justify-center text-gray-400 hover:bg-gray-800 hover:text-white transition-colors"
-                    >
-                        <Minus size={16} />
-                    </button>
-                    <button
-                        onClick={handleMaximize}
-                        className="px-4 h-full flex items-center justify-center text-gray-400 hover:bg-gray-800 hover:text-white transition-colors"
-                    >
-                        <Square size={14} />
-                    </button>
-                    <button
-                        onClick={Quit}
-                        className="px-4 h-full flex items-center justify-center text-gray-400 hover:bg-red-600 hover:text-white transition-colors"
-                    >
-                        <X size={16} />
-                    </button>
-                </div>
-            )}
+            <WindowButton
+                label={isPinned ? 'Unpin from Top' : 'Pin to Top'}
+                onClick={togglePin}
+                isPressed={isPinned}
+                className={isPinned ? 'bg-gloss shadow-gloss text-accent-ink' : undefined}
+            >
+                <Pin size={15} className={clsx('transition-transform duration-300 ease-spring', isPinned && '-rotate-[24deg] fill-current')} />
+            </WindowButton>
+            <span className="w-px h-4 mx-1.5 bg-content/15" />
+            <WindowButton label="Minimise" onClick={WindowMinimise}><Minus size={16} /></WindowButton>
+            <WindowButton label={isMaximised ? 'Restore' : 'Maximise'} onClick={WindowToggleMaximise}>
+                {isMaximised ? <Copy size={14} className="-scale-x-100" /> : <Square size={13} />}
+            </WindowButton>
+            <WindowButton label="Close" onClick={Quit} className="text-soft hover:bg-danger hover:text-status-ink"><X size={16} /></WindowButton>
         </div>
     );
 };

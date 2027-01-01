@@ -59,7 +59,7 @@ export const ActionSheet = ({
         <BottomSheet isOpen={!!pkg} title={title} onClose={onClose}>
             {pkg && (
                 <>
-                    <div className="px-4 py-3 flex justify-center border-b border-gray-700/50 shrink-0">
+                    <div className="px-4 pb-2 flex justify-center shrink-0">
                         <RatingFavoriteControl
                             rating={rating}
                             isFavorite={isFavorite}
@@ -70,21 +70,21 @@ export const ActionSheet = ({
                         />
                     </div>
 
-                    <div className="py-2 overflow-y-auto custom-scrollbar">
+                    <div className="px-3 pb-3 overflow-y-auto custom-scrollbar">
                         {items.map(item => (
                             <button
                                 key={item.key}
                                 onClick={() => { item.onClick(); onClose(); }}
                                 className={clsx(
-                                    'w-full flex items-center gap-3 px-4 text-left transition-colors',
+                                    'w-full flex items-center gap-3 px-4 rounded-lg text-left transition-colors',
                                     ROW_MIN_HEIGHT,
                                     item.tone === 'danger'
-                                        ? 'text-red-400 hover:bg-red-500/10'
-                                        : 'text-gray-100 hover:bg-gray-700/60'
+                                        ? 'text-danger hover:bg-danger/10'
+                                        : 'text-content hover:bg-content/10'
                                 )}
                             >
                                 <item.icon size={18} className={item.tone === 'danger' ? undefined : actionIconClassName(item.key, pkg)} />
-                                <span className="text-sm font-medium">{item.label}</span>
+                                <span className="text-[15px] font-semibold">{item.label}</span>
                             </button>
                         ))}
                     </div>

@@ -1,19 +1,23 @@
 import { useState, useEffect, useRef } from 'react';
 
 import Modal from '../../components/ui/Modal';
+import { Button } from '../../components/ui/Button';
 import SettingsSidebar, { SETTINGS_TABS } from './components/SettingsSidebar';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import clsx from 'clsx';
 import ApplicationTab from './tabs/ApplicationTab';
+import AppearanceTab from './tabs/AppearanceTab';
 import PrivacyTab from './tabs/PrivacyTab';
 import NetworkTab from './tabs/NetworkTab';
 import SecurityTab from './tabs/SecurityTab';
 import { useMenuNames } from '../../hooks/useMenuNames';
+import { Appearance } from '../appearance/appearance';
+import { useAppearance } from '../appearance/AppearanceContext';
 import AboutTab from './tabs/AboutTab';
 import KeybindsTab from './tabs/KeybindsTab';
 
-export type SettingsTab = 'application' | 'privacy' | 'network' | 'security' | 'keybinds' | 'about';
+export type SettingsTab = 'application' | 'appearance' | 'privacy' | 'network' | 'security' | 'keybinds' | 'about';
 
 interface SettingsDialogProps {
     isOpen: boolean;
@@ -108,11 +112,13 @@ const SettingsDialog = ({
 
     const [activeTab, setActiveTab] = useState<SettingsTab | null>('application');
     const { hasNames, setHasNames } = useMenuNames();
+    const { appearance, update: setAppearance } = useAppearance();
     const [appVersion, setAppVersion] = useState("");
 
     // Snapshot for Cancel/Revert
     const snapshotRef = useRef<{
         gridSize: number;
+        appearance: Appearance;
         hasNames: boolean;
         itemsPerPage: number;
         minimizeOnClose: boolean;
@@ -130,6 +136,7 @@ const SettingsDialog = ({
         if (isOpen) {
             snapshotRef.current = {
                 gridSize,
+                appearance,
                 hasNames,
                 itemsPerPage,
                 minimizeOnClose,
@@ -148,6 +155,7 @@ const SettingsDialog = ({
         if (snapshotRef.current) {
             const s = snapshotRef.current;
             setGridSize(s.gridSize);
+            setAppearance(s.appearance);
             setHasNames(s.hasNames);
             setItemsPerPage(s.itemsPerPage);
             handleSetMinimize(s.minimizeOnClose);
@@ -164,6 +172,7 @@ const SettingsDialog = ({
 
     const hasChanges = snapshotRef.current ? (
         snapshotRef.current.gridSize !== gridSize ||
+        snapshotRef.current.appearance !== appearance ||
         snapshotRef.current.hasNames !== hasNames ||
         snapshotRef.current.itemsPerPage !== itemsPerPage ||
         snapshotRef.current.minimizeOnClose !== minimizeOnClose ||
@@ -214,6 +223,8 @@ const SettingsDialog = ({
                         addToast={addToast}
                     />
                 );
+            case 'appearance':
+                return <AppearanceTab />;
             case 'privacy':
                 return (
                     <PrivacyTab
@@ -270,26 +281,12 @@ const SettingsDialog = ({
             onClose={onClose}
             title="Settings"
             size="full"
-            className="p-0 overflow-hidden bg-gray-900 border-gray-800"
+            className="p-0 overflow-hidden"
             showCloseButton={true}
             footer={
                 <div className="flex gap-3 w-full justify-end">
-                    <button
-                        onClick={handleCancel}
-                        className="px-4 py-2 rounded-lg text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-800 transition-colors"
-                    >
-                        {hasChanges ? "Cancel" : "Close"}
-                    </button>
-                    <button
-                        onClick={onClose}
-                        disabled={!hasChanges}
-                        className={`px-6 py-2 rounded-lg text-sm font-bold text-white transition-all ${hasChanges
-                            ? "bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-500/20"
-                            : "bg-gray-700 opacity-50 cursor-not-allowed"
-                            }`}
-                    >
-                        Save & Close
-                    </button>
+                    <Button variant="secondary" onClick={handleCancel}>{hasChanges ? "Cancel" : "Close"}</Button>
+                    <Button onClick={onClose} disabled={!hasChanges}>Save & Close</Button>
                 </div>
             }
         >
@@ -306,7 +303,7 @@ const SettingsDialog = ({
                 </div>
 
                 {/* Content Area */}
-                <div className="flex-1 h-full overflow-hidden flex flex-col bg-gray-900/50">
+                <div className="flex-1 h-full overflow-hidden flex flex-col bg-glow-corner">
 
                     {/* Mobile Accordion View */}
                     <div className="md:hidden flex flex-col h-full overflow-y-auto overflow-x-hidden">
@@ -315,12 +312,12 @@ const SettingsDialog = ({
                             const isOpen = activeTab === tab.id;
 
                             return (
-                                <div key={tab.id} className="border-b border-gray-800 last:border-0">
+                                <div key={tab.id} className="border-b border-line/60 last:border-0">
                                     <button
                                         onClick={() => setActiveTab(activeTab === tab.id ? null : tab.id as SettingsTab)}
                                         className={clsx(
                                             "w-full flex items-center justify-between p-4 text-left font-medium transition-colors",
-                                            isOpen ? "bg-gray-800/50 text-white" : "text-gray-400 hover:text-gray-200"
+                                            isOpen ? "bg-content/5 text-content" : "text-soft hover:text-content"
                                         )}
                                     >
                                         <div className="flex items-center gap-3">
@@ -343,7 +340,7 @@ const SettingsDialog = ({
                                                 transition={{ duration: 0.2 }}
                                                 className="overflow-hidden"
                                             >
-                                                <div className="p-4 bg-gray-900/30 border-t border-gray-800">
+                                                <div className="p-4 border-t border-line/60">
                                                     {renderTabContent(tab.id as SettingsTab)}
                                                 </div>
                                             </motion.div>
@@ -366,7 +363,7 @@ const SettingsDialog = ({
                                 className="h-full"
                             >
                                 {activeTab ? renderTabContent(activeTab) : (
-                                    <div className="flex items-center justify-center h-full text-gray-500">
+                                    <div className="flex items-center justify-center h-full text-muted">
                                         Select a tab to view settings
                                     </div>
                                 )}

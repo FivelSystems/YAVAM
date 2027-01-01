@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#172d5e"/><stop offset="1" stop-color="#111827"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.52" r="0.5"><stop offset="0" stop-color="#2563eb" stop-opacity="0.5"/><stop offset="1" stop-color="#2563eb" stop-opacity="0"/></radialGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bed0f9"/><stop offset="1" stop-color="#8cadf4"/></linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5686ef"/><stop offset="1" stop-color="#3b6fdf"/></linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f57af"/><stop offset="1" stop-color="#254489"/></linearGradient>
+  </defs>
+  <rect x="32" y="32" width="960" height="960" rx="232" fill="url(#tile)"/>
+  <rect x="32" y="32" width="960" height="960" rx="232" fill="url(#glow)"/>
+  <path d="M512 176 803 344V680L512 848 221 680V344Z" fill="#3f76ed" fill-opacity="0.16" stroke="#3f76ed" stroke-width="56" stroke-linejoin="round"/>
+  <g stroke-width="20" stroke-linejoin="round">
+    <path d="M512 334 672 426 512 518 352 426Z" fill="url(#top)" stroke="url(#top)"/>
+    <path d="M352 450 500 535V702L352 617Z" fill="url(#left)" stroke="url(#left)"/>
+    <path d="M672 450 524 535V702L672 617Z" fill="url(#right)" stroke="url(#right)"/>
+  </g>
+</svg>

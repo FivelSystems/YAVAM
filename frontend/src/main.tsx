@@ -1,6 +1,8 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.tsx'
+import '@fontsource-variable/fredoka'
+import '@fontsource-variable/nunito'
 import './index.css'
 
 // Helper component to trigger a crash from a child

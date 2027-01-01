@@ -45,13 +45,13 @@ const Console = ({
     return (
         <div className={clsx("flex flex-col", className)}>
             <div className="flex items-center justify-between mb-2">
-                <label className="text-xs uppercase font-bold text-gray-500 flex items-center gap-2">
+                <label className="text-xs uppercase font-bold text-muted flex items-center gap-2">
                     <Terminal size={14} /> {title}
                 </label>
                 {onClear && (
                     <button
                         onClick={onClear}
-                        className="text-xs text-gray-400 hover:text-white flex items-center gap-1 transition-colors"
+                        className="text-xs text-soft hover:text-content flex items-center gap-1 transition-colors"
                     >
                         <Eraser size={12} /> Clear
                     </button>
@@ -61,16 +61,16 @@ const Console = ({
                 ref={containerRef}
                 onScroll={handleScroll}
                 className={clsx(
-                    "bg-black rounded-lg border border-gray-800 p-3 overflow-y-auto font-mono text-xs text-gray-400 custom-scrollbar shadow-inner",
+                    "bg-canvas rounded-lg border border-line p-3 overflow-y-auto font-mono text-xs text-soft custom-scrollbar shadow-inner",
                     maxHeight
                 )}>
                 {logs.length === 0 && (
-                    <div className="text-gray-600 italic select-none">Waiting for output...</div>
+                    <div className="text-muted italic select-none">Waiting for output...</div>
                 )}
                 <div className="space-y-0.5">
                     {logs.map((log, i) => (
                         <div key={i} className="break-all whitespace-pre-wrap font-mono">
-                            <span className="text-gray-600 mr-2 select-none">[{i + 1}]</span>
+                            <span className="text-muted mr-2 select-none">[{i + 1}]</span>
                             {log}
                         </div>
                     ))}

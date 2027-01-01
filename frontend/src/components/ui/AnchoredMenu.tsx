@@ -68,7 +68,7 @@ export const AnchoredMenu = ({ anchor, onClose, triggerRef, children, className,
                 ref={ref}
                 role={role}
                 aria-label={ariaLabel}
-                className={clsx('fixed z-50 bg-gray-800 border border-gray-700 rounded-lg shadow-xl py-1 text-sm overflow-y-auto', className)}
+                className={clsx('fixed z-50 bg-float rounded-pill shadow-floating p-2 text-sm font-semibold overflow-y-auto animate-pop', className)}
                 style={{ top: position.top, left: position.left, maxHeight }}
             >
                 {children}
@@ -99,8 +99,8 @@ export const MenuItem = ({ icon, tone = 'default', onSelect, children }: MenuIte
             role="menuitem"
             onClick={() => { close(); onSelect(); }}
             className={clsx(
-                'w-full text-left px-3 py-2 flex items-center gap-2',
-                tone === 'danger' ? 'hover:bg-red-500/20 text-red-400 hover:text-red-300' : 'hover:bg-gray-700 text-white',
+                'w-full text-left px-3 min-h-[38px] py-1.5 rounded-lg flex items-center gap-3 [&>svg]:shrink-0',
+                tone === 'danger' ? 'hover:bg-danger/15 text-danger' : 'hover:bg-content/10 text-content',
             )}
         >
             {icon}
@@ -109,6 +109,6 @@ export const MenuItem = ({ icon, tone = 'default', onSelect, children }: MenuIte
     );
 };
 
-export const MenuDivider = () => <div role="separator" className="border-t border-gray-700 my-1" />;
+export const MenuDivider = () => <div role="separator" className="border-t border-line mx-2 my-1.5" />;
 
 export default AnchoredMenu;

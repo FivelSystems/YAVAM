@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, LayoutGrid, List, RefreshCw, X } from 'lucide-react';
-import { ScanProgressBar } from '../../components/common/ScanProgressBar';
+import { AlertTriangle, LayoutGrid, List, RefreshCw, Square } from 'lucide-react';
 import { useFilterContext } from '../../context/FilterContext';
 import { usePackageContext } from '../../context/PackageContext';
 import { useIsPhone } from '../../hooks/useIsPhone';
@@ -24,7 +23,7 @@ interface FilterToolbarProps {
     setGridSize: (val: number) => void;
 }
 
-const iconButton = 'w-10 h-10 shrink-0 grid place-items-center rounded-lg text-gray-400 hover:text-white hover:bg-gray-700 transition-colors';
+const iconButton = 'w-10 h-10 shrink-0 grid place-items-center rounded-full text-soft hover:text-content hover:bg-content/10 transition duration-200 ease-spring playful:hover:scale-110';
 
 /** Gathers every package with a problem. Absent while there are none. */
 const AttentionButton = () => {
@@ -45,19 +44,19 @@ const AttentionButton = () => {
             aria-label={`${total.toLocaleString()} need attention`}
             title="Missing dependencies, obsolete versions, duplicates and corrupt packages"
             className={clsx(
-                'h-10 px-3 shrink-0 inline-flex items-center gap-1.5 rounded-lg border text-sm transition-colors',
-                isOn ? 'bg-yellow-500 border-yellow-400 text-gray-900' : 'bg-yellow-500/10 border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/20',
+                'h-9 px-3.5 shrink-0 inline-flex items-center gap-1.5 rounded-xl text-sm font-bold transition-colors',
+                isOn ? 'bg-warning text-status-ink' : 'bg-warning/15 text-warning hover:bg-warning/25',
             )}
         >
             <AlertTriangle size={15} />
             <span className="tabular-nums">{total.toLocaleString()}</span>
-            <span className="hidden min-[1100px]:inline">need attention</span>
+            <span className="hidden min-[1280px]:inline">need attention</span>
         </button>
     );
 };
 
 const ViewToggle = ({ viewMode, setViewMode }: Pick<FilterToolbarProps, 'viewMode' | 'setViewMode'>) => (
-    <div role="group" aria-label="View" className="shrink-0 flex items-center gap-1 bg-gray-700 p-1 rounded-lg">
+    <div role="group" aria-label="View" className="shrink-0 flex items-center gap-0.5 bg-content/10 p-1 rounded-xl">
         {([['grid', 'Grid view', LayoutGrid], ['list', 'List view', List]] as const).map(([mode, label, Icon]) => (
             <button
                 key={mode}
@@ -65,30 +64,25 @@ const ViewToggle = ({ viewMode, setViewMode }: Pick<FilterToolbarProps, 'viewMod
                 aria-pressed={viewMode === mode}
                 aria-label={label}
                 title={label}
-                className={clsx('p-1.5 rounded transition-colors', viewMode === mode ? 'bg-gray-600 text-white shadow' : 'text-gray-400 hover:text-gray-200')}
+                className={clsx('px-2.5 h-8 rounded-lg transition-colors', viewMode === mode ? 'bg-accent text-accent-ink' : 'text-soft hover:text-content')}
             >
-                <Icon size={18} />
+                <Icon size={17} />
             </button>
         ))}
     </div>
 );
 
 const ScanControls = () => {
-    const { loading, scanStages, scanPackages, cancelScan } = usePackageContext();
-    if (!loading) {
-        return <button onClick={() => scanPackages()} aria-label="Refresh packages" title="Refresh packages" className={iconButton}><RefreshCw size={18} /></button>;
+    const { loading, scanReport, scanPackages, cancelScan } = usePackageContext();
+    if (scanReport?.state === 'running') {
+        return <button onClick={() => cancelScan()} aria-label="Stop the scan" title="Stop the scan" className={clsx(iconButton, 'hover:text-danger hover:bg-danger/10')}><Square size={14} fill="currentColor" /></button>;
     }
-    return (
-        <div className="shrink-0 flex items-center gap-1">
-            <ScanProgressBar stages={scanStages} variant="circular" />
-            <button onClick={() => cancelScan()} aria-label="Cancel scan" title="Cancel scan" className={clsx(iconButton, 'hover:text-red-500 hover:bg-red-500/10')}><X size={18} /></button>
-        </div>
-    );
+    return <button onClick={() => scanPackages('requested')} disabled={loading} aria-label="Refresh packages" title="Refresh packages" className={clsx(iconButton, 'disabled:opacity-40')}><RefreshCw size={18} /></button>;
 };
 
 const CategoryRow = () => {
     const { isActive, isShowingAll, pick, showAll } = useCategoryShortcuts();
-    const chip = (isOn: boolean) => clsx('h-10 px-3 shrink-0 inline-flex items-center gap-1.5 rounded-lg text-sm transition-colors', isOn ? 'bg-blue-600 text-white' : 'bg-gray-700/60 text-gray-300');
+    const chip = (isOn: boolean) => clsx('h-9 px-3.5 shrink-0 inline-flex items-center gap-1.5 rounded-xl font-display text-sm transition-colors', isOn ? 'bg-content text-inverse font-semibold' : 'bg-content/5 text-soft');
     return (
         <div role="group" aria-label="Categories" className="flex gap-1.5">
             <button aria-pressed={isShowingAll} onClick={showAll} className={chip(isShowingAll)}>All</button>
@@ -105,8 +99,8 @@ export const FilterToolbar = ({ viewMode, setViewMode, gridSize, setGridSize }: 
     const view = <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />;
 
     return (
-        <header className="relative z-30 shrink-0 bg-gray-800 border-b border-gray-700 shadow-md">
-            <div className="flex items-center gap-2 px-3 md:px-4 py-3">
+        <header className="relative z-30 shrink-0">
+            <div className="flex items-center gap-2 md:gap-3 px-3 md:px-6 py-2.5">
                 {isPhone && <LibrarySwitcher />}
                 <SearchBar />
                 {!isPhone && (
@@ -123,7 +117,7 @@ export const FilterToolbar = ({ viewMode, setViewMode, gridSize, setGridSize }: 
                                     onChange={e => setGridSize(Number(e.target.value))}
                                     aria-label="Image size"
                                     title="Image size"
-                                    className="hidden min-[1100px]:block w-24 h-2 rounded-lg appearance-none cursor-pointer bg-gray-700 accent-blue-500"
+                                    className="hidden min-[1280px]:block w-24 cursor-pointer"
                                 />
                             )}
                             <ScanControls />
@@ -132,7 +126,7 @@ export const FilterToolbar = ({ viewMode, setViewMode, gridSize, setGridSize }: 
                 )}
             </div>
             {isPhone && (
-                <div className="flex items-center gap-1.5 px-3 pb-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div className="flex items-center gap-1.5 px-3 pb-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     <AttentionButton />
                     <SortMenu />
                     <CategoryRow />

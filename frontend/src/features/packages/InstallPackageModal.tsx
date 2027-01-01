@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
-import { X, Download, Library, CheckCircle, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Download, Library, CheckCircle, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import { CloseButton } from '../../components/ui/CloseButton';
 import { InstallResultView } from './InstallResultView';
 import { clsx } from 'clsx';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -184,23 +185,21 @@ export const InstallPackageModal = ({ isOpen, onClose, packages, allPackages, li
 
     return (
         <AnimatePresence>
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-shade/70 backdrop-blur-sm p-4">
                 <motion.div
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.95 }}
-                    className="bg-gray-800 border border-gray-700 rounded-xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]"
+                    className="bg-surface rounded-3xl shadow-floating w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]"
                 >
                     {/* Header */}
-                    <div className="p-4 border-b border-gray-700 flex justify-between items-center bg-gray-900/50">
-                        <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                            <Download size={20} className="text-blue-400" />
+                    <div className="p-4 flex justify-between items-center">
+                        <h2 className="text-lg font-bold text-content flex items-center gap-2">
+                            <Download size={20} className="text-accent-text" />
                             Install to {selectedLib ? selectedLib.split(/[/\\]/).pop() : "Library"}
                         </h2>
                         {!loading && !installResult && (
-                            <button onClick={onClose} className="text-gray-400 hover:text-white transition-colors">
-                                <X size={20} />
-                            </button>
+                            <CloseButton onClick={onClose} />
                         )}
                     </div>
 
@@ -226,35 +225,35 @@ export const InstallPackageModal = ({ isOpen, onClose, packages, allPackages, li
                             <div className="flex flex-col h-full justify-center items-center py-4 space-y-6">
                                 {/* Percentage Display - Compact */}
                                 <div className="text-center space-y-1">
-                                    <div className="text-4xl font-bold text-white tabular-nums tracking-tight">
+                                    <div className="text-4xl font-bold text-content tabular-nums tracking-tight">
                                         {progress ? Math.round((progress.current / progress.total) * 100) : 0}%
                                     </div>
-                                    <h3 className="text-gray-500 font-medium text-xs uppercase tracking-wider">Complete</h3>
+                                    <h3 className="text-muted font-medium text-xs uppercase tracking-wider">Complete</h3>
                                 </div>
 
                                 {/* Main Progress Bar */}
                                 <div className="w-full max-w-xs space-y-2">
-                                    <div className="h-2 bg-gray-700/50 rounded-full overflow-hidden shadow-inner">
+                                    <div className="h-2 bg-raised/50 rounded-full overflow-hidden shadow-inner">
                                         <div
-                                            className="h-full bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.4)] transition-all duration-300 ease-out"
+                                            className="h-full bg-gloss transition-all duration-300 ease-out"
                                             style={{ width: `${progress ? (progress.current / progress.total) * 100 : 0}%` }}
                                         />
                                     </div>
 
                                     {/* Counts */}
-                                    <div className="flex justify-between text-xs font-medium text-gray-500 px-1">
+                                    <div className="flex justify-between text-xs font-medium text-muted px-1">
                                         <span>{progress?.current || 0} / {progress?.total || resolvedPackages.length}</span>
                                         <span>{progress ? progress.total - progress.current : 0} left</span>
                                     </div>
                                 </div>
 
                                 {/* Current File Status */}
-                                <div className="w-full max-w-xs bg-gray-900/50 rounded-lg border border-gray-700/50 p-3 flex items-center gap-3">
+                                <div className="w-full max-w-xs bg-content/5 rounded-lg p-3 flex items-center gap-3">
                                     <div className="shrink-0">
-                                        <Loader2 className="text-blue-400 animate-spin" size={16} />
+                                        <Loader2 className="text-accent-text animate-spin" size={16} />
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                        <p className="text-xs text-gray-300 font-medium truncate" title={progress?.filename}>
+                                        <p className="text-xs text-soft font-medium truncate" title={progress?.filename}>
                                             {progress?.filename || "Preparing..."}
                                         </p>
                                     </div>
@@ -263,32 +262,32 @@ export const InstallPackageModal = ({ isOpen, onClose, packages, allPackages, li
                         ) : (
                             <div className="space-y-6 overflow-y-auto custom-scrollbar pr-2 pb-2">
                                 {/* Source Summary & Required Space */}
-                                <div className="bg-gray-900/50 rounded-lg border border-gray-700/50 p-4 flex items-center justify-between gap-4">
+                                <div className="bg-content/5 rounded-lg p-4 flex items-center justify-between gap-4">
                                     <div className="flex items-center gap-3">
-                                        <div className="p-2 bg-blue-500/20 text-blue-400 rounded-lg">
+                                        <div className="p-2 bg-accent/20 text-accent-text rounded-lg">
                                             <Library size={20} />
                                         </div>
                                         <div>
-                                            <p className="text-sm text-gray-400">Source Selection</p>
+                                            <p className="text-sm text-soft">Source Selection</p>
                                             <div className="flex items-baseline gap-2">
-                                                <p className="text-white font-medium">{resolvedPackages.length} Packages</p>
+                                                <p className="text-content font-medium">{resolvedPackages.length} Packages</p>
                                                 {addedDepsCount > 0 && (
-                                                    <span className="text-xs text-blue-400">(+{addedDepsCount} deps)</span>
+                                                    <span className="text-xs text-accent-text">(+{addedDepsCount} deps)</span>
                                                 )}
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div className="h-8 w-px bg-gray-700/50" />
+                                    <div className="h-8 w-px bg-raised/50" />
 
                                     <div className="flex items-center gap-3 text-right">
                                         <div>
-                                            <p className="text-sm text-gray-400">Required Space</p>
-                                            <p className={clsx("font-medium", hasInsufficientSpace ? "text-red-400" : "text-white")}>
+                                            <p className="text-sm text-soft">Required Space</p>
+                                            <p className={clsx("font-medium", hasInsufficientSpace ? "text-danger" : "text-content")}>
                                                 {formatBytes(requiredSpace)}
                                             </p>
                                         </div>
-                                        <div className="p-2 bg-gray-700/50 text-gray-400 rounded-lg">
+                                        <div className="p-2 bg-raised/50 text-soft rounded-lg">
                                             <Download size={20} />
                                         </div>
                                     </div>
@@ -307,10 +306,10 @@ export const InstallPackageModal = ({ isOpen, onClose, packages, allPackages, li
                                                 checked={includeDeps}
                                                 onChange={(e) => setIncludeDeps(e.target.checked)}
                                             />
-                                            <div className="w-4 h-4 border-2 border-gray-500 rounded peer-checked:bg-purple-500 peer-checked:border-purple-500 transition-colors"></div>
-                                            <CheckCircle size={12} className="absolute inset-0 m-auto text-white opacity-0 peer-checked:opacity-100 pointer-events-none" />
+                                            <div className="w-4 h-4 border-2 border-line-strong rounded peer-checked:bg-duplicate peer-checked:border-duplicate transition-colors"></div>
+                                            <CheckCircle size={12} className="absolute inset-0 m-auto text-content opacity-0 peer-checked:opacity-100 pointer-events-none" />
                                         </div>
-                                        <span className="text-xs font-medium text-gray-400 group-hover:text-gray-200 transition-colors">Include Dependencies</span>
+                                        <span className="text-xs font-medium text-soft group-hover:text-content transition-colors">Include Dependencies</span>
                                     </label>
                                 </div>
 
@@ -318,7 +317,7 @@ export const InstallPackageModal = ({ isOpen, onClose, packages, allPackages, li
                                 <div className="space-y-2">
                                     <button
                                         onClick={() => setIsDestinationsOpen(!isDestinationsOpen)}
-                                        className="w-full flex items-center justify-between text-sm font-medium text-gray-300 hover:text-white transition-colors"
+                                        className="w-full flex items-center justify-between text-sm font-medium text-soft hover:text-content transition-colors"
                                     >
                                         <span>Select Destination Library</span>
                                         {isDestinationsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
@@ -327,7 +326,7 @@ export const InstallPackageModal = ({ isOpen, onClose, packages, allPackages, li
                                     {isDestinationsOpen && (
                                         <div className="space-y-2 max-h-64 overflow-y-auto custom-scrollbar pr-1">
                                             {availableLibraries.length === 0 ? (
-                                                <div className="text-center p-4 text-gray-500 italic bg-gray-900/30 rounded border border-gray-700 border-dashed">
+                                                <div className="text-center p-4 text-muted italic bg-content/5 rounded">
                                                     No other libraries configured.
                                                 </div>
                                             ) : [...availableLibraries].sort((a, b) => {
@@ -351,44 +350,44 @@ export const InstallPackageModal = ({ isOpen, onClose, packages, allPackages, li
                                                         className={clsx(
                                                             "w-full text-left px-4 py-3 rounded-lg border transition-all flex items-center justify-between group relative overflow-hidden",
                                                             selectedLib === lib
-                                                                ? "bg-blue-600/20 border-blue-500 text-white shadow-[0_0_15px_rgba(37,99,235,0.2)]"
+                                                                ? "bg-accent/20 border-accent text-content"
                                                                 : notEnough
-                                                                    ? "bg-red-900/10 border-red-900/20 text-gray-500 cursor-not-allowed opacity-80"
-                                                                    : "bg-gray-700/50 border-gray-700 text-gray-300 hover:bg-gray-700 hover:border-gray-600"
+                                                                    ? "bg-danger/5 border-danger/10 text-muted cursor-not-allowed opacity-80"
+                                                                    : "bg-raised/50 border-line text-soft hover:bg-raised hover:border-line-strong"
                                                         )}
                                                     >
                                                         <div className="flex flex-col overflow-hidden z-10">
                                                             <div className="flex items-center gap-2">
-                                                                <span className={clsx("font-medium truncate", notEnough && "text-red-400/80")}>
+                                                                <span className={clsx("font-medium truncate", notEnough && "text-danger/80")}>
                                                                     {lib.split(/[/\\]/).pop()}
                                                                 </span>
                                                                 {notEnough && (
-                                                                    <span className="text-[10px] font-bold text-red-500 uppercase tracking-wider bg-red-500/10 px-1.5 py-0.5 rounded">
+                                                                    <span className="text-[10px] font-bold text-danger uppercase tracking-wider bg-danger/10 px-1.5 py-0.5 rounded">
                                                                         Insufficient Space
                                                                     </span>
                                                                 )}
                                                             </div>
-                                                            <span className="text-[10px] text-gray-500 truncate">{lib}</span>
+                                                            <span className="text-[10px] text-muted truncate">{lib}</span>
                                                         </div>
 
                                                         <div className="flex items-center gap-3 z-10">
                                                             {/* Resulting Space Info */}
                                                             <div className="text-right">
                                                                 {isChecking ? (
-                                                                    <Loader2 size={12} className="animate-spin text-gray-500" />
+                                                                    <Loader2 size={12} className="animate-spin text-muted" />
                                                                 ) : space ? (
                                                                     <>
-                                                                        <span className={clsx("text-xs font-medium block", notEnough ? "text-red-500" : "text-gray-400")}>
+                                                                        <span className={clsx("text-xs font-medium block", notEnough ? "text-danger" : "text-soft")}>
                                                                             {formatBytes(space.free)} Free
                                                                         </span>
                                                                     </>
                                                                 ) : (
-                                                                    <span className="text-xs text-gray-600">Unavailable</span>
+                                                                    <span className="text-xs text-muted">Unavailable</span>
                                                                 )}
                                                             </div>
 
                                                             {selectedLib === lib ? (
-                                                                <CheckCircle size={16} className="text-blue-400 shrink-0" />
+                                                                <CheckCircle size={16} className="text-accent-text shrink-0" />
                                                             ) : (
                                                                 <div className="w-4" />
                                                             )}
@@ -414,10 +413,10 @@ export const InstallPackageModal = ({ isOpen, onClose, packages, allPackages, li
                                                     checked={overwrite}
                                                     onChange={e => setOverwrite(e.target.checked)}
                                                 />
-                                                <div className="w-4 h-4 border-2 border-gray-500 rounded peer-checked:bg-blue-500 peer-checked:border-blue-500 transition-colors"></div>
-                                                <CheckCircle size={12} className="absolute inset-0 m-auto text-white opacity-0 peer-checked:opacity-100 pointer-events-none" />
+                                                <div className="w-4 h-4 border-2 border-line-strong rounded peer-checked:bg-accent peer-checked:border-accent transition-colors"></div>
+                                                <CheckCircle size={12} className="absolute inset-0 m-auto text-content opacity-0 peer-checked:opacity-100 pointer-events-none" />
                                             </div>
-                                            <span className="text-xs font-medium text-gray-400 group-hover:text-gray-200 transition-colors">Overwrite Existing</span>
+                                            <span className="text-xs font-medium text-soft group-hover:text-content transition-colors">Overwrite Existing</span>
                                         </label>
                                     </div>
                                 )}
@@ -427,15 +426,15 @@ export const InstallPackageModal = ({ isOpen, onClose, packages, allPackages, li
 
                     {/* Footer - HIDE when loading/installing OR when showing result */}
                     {!loading && !installResult && (
-                        <div className="p-4 border-t border-gray-700 bg-gray-900/50 flex gap-3">
+                        <div className="p-4 flex gap-3">
                             <button
                                 onClick={handleInstall}
                                 disabled={!selectedLib || loading || hasInsufficientSpace}
                                 className={clsx(
                                     "w-full py-2.5 rounded-lg font-medium transition-all shadow-lg flex items-center justify-center gap-2",
                                     !selectedLib || loading || hasInsufficientSpace
-                                        ? "bg-gray-700 text-gray-500 cursor-not-allowed"
-                                        : "bg-blue-600 hover:bg-blue-500 text-white shadow-blue-900/20"
+                                        ? "bg-raised text-muted cursor-not-allowed"
+                                        : "bg-gloss shadow-gloss hover:brightness-110 text-accent-ink shadow-accent/10"
                                 )}
                             >
                                 {loading ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}

@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import clsx from 'clsx';
+import { motion } from 'framer-motion';
 import { Compass, LayoutGrid, LucideIcon, PanelLeftClose, PanelLeftOpen, PocketKnife, Settings, Sparkles, Users } from 'lucide-react';
 import { useKeybind, useKeybindSubscription } from '../../context/KeybindContext';
 import { useScreenContext } from '../../context/ScreenContext';
@@ -11,9 +12,22 @@ import { useNameBubble } from './useNameBubble';
 
 const SWIPE_PX = 24;
 
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400';
+const BUBBLE_SPRING = { type: 'spring', stiffness: 420, damping: 32 } as const;
+
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-content';
 /** The side padding centres the icon in the folded rail, so icons keep their place when it unfolds. */
-const rowShape = 'md:w-full md:flex-none md:flex-row md:justify-start md:gap-3.5 md:px-[13px] md:text-sm md:font-medium shrink-0 flex items-center rounded-lg';
+const rowShape = 'md:w-full md:flex-none md:flex-row md:justify-start md:gap-3.5 md:px-[12.5px] md:text-[15px] font-display font-medium shrink-0 flex items-center rounded-xl';
+/** Only the size springs: fading a colour here makes the buttons flicker under a moving pointer. */
+const hoverGrowth = 'transition-transform duration-200 ease-spring';
+
+/** Marks the open screen, and slides to the next one. */
+const CurrentBubble = () => (
+    <motion.span
+        layoutId="rail-bubble"
+        transition={BUBBLE_SPRING}
+        className="absolute -z-10 inset-0 max-md:inset-y-1 rounded-xl bg-gloss shadow-[inset_0_1.5px_0_rgb(255_255_255_/_.5),0_6px_18px_color-mix(in_srgb,var(--accent)_35%,transparent)]"
+    />
+);
 
 interface NavButtonProps {
     label: string;
@@ -34,20 +48,20 @@ const NavButton = ({ label, Icon, hasName, onClick, isCurrent = false, isComingS
         data-name={isComingSoon ? `${label}: coming soon` : label}
         title={isComingSoon && hasName ? `${label}: coming soon` : undefined}
         className={clsx(
-            rowShape, focusRing,
-            'flex-1 min-w-0 flex-col justify-center gap-0.5 md:h-11 md:[@media(max-height:839px)]:h-[38px]',
-            hasName ? 'h-14' : 'h-12',
-            isComingSoon ? 'text-gray-600 cursor-not-allowed'
-                : isCurrent ? 'text-blue-400 md:bg-blue-600/20'
-                : 'text-gray-400 hover:text-white hover:bg-gray-700',
+            rowShape, focusRing, hoverGrowth,
+            'relative z-0 flex-1 min-w-0 h-full flex-col justify-center gap-0.5 md:h-[46px] md:[@media(max-height:839px)]:h-[38px]',
+            isComingSoon ? 'text-muted cursor-not-allowed'
+                : isCurrent ? 'text-accent-ink'
+                : clsx('text-soft hover:text-content', hasName ? 'playful:hover:scale-[1.03]' : 'playful:hover:scale-[1.14]'),
         )}
     >
+        {isCurrent && <CurrentBubble />}
         <Icon size={21} className="shrink-0" />
-        {hasName && <span className="max-w-full truncate max-md:text-[11px] max-md:leading-[14px]">{label}</span>}
+        {hasName && <span className="max-w-full truncate max-md:text-[10.5px] max-md:leading-[14px]">{label}</span>}
     </button>
 );
 
-const RailDivider = () => <hr className="mx-2 my-1 shrink-0 self-stretch border-gray-700" />;
+const RailDivider = () => <hr className="mx-3 my-0.5 shrink-0 self-stretch border-content/10" />;
 
 const CategoryShortcuts = ({ hasNames }: { hasNames: boolean }) => {
     const { isActive, pick } = useCategoryShortcuts();
@@ -69,7 +83,7 @@ const CategoryShortcuts = ({ hasNames }: { hasNames: boolean }) => {
                     onClick={e => open(type, e)}
                     className={clsx(
                         rowShape, focusRing, 'h-10 [@media(max-height:839px)]:h-[34px]',
-                        isShown(type) ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700',
+                        isShown(type) ? 'bg-content text-inverse font-semibold' : 'text-soft hover:text-content hover:bg-content/10',
                     )}
                 >
                     <Icon size={19} className="shrink-0 mx-px" />
@@ -101,6 +115,8 @@ const useNamesSwipe = (setHasNames: (next: boolean) => void) => {
  */
 export const NavigationRail = ({ onOpenSettings }: { onOpenSettings: () => void }) => {
     const isPhone = useIsPhone();
+    // @ts-ignore
+    const isDesktopApp = Boolean(window.go);
     const { screen, setScreen } = useScreenContext();
     const { showAll } = useCategoryShortcuts();
     const { hasNames, setHasNames } = useMenuNames();
@@ -120,14 +136,17 @@ export const NavigationRail = ({ onOpenSettings }: { onOpenSettings: () => void 
             {...handlers}
             {...(isPhone ? swipe : undefined)}
             className={clsx(
-                'relative shrink-0 flex items-center bg-gray-800 border-t border-gray-700 px-1 pb-[env(safe-area-inset-bottom)] max-md:touch-none',
-                'md:flex-col md:gap-1.5 md:px-2 md:py-3 md:border-r md:transition-[width] md:duration-200 motion-reduce:transition-none',
-                hasNames ? 'md:w-[204px]' : 'md:w-16',
+                'relative z-20 shrink-0 flex items-center rounded-3xl bg-surface/90 shadow-panel',
+                'max-md:mx-2.5 max-md:mt-1.5 max-md:mb-[calc(10px+env(safe-area-inset-bottom))] max-md:px-1.5 max-md:touch-none max-md:transition-[height]',
+                'md:flex-col md:gap-1 md:ml-3 md:mb-3 md:px-[9px] md:py-2.5 md:transition-[width] duration-200',
+                // The desktop title bar already leaves room above.
+                isDesktopApp ? 'md:mt-0.5' : 'md:mt-3',
+                hasNames ? 'max-md:h-[66px] md:w-[204px]' : 'max-md:h-14 md:w-16',
             )}
         >
             {isPhone ? (
                 <button onClick={toggleNames} aria-label={toggleLabel} aria-expanded={hasNames} className="absolute z-10 -top-3 left-1/2 -translate-x-1/2 w-24 h-6 grid place-items-center">
-                    <span className="w-9 h-[5px] rounded-full bg-gray-500 shadow" />
+                    <span className="w-[38px] h-[5px] rounded-full bg-line-strong shadow" />
                 </button>
             ) : <><LibrarySwitcher isInRail hasName={hasNames} /><RailDivider /></>}
             <NavButton label="Library" Icon={LayoutGrid} hasName={hasNames} onClick={screen === 'library' ? showAll : () => setScreen('library')} isCurrent={screen === 'library'} />
@@ -144,7 +163,7 @@ export const NavigationRail = ({ onOpenSettings }: { onOpenSettings: () => void 
                     aria-expanded={hasNames}
                     data-name={`Show names${shortcut ? ` (${shortcut})` : ''}`}
                     title={hasNames && shortcut ? `Shortcut: ${shortcut}` : undefined}
-                    className={clsx(rowShape, focusRing, 'h-11 [@media(max-height:839px)]:h-[38px] text-gray-500 hover:text-white hover:bg-gray-700')}
+                    className={clsx(rowShape, focusRing, 'h-[46px] [@media(max-height:839px)]:h-[38px] text-muted hover:text-content')}
                 >
                     <ToggleIcon size={21} className="shrink-0" />
                     {hasNames && <span>Fold</span>}

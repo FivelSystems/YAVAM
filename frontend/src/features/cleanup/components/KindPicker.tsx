@@ -24,17 +24,17 @@ export const KindPicker = ({ selection: { findings, isPicked }, active, onPick }
                     aria-pressed={active === id}
                     aria-label={`${label}, ${countOf(found.length, 'file')}, ${pickedCount.toLocaleString()} picked`}
                     className={clsx(
-                        'relative min-w-0 flex-1 md:flex-none flex flex-col md:flex-row items-center gap-1 md:gap-3 p-2 md:px-3 md:py-2.5 rounded-lg border text-center md:text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400',
-                        active === id ? 'bg-blue-600/20 border-blue-500/60' : 'bg-gray-800 border-gray-700 hover:bg-gray-700',
+                        'relative min-w-0 flex-1 md:flex-none flex flex-col md:flex-row items-center gap-1 md:gap-3 p-2 md:px-3 md:py-2.5 rounded-xl text-center md:text-left transition-colors',
+                        active === id ? 'bg-content text-inverse' : 'bg-content/5 text-content hover:bg-content/10',
                     )}
                 >
-                    <Icon size={20} className={clsx('shrink-0', iconClass)} />
+                    <Icon size={20} className={clsx('shrink-0', active !== id && iconClass)} />
                     <span className="min-w-0 max-w-full md:flex-1">
-                        <span className="block truncate text-xs md:text-sm font-medium text-gray-200">{label}</span>
-                        <span className="hidden md:block truncate text-xs text-gray-500">{found.length === 0 ? 'Nothing found' : `${countOf(found.length, 'file')} · ${formatBytes(bytes, 1)}`}</span>
+                        <span className="block truncate font-display text-xs md:text-[15px] font-medium">{label}</span>
+                        <span className="hidden md:block truncate text-xs opacity-75">{found.length === 0 ? 'Nothing found' : `${countOf(found.length, 'file')} · ${formatBytes(bytes, 1)}`}</span>
                     </span>
                     {pickedCount > 0 && (
-                        <span className="max-md:absolute max-md:top-1 max-md:right-1 shrink-0 px-1.5 py-0.5 rounded-full bg-gray-950/70 text-[11px] leading-4 font-semibold tabular-nums text-gray-200">{pickedCount.toLocaleString()}</span>
+                        <span className="max-md:absolute max-md:top-1 max-md:right-1 shrink-0 px-1.5 py-0.5 rounded-full bg-canvas/70 text-[11px] leading-4 font-semibold tabular-nums text-content">{pickedCount.toLocaleString()}</span>
                     )}
                 </button>
             );

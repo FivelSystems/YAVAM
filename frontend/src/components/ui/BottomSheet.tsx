@@ -49,7 +49,7 @@ export const BottomSheet = ({ isOpen, title, onClose, children }: BottomSheetPro
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         onClick={onClose}
-                        className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+                        className="fixed inset-0 bg-shade/70 backdrop-blur-sm"
                     />
 
                     <motion.div
@@ -57,11 +57,11 @@ export const BottomSheet = ({ isOpen, title, onClose, children }: BottomSheetPro
                         animate={{ y: 0 }}
                         exit={{ y: '100%' }}
                         transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-                        className="relative z-10 w-full max-w-md bg-gray-800 border-t border-gray-700 rounded-t-2xl shadow-2xl max-h-[85vh] flex flex-col"
+                        className="relative z-10 w-full max-w-md bg-surface rounded-t-3xl shadow-floating pb-[env(safe-area-inset-bottom)] max-h-[85vh] flex flex-col"
                     >
-                        <div className="px-4 pt-3 pb-3 border-b border-gray-700/50 shrink-0">
-                            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-gray-600" />
-                            <h2 className="text-sm font-semibold text-gray-200 truncate">{title}</h2>
+                        <div className="px-5 pt-3 pb-2 shrink-0">
+                            <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-unset" />
+                            <h2 className="text-lg font-medium text-content text-center truncate">{title}</h2>
                         </div>
                         {children}
                     </motion.div>

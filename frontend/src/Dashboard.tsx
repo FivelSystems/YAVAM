@@ -8,6 +8,7 @@ import { SystemModals } from './features/system/SystemModals';
 import { PackageActionModals } from './features/packages/PackageActionModals';
 import { GlobalDialogs } from './components/common/GlobalDialogs';
 import { ToastContainer } from './features/layout/ToastContainer';
+import { useScanNotices } from './features/layout/useScanNotices';
 import { EmptyState } from './features/layout/EmptyState';
 import DragDropOverlay from './features/upload/DragDropOverlay';
 import ContextMenu from './components/ui/ContextMenu';
@@ -32,10 +33,6 @@ import { installUpdateAndRestart } from './services/installUpdate';
 const HIGHLIGHT_DURATION_MS = 3000;
 
 const DashboardContent = () => {
-    // -- UI State (View & Settings) --
-    // These remain in Dashboard as they are purely presentational preferences or top-level UI toggles.
-    // -- UI State (View & Settings) --
-    // These remain in Dashboard as they are purely presentational preferences or top-level UI toggles.
     const {
         viewMode, setViewMode,
         gridSize, setGridSize,
@@ -128,6 +125,7 @@ const DashboardContent = () => {
         setPackageRating, setPackageFavorite
     } = useActionContext();
     const { screen } = useScreenContext();
+    useScanNotices();
 
     // Drag & Drop (Upload)
     const {
@@ -190,7 +188,7 @@ const DashboardContent = () => {
 
     // -- Render --
     return (
-        <div className="flex flex-col h-screen supports-[height:100dvh]:h-[100dvh] bg-gray-900 text-gray-100 overflow-hidden font-sans selection:bg-blue-500/30"
+        <div className="flex flex-col h-screen supports-[height:100dvh]:h-[100dvh] bg-canvas bg-glow text-content overflow-hidden font-sans selection:bg-accent/30"
             onDragOver={(e) => { e.preventDefault(); consumeDrag(e); }}
             onDragLeave={(e) => consumeDragLeave(e)}
             onDrop={async (e) => { e.preventDefault(); if (e.dataTransfer.files.length > 0) handleWebDrop(e.dataTransfer.files); }}
@@ -203,7 +201,7 @@ const DashboardContent = () => {
 
                 <NavigationRail onOpenSettings={() => setIsSettingsOpen(true)} />
 
-                <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-gray-900 relative">
+                <div className="flex-1 flex flex-col min-w-0 min-h-0 relative">
                     {screen === 'cleanup' ? (
                         <CleanupScreen
                             privacy={{
@@ -355,8 +353,6 @@ const DashboardContent = () => {
                 setConfirmationState={setConfirmationState}
             />
 
-            {/* Non-Blocking Scan Overlay */}
-            {/* Scan Blocking Overlay */}
             {loading && (
                 <ScanOverlay
                     isCancelling={isCancelling}

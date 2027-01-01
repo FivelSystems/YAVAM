@@ -1,7 +1,10 @@
+import { describeScanProblem } from '../../utils/scanProgress';
+import { libraryName } from '../../utils/libraryName';
 import React from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { VarPackage, DependencyLocation } from '../../types';
 import CardGrid from '../library/CardGrid';
+import { SelectionBar } from '../library/SelectionBar';
 import { Pagination } from '../../components/common/Pagination';
 import { PackageDetailsPanel } from '../library/details/PackageDetailsPanel';
 import { ScanHoldNotice, ScanPendingNotice } from '../library/ScanGridNotices';
@@ -39,7 +42,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
     censorThumbnails, blurAmount, hidePackageNames, hideCreatorNames
 }) => {
     // Context Consumption
-    const { packages, scanError, loading: isScanActive, scanSlots, scanStages } = usePackageContext();
+    const { packages, scanError, loading: isScanActive, scanSlots, scanStages, scanPackages, cancelScan } = usePackageContext();
     const {
         filteredPkgs, pendingCount, currentPage, itemsPerPage, goToPage, locatePackage,
         searchQuery, setSearchQuery, clearFilters
@@ -47,7 +50,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
     const {
         selectedIds, selectedPackage, setSelectedPackage,
         isDetailsPanelOpen, setIsDetailsPanelOpen,
-        handlePackageClick, handleContextMenu, handleLongPress, setSelectedIds, setContextMenu, navigate
+        isSelecting, toggleSelected, handlePackageClick, handleContextMenu, handleLongPress, setSelectedIds, setContextMenu, navigate
     } = useSelectionContext();
     const {
         activeLibraryPath, selectLibrary, libraries, hostLibrariesLoaded,
@@ -55,7 +58,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
     } = useLibraryContext();
     // @ts-ignore
     const canAddLibrary = Boolean(window.go);
-    const { setPackageRating, setPackageFavorite } = useActionContext();
+    const { setPackageRating, setPackageFavorite, togglePackage } = useActionContext();
     const { addToast } = useToasts();
 
     const isPhone = useIsPhone();
@@ -64,25 +67,19 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
         setContextMenu({ open: true, ...position, pkg, mode: isPhone ? 'sheet' : 'anchored' });
     }, [setContextMenu, isPhone]);
 
-    // Scroll to top on page change
-    // Scroll Management (Top vs Locate)
-    // -- Scroll Management --
+    const toggleEnabled = React.useCallback((pkg: VarPackage) => { togglePackage(pkg); }, [togglePackage]);
 
-    // 1. Scroll to Top on Page Change
     React.useEffect(() => {
         if (scrollContainerRef.current) {
             scrollContainerRef.current.scrollTo({ top: 0, behavior: 'auto' });
         }
     }, [currentPage, scrollContainerRef]);
 
-    // 2. Scroll to Highlighted Package
     React.useEffect(() => {
         if (!highlightedRequest || !scrollContainerRef.current) return;
 
         const el = document.getElementById(`pkg-${highlightedRequest.id}`);
         if (el) {
-            // Found it! Scroll to it.
-            // We use requestAnimationFrame to ensure we scroll immediately after browser paint
             window.requestAnimationFrame(() => {
                 el.scrollIntoView({ behavior: 'smooth', block: 'center' });
             });
@@ -226,6 +223,15 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
         : null;
     const selectedIndex = livePackage ? filteredPkgs.findIndex(p => p.filePath === livePackage.filePath) : -1;
 
+    const gridPrivacy = {
+        censorThumbnails, blurAmount,
+        hidePackageNames: censorThumbnails && hidePackageNames,
+        hideCreatorNames: censorThumbnails && hideCreatorNames,
+    };
+    // With packages on screen, a notification tells it instead.
+    const scanProblem = scanError && packages.length === 0 ? describeScanProblem(scanError) : null;
+    const hasPages = filteredPkgs.length > itemsPerPage;
+
     return (
         <div className="flex-1 flex overflow-hidden relative">
             <div className="flex-1 flex flex-col overflow-hidden relative min-w-0">
@@ -236,15 +242,14 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
                         onAction={reloadHostLibraries}
                     />
                 )}
-                {scanError && <ErrorBanner message={`Library Access Error: ${scanError}`} />}
+                {scanProblem && <ErrorBanner message={`${scanProblem.title}. ${scanProblem.note}`} actionLabel="Try again" onAction={() => void scanPackages('requested')} />}
 
                 <ScanPendingNotice count={pendingCount} />
 
-                {/* CardGrid Container */}
-                <div ref={scrollContainerRef} className="flex-1 overflow-auto md:p-4 custom-scrollbar">
+                <div ref={scrollContainerRef} className="flex-1 overflow-auto custom-scrollbar [mask-image:linear-gradient(#000_calc(100%-28px),transparent)]">
                     {!hostLibrariesLoaded ? (libraryLoadFailed ? null : <LibrariesLoadingNotice />)
                     : libraries.length === 0 ? <NoLibrariesNotice onAddLibrary={canAddLibrary ? browseAndAdd : undefined} />
-                    : scanSlots.phase === 'held' ? <ScanHoldNotice stages={scanStages} /> : <CardGrid
+                    : scanSlots.phase === 'held' ? <ScanHoldNotice stages={scanStages} name={libraryName(activeLibraryPath)} onStop={() => void cancelScan()} /> : <CardGrid
                         packages={currentSlice}
                         currentPath={activeLibraryPath}
                         totalCount={packages.length}
@@ -253,14 +258,14 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
                         onRate={setPackageRating}
                         onToggleFavorite={setPackageFavorite}
                         onOpenActionSheet={handleLongPress}
+                        onToggleEnabled={toggleEnabled}
+                        onToggleSelected={toggleSelected}
+                        isSelecting={isSelecting}
                         selectedPkgId={selectedPackage?.filePath}
                         selectedIds={selectedIds}
                         viewMode={viewMode}
                         gridSize={gridSize}
-                        censorThumbnails={censorThumbnails}
-                        blurAmount={blurAmount}
-                        hidePackageNames={censorThumbnails && hidePackageNames}
-                        hideCreatorNames={censorThumbnails && hideCreatorNames}
+                        {...gridPrivacy}
                         highlightedRequest={highlightedRequest}
                         isFiltered={searchQuery.trim().length > 0}
                         onClearFilters={clearFilters}
@@ -268,14 +273,17 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
                     />}
                 </div>
 
-                {filteredPkgs.length > itemsPerPage && (
-                    <div className="relative z-10 shrink-0 px-3 py-1.5 md:px-4 md:py-2.5 bg-gray-900">
-                        <Pagination
-                            currentPage={currentPage}
-                            totalItems={filteredPkgs.length}
-                            itemsPerPage={itemsPerPage}
-                            onChange={goToPage}
-                        />
+                {(hasPages || isSelecting) && (
+                    <div className="relative z-10 shrink-0 flex flex-col gap-2 px-3 py-1 md:px-6 md:pt-2 md:pb-3.5">
+                        {isSelecting && <SelectionBar privacy={gridPrivacy} />}
+                        {hasPages && (
+                            <Pagination
+                                currentPage={currentPage}
+                                totalItems={filteredPkgs.length}
+                                itemsPerPage={itemsPerPage}
+                                onChange={goToPage}
+                            />
+                        )}
                     </div>
                 )}
             </div>
@@ -284,11 +292,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
                 {(livePackage && isDetailsPanelOpen) && (
                     <PackageDetailsPanel
                         pkg={livePackage}
-                        privacy={{
-                            censorThumbnails, blurAmount,
-                            hidePackageNames: censorThumbnails && hidePackageNames,
-                            hideCreatorNames: censorThumbnails && hideCreatorNames,
-                        }}
+                        privacy={gridPrivacy}
                         isOffScreen={isOffScreen}
                         isCreatorFiltered={hasToken(searchQuery, 'creator', livePackage.meta.creator)}
                         onPrevious={selectedIndex > 0 ? () => navigate(-1, false) : undefined}

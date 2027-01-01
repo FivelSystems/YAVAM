@@ -89,7 +89,7 @@ const KeybindsTab = () => {
 
         if (isRecording) {
             return (
-                <div className="flex items-center gap-2 px-3 py-1 bg-blue-500/20 border border-blue-500/50 rounded text-blue-300 animate-pulse text-xs font-mono">
+                <div className="flex items-center gap-2 px-3 py-1 bg-accent/20 border border-accent/50 rounded text-accent-text animate-pulse text-xs font-mono">
                     <Loader2 size={12} className="animate-spin" /> Press Keys...
                 </div>
             );
@@ -102,7 +102,7 @@ const KeybindsTab = () => {
                 {modified && (
                     <button
                         onClick={(e) => { e.stopPropagation(); reset(id); }}
-                        className="p-1 text-gray-500 hover:text-yellow-400 transition-colors"
+                        className="p-1 text-muted hover:text-warning transition-colors"
                         title="Reset to Default"
                     >
                         <RotateCcw size={14} />
@@ -110,14 +110,14 @@ const KeybindsTab = () => {
                 )}
                 <button
                     onClick={() => setRecordingId(id)}
-                    className={`flex gap-1 justify-end hover:scale-105 transition-transform ${modified ? 'text-yellow-400' : ''}`}
+                    className={`flex gap-1 justify-end hover:scale-105 transition-transform ${modified ? 'text-warning' : ''}`}
                 >
                     {keys.map((k, i) => (
-                        <span key={i} className={`px-2 py-1 border rounded text-xs font-mono min-w-[24px] text-center ${modified ? 'bg-yellow-500/10 border-yellow-500/30' : 'bg-gray-800 border-gray-700 text-gray-300'}`}>
+                        <span key={i} className={`px-2 py-1 border rounded text-xs font-mono min-w-[24px] text-center ${modified ? 'bg-warning/10 border-warning/30' : 'bg-surface border-line text-soft'}`}>
                             {k}
                         </span>
                     ))}
-                    {keys.length === 0 && <span className="text-xs text-gray-600 italic">None</span>}
+                    {keys.length === 0 && <span className="text-xs text-muted italic">None</span>}
                 </button>
             </div>
         );
@@ -131,8 +131,8 @@ const KeybindsTab = () => {
             animate="show"
         >
             <div>
-                <h4 className="text-lg font-medium text-white mb-1">Keyboard Shortcuts</h4>
-                <p className="text-sm text-gray-500 mb-6">Click a shortcut to rebind it.</p>
+                <h4 className="text-lg font-medium text-content mb-1">Keyboard Shortcuts</h4>
+                <p className="text-sm text-muted mb-6">Click a shortcut to rebind it.</p>
 
                 <div className="space-y-6">
                     {Object.entries(categories).map(([cat, defs]) => {

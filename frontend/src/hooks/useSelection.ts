@@ -56,6 +56,23 @@ export const useSelection = (filteredPkgs: VarPackage[], itemsPerPage: number, g
         }
     }, [filteredPkgs, selectedPackage, selectedIds, currentPage, itemsPerPage]);
 
+    const isOpenPackageSelected = !!selectedPackage && selectedIds.has(selectedPackage.filePath);
+    /** Packages are being picked, as opposed to one being open. An open package is always selected too. */
+    const isSelecting = selectedIds.size > 1 || (selectedIds.size === 1 && !isOpenPackageSelected);
+
+    const toggleSelected = useCallback((pkg: VarPackage) => {
+        if (!isSelecting && selectedIds.has(pkg.filePath)) {
+            setSelectedPackage(null);
+            setIsDetailsPanelOpen(false);
+            return;
+        }
+        setSelectedIds(previous => {
+            const next = new Set(previous);
+            if (!next.delete(pkg.filePath)) next.add(pkg.filePath);
+            return next;
+        });
+    }, [isSelecting, selectedIds]);
+
     // Handle Context Menu
     const handleContextMenu = useCallback((e: React.MouseEvent, pkg: VarPackage) => {
         e.preventDefault();
@@ -144,6 +161,8 @@ export const useSelection = (filteredPkgs: VarPackage[], itemsPerPage: number, g
         isDetailsPanelOpen, setIsDetailsPanelOpen,
         contextMenu, setContextMenu,
         handlePackageClick,
+        isSelecting,
+        toggleSelected,
         handleContextMenu,
         handleLongPress,
         navigate,

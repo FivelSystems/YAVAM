@@ -22,7 +22,7 @@ export const SettingItem = ({
     // Height: Standard Row = 40px (h-10) to be dense.
     const containerClasses = clsx(
         "group relative flex transition-colors rounded-lg",
-        layout === 'row' ? "items-center justify-between h-10 px-2 hover:bg-white/5" : "flex-col space-y-2 py-2 px-2 hover:bg-white/5",
+        layout === 'row' ? "items-center justify-between gap-3 min-h-11 px-2 hover:bg-content/5" : "flex-col space-y-2 py-2 px-2 hover:bg-content/5",
         className
     );
 
@@ -39,21 +39,21 @@ export const SettingItem = ({
                         <Info
                             size={14}
                             className={clsx(
-                                "text-gray-600 transition-colors cursor-help",
-                                showTooltip ? "text-blue-400" : "group-hover:text-gray-400"
+                                "text-muted transition-colors cursor-help",
+                                showTooltip ? "text-accent-text" : "group-hover:text-soft"
                             )}
                         />
 
                         {/* Tooltip Popup */}
                         <div className={clsx(
-                            "absolute left-0 top-6 w-64 bg-black/90 border border-gray-700 text-xs text-gray-300 p-2 rounded shadow-xl z-50 pointer-events-none transition-opacity duration-200",
+                            "absolute left-0 top-6 w-64 bg-content text-inverse text-xs font-semibold p-3 rounded-md shadow-xl z-50 pointer-events-none transition-opacity duration-200",
                             showTooltip ? "opacity-100" : "opacity-0 invisible"
                         )}>
                             {tooltip}
                         </div>
                     </div>
                 )}
-                <h4 className="text-sm font-medium text-gray-200 truncate select-none">{title}</h4>
+                <h4 className="text-sm font-medium text-content truncate select-none">{title}</h4>
             </div>
 
             <div className={clsx("flex items-center gap-2", layout === 'col' ? "w-full" : "")}>

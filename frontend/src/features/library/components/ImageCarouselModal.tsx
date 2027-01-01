@@ -74,14 +74,14 @@ export const ImageCarouselModal = ({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 backdrop-blur-md outline-none"
+                className="fixed inset-0 z-[100] flex items-center justify-center bg-shade/90 backdrop-blur-md outline-none"
                 onClick={onClose}
             >
                 {/* Close Button */}
                 <button
                     aria-label="Close image"
                     onClick={(e) => { e.stopPropagation(); onClose(); }}
-                    className="absolute top-4 right-4 z-[101] p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+                    className="absolute top-4 right-4 z-[101] p-3 rounded-full bg-content/10 hover:bg-content/20 text-content transition-colors"
                 >
                     <X size={24} />
                 </button>
@@ -95,14 +95,16 @@ export const ImageCarouselModal = ({
                     {images.length > 1 && (
                         <>
                             <button
+                                aria-label="Previous image"
                                 onClick={(e) => { e.stopPropagation(); handlePrev(); }}
-                                className="absolute left-4 p-4 rounded-full bg-black/50 hover:bg-black/80 text-white transition-colors group z-[101]"
+                                className="absolute left-4 p-4 rounded-full bg-float hover:bg-raised text-content transition-colors group z-[101]"
                             >
                                 <ChevronLeft size={32} className="group-hover:-translate-x-1 transition-transform" />
                             </button>
                             <button
+                                aria-label="Next image"
                                 onClick={(e) => { e.stopPropagation(); handleNext(); }}
-                                className="absolute right-4 p-4 rounded-full bg-black/50 hover:bg-black/80 text-white transition-colors group z-[101]"
+                                className="absolute right-4 p-4 rounded-full bg-float hover:bg-raised text-content transition-colors group z-[101]"
                             >
                                 <ChevronRight size={32} className="group-hover:translate-x-1 transition-transform" />
                             </button>
@@ -123,7 +125,7 @@ export const ImageCarouselModal = ({
                             className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl"
                             style={getBlurStyle(censorThumbnails, blurAmount)}
                         />
-                        <div className="absolute bottom-[-40px] text-gray-400 font-mono text-sm bg-black/50 px-4 py-1 rounded-full whitespace-nowrap">
+                        <div className="absolute bottom-[-40px] text-soft font-mono text-sm bg-surface px-4 py-1 rounded-full whitespace-nowrap">
                             {safeIndex + 1} / {images.length} — {currentImage.alt}
                         </div>
                     </motion.div>

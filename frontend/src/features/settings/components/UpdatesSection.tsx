@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { AlertTriangle, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Button } from '../../../components/ui/Button';
 import { HTMLMotionProps } from 'framer-motion';
 import Modal from '../../../components/ui/Modal';
 import { SettingGroup } from './SettingGroup';
@@ -100,18 +101,18 @@ export function UpdatesSection({ addToast, variants }: UpdatesSectionProps) {
             <div className="px-1 py-1 space-y-4">
                 {/* Channel selector */}
                 <div className="space-y-2">
-                    <div className="inline-flex rounded-lg bg-gray-900/60 border border-gray-700/60 p-1">
+                    <div className="inline-flex rounded-xl bg-content/5 p-1">
                         {(['stable', 'unstable'] as Channel[]).map((c) => (
                             <button
                                 key={c}
                                 onClick={() => requestSwitch(c)}
                                 className={clsx(
-                                    'px-4 py-1.5 text-sm rounded-md transition-colors flex items-center gap-1.5 font-medium',
+                                    'px-4 py-1.5 text-sm rounded-xl transition-colors flex items-center gap-1.5 font-medium',
                                     channel === c
                                         ? c === 'unstable'
-                                            ? 'bg-amber-600 text-white shadow'
-                                            : 'bg-blue-600 text-white shadow'
-                                        : 'text-gray-400 hover:text-gray-200'
+                                            ? 'bg-warning text-status-ink shadow'
+                                            : 'bg-accent text-accent-ink shadow'
+                                        : 'text-soft hover:text-content'
                                 )}
                             >
                                 {c === 'unstable' ? <AlertTriangle size={13} /> : <ShieldCheck size={13} />}
@@ -119,7 +120,7 @@ export function UpdatesSection({ addToast, variants }: UpdatesSectionProps) {
                             </button>
                         ))}
                     </div>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-muted">
                         {channel === 'unstable'
                             ? 'Weekly in-development builds. Expect bugs — switch back to Stable anytime.'
                             : 'Tested releases, recommended for most users.'}
@@ -128,15 +129,15 @@ export function UpdatesSection({ addToast, variants }: UpdatesSectionProps) {
 
                 {/* Status + manual check */}
                 <div className="flex items-center justify-between gap-4 pt-1">
-                    <div className="text-xs text-gray-500 font-mono">
-                        Current build: <span className="text-gray-300">v{currentVersion || '—'}</span>
-                        <span className="mx-2 text-gray-700">·</span>
-                        Channel: <span className="text-gray-300">{CHANNEL_LABEL[channel]}</span>
+                    <div className="text-xs text-muted font-mono">
+                        Current build: <span className="text-soft">v{currentVersion || '—'}</span>
+                        <span className="mx-2 text-muted">·</span>
+                        Channel: <span className="text-soft">{CHANNEL_LABEL[channel]}</span>
                     </div>
                     <button
                         onClick={checkNow}
                         disabled={checking}
-                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg bg-gray-700/60 text-gray-200 hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg bg-content/10 text-content hover:bg-content/15 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
                         <RefreshCw size={13} className={checking ? 'animate-spin' : ''} />
                         {checking ? 'Checking…' : 'Check now'}
@@ -152,29 +153,16 @@ export function UpdatesSection({ addToast, variants }: UpdatesSectionProps) {
                 size="md"
                 footer={
                     <>
-                        <button
-                            onClick={() => setPending(null)}
-                            className="px-4 py-2 rounded-lg text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-700 transition-colors"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            onClick={confirmSwitch}
-                            className={clsx(
-                                'px-4 py-2 rounded-lg text-sm font-bold text-white transition-colors',
-                                toUnstable ? 'bg-amber-600 hover:bg-amber-500' : 'bg-blue-600 hover:bg-blue-500'
-                            )}
-                        >
-                            {toUnstable ? 'Switch to Unstable' : 'Switch to Stable'}
-                        </button>
+                        <Button variant="secondary" onClick={() => setPending(null)}>Cancel</Button>
+                        <Button onClick={confirmSwitch}>{toUnstable ? 'Switch to Unstable' : 'Switch to Stable'}</Button>
                     </>
                 }
             >
-                <p className="text-sm text-gray-300 leading-relaxed">
+                <p className="text-sm text-soft leading-relaxed">
                     {toUnstable ? (
-                        <>You'll receive <span className="text-amber-400">weekly in-development builds</span> that may contain bugs. Your data is safe, and you can switch back to Stable at any time.</>
+                        <>You'll receive <span className="text-warning">weekly in-development builds</span> that may contain bugs. Your data is safe, and you can switch back to Stable at any time.</>
                     ) : (
-                        <>This installs the latest <span className="text-blue-400">stable release</span>, which may be an <span className="text-gray-100">older version</span> than your current build. Your data is kept — any ratings or favourites added on newer builds reappear if you switch back to Unstable.</>
+                        <>This installs the latest <span className="text-accent-text">stable release</span>, which may be an <span className="text-content">older version</span> than your current build. Your data is kept — any ratings or favourites added on newer builds reappear if you switch back to Unstable.</>
                     )}
                 </p>
             </Modal>

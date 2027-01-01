@@ -3,6 +3,9 @@ import clsx from 'clsx';
 import { Library } from 'lucide-react';
 import { AnchoredMenu } from '../../components/ui/AnchoredMenu';
 import { BottomSheet } from '../../components/ui/BottomSheet';
+import { PercentOutline } from '../../components/ui/PercentRing';
+import { usePackageContext } from '../../context/PackageContext';
+import { scanPercent } from '../../utils/scanProgress';
 import { useLibraryContext } from '../../context/LibraryContext';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import { libraryName } from '../../utils/libraryName';
@@ -19,6 +22,8 @@ interface LibrarySwitcherProps {
 /** Opens the library list beside the rail on desktop widths, and as a bottom sheet on phones. */
 export const LibrarySwitcher = ({ isInRail = false, hasName = false }: LibrarySwitcherProps) => {
     const { libraries, activeLibIndex } = useLibraryContext();
+    const { scanReport, scanStages } = usePackageContext();
+    const percent = scanReport?.state === 'running' ? scanPercent(scanStages) : null;
     const isPhone = useIsPhone();
     const triggerRef = useRef<HTMLButtonElement>(null);
     const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
@@ -38,19 +43,22 @@ export const LibrarySwitcher = ({ isInRail = false, hasName = false }: LibrarySw
                 onClick={toggle}
                 aria-haspopup="dialog"
                 aria-expanded={anchor !== null}
-                aria-label={`Libraries, now ${name}`}
-                data-name={`Libraries, ${name} is open`}
+                aria-label={`Libraries, now ${name}${percent === null ? '' : `. Scanning, ${percent}%`}`}
+                data-name={`Libraries, ${name} is open${percent === null ? '' : `. Scanning, ${percent}%`}`}
                 title={isInRail && !hasName ? undefined : activePath ?? name}
                 className={clsx(
-                    'h-11 shrink-0 flex items-center rounded-lg bg-gray-700/50 text-gray-400 hover:text-white hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400',
-                    isInRail ? 'w-full gap-3.5 px-[13px] text-left' : 'w-11 justify-center',
+                    'shrink-0 flex items-center rounded-xl text-soft hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-content',
+                    isInRail && 'w-full gap-3 text-left',
                 )}
             >
-                <Library size={21} className="shrink-0" />
+                <span className={clsx('relative shrink-0 grid place-items-center rounded-full bg-raised bg-sheen', isInRail ? 'w-[46px] h-[46px]' : 'w-11 h-11')}>
+                    <Library size={21} />
+                    {percent !== null && <PercentOutline percent={percent} />}
+                </span>
                 {hasName && (
                     <span className="min-w-0">
-                        <span className="block text-[11px] leading-[14px] text-gray-500 truncate">Current library</span>
-                        <span className="block text-sm leading-5 font-medium text-gray-200 truncate">{name}</span>
+                        <span className="block text-[11.5px] leading-[14px] font-semibold text-muted truncate">Current library</span>
+                        <span className="block font-display text-base leading-5 font-semibold text-content truncate">{name}</span>
                     </span>
                 )}
             </button>

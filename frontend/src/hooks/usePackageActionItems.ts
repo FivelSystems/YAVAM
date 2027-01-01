@@ -37,14 +37,14 @@ interface UsePackageActionItemsParams {
  * their icon inherits the row's red text colour instead. */
 export const actionIconClassName = (key: string, pkg: VarPackage | null): string => {
     switch (key) {
-        case 'toggle': return pkg?.isEnabled ? 'text-red-400' : 'text-green-400';
+        case 'toggle': return pkg?.isEnabled ? 'text-danger' : 'text-go';
         case 'merge-root':
-        case 'merge-in-place': return 'text-purple-400';
-        case 'resolve': return 'text-yellow-400';
-        case 'open-folder': return 'text-blue-400';
-        case 'install': return 'text-blue-400';
-        case 'download-file': return 'text-green-400';
-        default: return 'text-gray-400';
+        case 'merge-in-place': return 'text-duplicate';
+        case 'resolve': return 'text-warning';
+        case 'open-folder': return 'text-accent-text';
+        case 'install': return 'text-accent-text';
+        case 'download-file': return 'text-go';
+        default: return 'text-soft';
     }
 };
 

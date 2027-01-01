@@ -10,7 +10,7 @@ interface ToggleProps {
     /** Optional leading icon, rendered before the label (e.g. a Heart for favourites). */
     icon?: React.ReactNode;
     disabled?: boolean;
-    variant?: 'primary' | 'danger'; // Blue vs Red
+    variant?: 'primary' | 'danger'; // Green vs red
     size?: 'sm' | 'md';
 }
 
@@ -26,7 +26,7 @@ export const Toggle = ({
     size = 'md'
 }: ToggleProps) => {
 
-    const baseColor = variant === 'danger' ? 'bg-red-500' : 'bg-blue-600';
+    const baseColor = variant === 'danger' ? 'bg-danger' : 'bg-go';
 
     // Size Mappings
     const dims = size === 'sm' ? "h-5 w-9" : "h-6 w-11";
@@ -41,8 +41,8 @@ export const Toggle = ({
                 <div className="flex-1 flex items-center gap-2 min-w-0">
                     {icon && <span className="shrink-0 flex items-center">{icon}</span>}
                     <div className="min-w-0">
-                        {label && <h4 className={clsx("text-sm font-medium truncate", checked ? "text-white" : "text-gray-300")}>{label}</h4>}
-                        {description && <p className="text-xs text-gray-500">{description}</p>}
+                        {label && <h4 className={clsx("text-sm font-medium truncate", checked ? "text-content" : "text-soft")}>{label}</h4>}
+                        {description && <p className="text-xs text-muted">{description}</p>}
                     </div>
                 </div>
             )}
@@ -54,14 +54,14 @@ export const Toggle = ({
                 aria-label={ariaLabel}
                 onClick={() => !disabled && onChange(!checked)}
                 className={clsx(
-                    "relative inline-flex items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900",
+                    "relative inline-flex items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
                     dims,
-                    (checked ? baseColor : "bg-gray-700"),
-                    variant === 'danger' ? "focus:ring-red-500" : "focus:ring-blue-500"
+                    (checked ? baseColor : "bg-unset"),
+                    variant === 'danger' ? "focus-visible:ring-danger" : "focus-visible:ring-content"
                 )}
             >
                 <span className={clsx(
-                    "inline-block transform rounded-full bg-white transition-transform duration-200",
+                    "inline-block transform rounded-full bg-white shadow transition-transform duration-300 ease-spring",
                     dot,
                     translate
                 )} />

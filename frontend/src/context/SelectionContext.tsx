@@ -14,6 +14,8 @@ interface SelectionContextType {
     contextMenu: { open: boolean; x: number; y: number; pkg: VarPackage | null; mode: SelectionTargetMode };
     setContextMenu: (v: any) => void;
     handlePackageClick: (pkg: VarPackage, e?: React.MouseEvent) => void;
+    isSelecting: boolean;
+    toggleSelected: (pkg: VarPackage) => void;
     handleContextMenu: (e: React.MouseEvent, pkg: VarPackage) => void;
     handleLongPress: (pkg: VarPackage) => void;
     navigate: (direction: -1 | 1, add: boolean) => void;

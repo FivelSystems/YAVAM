@@ -17,7 +17,7 @@ describe('Input Component', () => {
     it('shows error message', () => {
         render(<Input error="Invalid input" />);
         expect(screen.getByText('Invalid input')).toBeInTheDocument();
-        expect(screen.getByRole('textbox')).toHaveClass('border-red-500');
+        expect(screen.getByRole('textbox')).toHaveClass('border-danger');
     });
 
     it('handles user input', async () => {

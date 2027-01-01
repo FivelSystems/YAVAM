@@ -32,14 +32,14 @@ export const RatingStars = ({ value, onChange, size = 18, showClearButton = fals
                     key={n}
                     onClick={() => onChange(n)}
                     onMouseEnter={() => setHover(n)}
-                    className="p-0.5 text-gray-500 hover:text-yellow-400 transition-colors"
+                    className="p-0.5 text-unset transition-transform duration-200 ease-spring hover:scale-125 playful:hover:-rotate-6"
                     title={`Rate ${n} star${n > 1 ? 's' : ''}`}
                 >
-                    <Star size={size} className={clsx(n <= shown ? "fill-yellow-400 text-yellow-400" : "fill-transparent")} />
+                    <Star size={size} className={clsx(n <= shown ? "fill-star text-star" : "fill-transparent")} />
                 </button>
             ))}
             {showClearButton && value > 0 && (
-                <button onClick={() => onChange(0)} className="ml-1 text-[10px] text-gray-500 hover:text-white">clear</button>
+                <button onClick={() => onChange(0)} className="ml-1 text-[10px] text-muted hover:text-content">clear</button>
             )}
         </div>
     );

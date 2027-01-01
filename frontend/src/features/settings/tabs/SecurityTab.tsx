@@ -63,8 +63,8 @@ const SecurityTab = ({ handleClearData, addToast }: SecurityTabProps) => {
     return (
         <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
             <div>
-                <h4 className="text-lg font-medium text-white mb-1">Security & Storage</h4>
-                <p className="text-sm text-gray-500 mb-6">Manage access controls and application data.</p>
+                <h4 className="text-lg font-medium text-content mb-1">Security & Storage</h4>
+                <p className="text-sm text-muted mb-6">Manage access controls and application data.</p>
 
                 <div className="space-y-6">
                     {/* Password Change Section */}
@@ -74,7 +74,7 @@ const SecurityTab = ({ handleClearData, addToast }: SecurityTabProps) => {
                         action={
                             <button
                                 onClick={() => setShowPasswordUI(!showPasswordUI)}
-                                className="text-sm text-blue-400 hover:text-blue-300 font-medium transition-colors"
+                                className="text-sm text-accent-text hover:text-accent-text font-medium transition-colors"
                             >
                                 {showPasswordUI ? "Cancel" : "Change Password"}
                             </button>
@@ -105,7 +105,7 @@ const SecurityTab = ({ handleClearData, addToast }: SecurityTabProps) => {
                                     <button
                                         disabled={!newPassword || !!passwordRuleError || newPassword !== confirmPassword}
                                         onClick={handleUpdatePassword}
-                                        className="bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                                        className="bg-gloss shadow-gloss hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed text-accent-ink px-4 py-2 rounded-lg text-sm font-medium transition-colors"
                                     >
                                         Update Password
                                     </button>
@@ -130,9 +130,9 @@ const SecurityTab = ({ handleClearData, addToast }: SecurityTabProps) => {
                                 </Button>
                                 <Button
                                     variant="secondary"
-                                    icon={<Upload size={16} className="text-amber-500" />}
+                                    icon={<Upload size={16} className="text-warning" />}
                                     onClick={handleImport}
-                                    className="w-full justify-start hover:text-amber-400"
+                                    className="w-full justify-start hover:text-warning"
                                 >
                                     Restore Backup
                                 </Button>
@@ -148,34 +148,34 @@ const SecurityTab = ({ handleClearData, addToast }: SecurityTabProps) => {
                                     // @ts-ignore
                                     if (window.go) window.go.main.App.OpenAppDataFolder();
                                 }}
-                                className="flex items-center justify-between p-4 bg-gray-800/50 hover:bg-gray-700/50 border border-gray-700/50 rounded-xl transition-all group text-left"
+                                className="flex items-center justify-between p-4 bg-surface/50 hover:bg-raised/50 border border-line/50 rounded-xl transition-all group text-left"
                             >
                                 <div className="flex items-center gap-4">
-                                    <div className="p-2 bg-blue-500/10 text-blue-400 rounded-lg group-hover:bg-blue-500/20 transition-colors">
+                                    <div className="p-2 bg-accent/10 text-accent-text rounded-lg group-hover:bg-accent/20 transition-colors">
                                         <FolderOpen size={20} />
                                     </div>
                                     <div>
-                                        <h5 className="text-sm font-medium text-gray-200">Open App Data</h5>
-                                        <p className="text-xs text-gray-500">View logs and config files.</p>
+                                        <h5 className="text-sm font-medium text-content">Open App Data</h5>
+                                        <p className="text-xs text-muted">View logs and config files.</p>
                                     </div>
                                 </div>
-                                <ExternalLink size={16} className="text-gray-500 group-hover:text-white transition-colors" />
+                                <ExternalLink size={16} className="text-muted group-hover:text-content transition-colors" />
                             </button>
 
                             <button
                                 onClick={handleClearData}
-                                className="flex items-center justify-between p-4 bg-red-500/5 hover:bg-red-500/10 border border-red-500/20 rounded-xl transition-all group text-left"
+                                className="flex items-center justify-between p-4 bg-danger/5 hover:bg-danger/10 border border-danger/20 rounded-xl transition-all group text-left"
                             >
                                 <div className="flex items-center gap-4">
-                                    <div className="p-2 bg-red-500/10 text-red-400 rounded-lg group-hover:bg-red-500/20 transition-colors">
+                                    <div className="p-2 bg-danger/10 text-danger rounded-lg group-hover:bg-danger/20 transition-colors">
                                         <Trash2 size={20} />
                                     </div>
                                     <div>
-                                        <h5 className="text-sm font-medium text-gray-200">Factory Reset</h5>
-                                        <p className="text-xs text-gray-500">Clear all data and restart.</p>
+                                        <h5 className="text-sm font-medium text-content">Factory Reset</h5>
+                                        <p className="text-xs text-muted">Clear all data and restart.</p>
                                     </div>
                                 </div>
-                                <AlertTriangle size={16} className="text-red-500/50 group-hover:text-red-400 transition-colors" />
+                                <AlertTriangle size={16} className="text-danger/50 group-hover:text-danger transition-colors" />
                             </button>
                         </div>
                     </SettingGroup>

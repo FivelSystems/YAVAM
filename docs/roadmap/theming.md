@@ -1,19 +1,25 @@
 # Appearance & theme system
 
-> **Status:** 🗄️ Backlog · **Horizon:** Later · **Targets:** 2.0.
+> **Status:** 🔨 Building · **Horizon:** Now · **Targets:** 1.4, 2.0.
 > [Roadmap index](../ROADMAP.md) · **Spec:** [design/theming.md](../design/theming.md).
 
-Restyle YAVAM through a safe, bounded set of colour variables, with built-in themes
-and community theme files — no arbitrary CSS injection.
+Give YAVAM a warmer, rounder look and let everyone make it their own, without letting
+a theme file do anything except change colours.
 
 ## Delivers
 
-- Theming expressed entirely through a fixed `--yavam-*` custom-property whitelist.
-- Built-in themes: Dark (default), AMOLED, Light, Catppuccin Mocha, Catppuccin
-  Latte, Base16 Ocean.
-- External community `.css` files, from which **only** recognised `--yavam-*`
-  definitions are extracted and applied — everything else is ignored, so a theme
-  file cannot inject arbitrary styles.
+- A new look across the whole app: a floating menu and details panel, larger pictures
+  with short labels for problems, and a bar with the actions for picked packages.
+- Built-in themes: Classic (the colours of earlier versions, default in 1.4), Rose, Graphite, Grape, Matcha, AMOLED, Light, Catppuccin
+  Mocha, Catppuccin Latte and Base16 Ocean.
+- A theme editor that starts from a few colours, works out the rest, and keeps text
+  readable whatever is picked.
+- Theme files that can be exported, shared and imported. Only recognised colours are
+  read from a file.
+- A choice of corner shape and amount of movement.
+- An app icon that follows the theme.
 
-Full property list and the external-file safety model are in the
-[spec](../design/theming.md).
+Each device keeps its own appearance, so a phone and the desktop can differ.
+
+From 2.0, new installations start in Rose. People who already use YAVAM keep the theme
+they have.

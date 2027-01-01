@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect } from 'react';
 import { usePackages } from '../hooks/usePackages';
 import { useLibraryContext } from './LibraryContext';
 import { useKeybindSubscription } from './KeybindContext';
-import { VarPackage, ScanStages } from '../types';
+import { VarPackage, ScanReason, ScanReport, ScanStages } from '../types';
 import { ScanSlots } from '../utils/slotLedger';
 
 interface PackageContextType {
@@ -21,14 +21,14 @@ interface PackageContextType {
     /** Whether the grid is held, placed or live relative to the running scan. */
     scanSlots: ScanSlots;
 
-    /** Per-phase progress for the stacked progress bar. */
+    /** The running or last scan of the open library. */
+    scanReport: ScanReport | null;
+
+    /** Per-phase progress of the running scan. */
     scanStages: ScanStages;
     setScanStages: (stages: ScanStages) => void;
 
-    /** Legacy alias (scanning phase only) — kept for any component still reading scanProgress. */
-    scanProgress: { current: number; total: number };
-
-    scanPackages: () => Promise<void>;
+    scanPackages: (reason?: ScanReason) => Promise<void>;
     cancelScan: (options?: { resetLoading?: boolean }) => Promise<void>;
 
     /** Bumps the given paths to the front of the Hard Pass queue. */
@@ -50,13 +50,13 @@ export const PackageProvider: React.FC<{ children: React.ReactNode }> = ({ child
     // Keybind: Refresh
     useKeybindSubscription('refresh', () => {
         if (!packageLogic.loading) {
-            packageLogic.scanPackages();
+            packageLogic.scanPackages('requested');
         }
     }, [packageLogic.scanPackages, packageLogic.loading]);
 
     // Auto-scan when library changes
     useEffect(() => {
-        packageLogic.scanPackages();
+        packageLogic.scanPackages('opened');
     }, [activeLibraryPath]);
 
     return (

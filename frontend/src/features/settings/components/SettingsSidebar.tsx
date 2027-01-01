@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { AppWindow, Shield, Network, FolderLock, Info, Keyboard } from 'lucide-react';
+import { AppWindow, Palette, Shield, Network, FolderLock, Info, Keyboard } from 'lucide-react';
 import { SettingsTab } from '../SettingsDialog';
 
 interface SettingsSidebarProps {
@@ -12,6 +12,7 @@ interface SettingsSidebarProps {
 
 export const SETTINGS_TABS = [
     { id: 'application', label: 'Application', icon: AppWindow, admin: false, webRestricted: false },
+    { id: 'appearance', label: 'Appearance', icon: Palette, admin: false, webRestricted: false },
     { id: 'privacy', label: 'Privacy', icon: Shield, admin: false, webRestricted: false },
     { id: 'network', label: 'Network', icon: Network, admin: true, webRestricted: true },
     { id: 'security', label: 'Security', icon: FolderLock, admin: true, webRestricted: true },
@@ -33,16 +34,16 @@ const SettingsSidebar = ({ activeTab, setActiveTab, isGuest, isMobile, isWeb }: 
     }
 
     return (
-        <div className="w-64 bg-gray-800/30 border-r border-gray-700/50 p-4 space-y-1 h-full overflow-y-auto">
+        <div className="w-64 p-4 space-y-1 h-full overflow-y-auto">
             {visibleTabs.map(tab => (
                 <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id as SettingsTab)}
                     className={clsx(
-                        "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
+                        "w-full flex items-center gap-3 px-4 py-2.5 rounded-xl font-display text-[15px] font-medium transition-colors",
                         activeTab === tab.id
-                            ? "bg-blue-600/10 text-blue-400 shadow-sm"
-                            : "text-gray-400 hover:bg-gray-700/50 hover:text-white"
+                            ? "bg-gloss text-accent-ink shadow-gloss"
+                            : "text-soft hover:bg-content/10 hover:text-content"
                     )}
                 >
                     <tab.icon size={18} />

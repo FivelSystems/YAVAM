@@ -95,8 +95,8 @@ const ApplicationTab = ({
             className="space-y-6"
         >
             <div>
-                <h4 className="text-lg font-medium text-white mb-1">Dashboard Config</h4>
-                <p className="text-sm text-gray-500 mb-6">Customize your viewing experience.</p>
+                <h4 className="text-lg font-medium text-content mb-1">Dashboard Config</h4>
+                <p className="text-sm text-muted mb-6">Customize your viewing experience.</p>
                 <div className="space-y-6">
 
                     {/* Display Settings */}
@@ -181,14 +181,14 @@ const ApplicationTab = ({
                                 tooltip="YAVAM caches one cover image per package so it doesn't need to re-open .var files on every startup. Only package covers are stored — not content thumbnails."
                             >
                                 <div className="flex items-center gap-3">
-                                    <span className="text-sm font-mono text-gray-400">
+                                    <span className="text-sm font-mono text-soft">
                                         {cacheSize === null ? '—' : formatBytes(cacheSize)}
                                     </span>
                                     <button
                                         id="clear-thumbnail-cache-btn"
                                         onClick={handleClearCache}
                                         disabled={cacheClearing || cacheSize === 0}
-                                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 hover:text-red-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg bg-danger/10 text-danger hover:bg-danger/20 hover:text-danger disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                                     >
                                         <Trash2 size={13} />
                                         {cacheClearing ? 'Clearing…' : 'Clear Cache'}
