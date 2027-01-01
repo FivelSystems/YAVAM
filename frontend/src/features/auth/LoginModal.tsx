@@ -155,7 +155,7 @@ function PairingCodeForm(props: SignInFormProps) {
                     disabled={loading || props.cooldown > 0}
                 />
                 <p className="text-xs text-muted mt-2">
-                    The code is shown in the desktop app under Settings &gt; Phone access.
+                    The code is shown in the desktop app under Settings &gt; Web server.
                 </p>
             </div>
 
@@ -234,7 +234,7 @@ function PasswordUnavailableHint() {
     const { port } = window.location;
     return (
         <p className="text-xs text-muted text-center">
-            Password sign-in is turned off for other devices. Use the pairing code from the YAVAM desktop app (Settings &gt; Phone access).
+            Password sign-in is turned off for other devices. Use the pairing code from the YAVAM desktop app (Settings &gt; Web server).
             {port && ` On the computer running YAVAM you can also open http://localhost:${port} to sign in with the password.`}
         </p>
     );

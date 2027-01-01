@@ -5,6 +5,7 @@ import { CleanupScreen } from './features/cleanup/CleanupScreen';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { FilterToolbar } from './features/layout/FilterToolbar';
 import { PackageLayout } from './features/layout/PackageLayout';
+import { CloseAppDialog } from './features/system/CloseAppDialog';
 import { SystemModals } from './features/system/SystemModals';
 import { PackageActionModals } from './features/packages/PackageActionModals';
 import { GlobalDialogs } from './components/common/GlobalDialogs';
@@ -327,6 +328,7 @@ const DashboardContent = () => {
             />
 
             <GlobalDialogs />
+            <CloseAppDialog />
 
             {loading && (
                 <ScanOverlay

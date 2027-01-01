@@ -29,8 +29,6 @@ import (
 
 	_ "embed"
 
-	stdruntime "runtime"
-
 	"github.com/energye/systray"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -55,6 +53,7 @@ type App struct {
 	assets              fs.FS
 	isQuitting          bool
 	trayRunning         bool
+	canAskBeforeClosing atomic.Bool // the window is up and shows its own question
 	pendingFactoryReset bool // Flag to trigger wipe on restart
 
 	// Scan Cancellation
@@ -597,54 +596,6 @@ func (a *App) Shutdown() {
 	log.Println("[App] Shutdown complete.")
 }
 
-func (a *App) onBeforeClose(ctx context.Context) (prevent bool) {
-	// If doing factory reset OR restarting (isQuitting), force quit immediately
-	log.Printf("[App] onBeforeClose called. isQuitting=%v, pendingFactoryReset=%v", a.isQuitting, a.pendingFactoryReset)
-	if a.pendingFactoryReset || a.isQuitting {
-		a.Shutdown()
-		return false
-	}
-
-	// Minimize to tray if option enabled
-	if a.minimizeOnClose {
-		// Signal Frontend to Suspend (Dump textures/DOM)
-		runtime.EventsEmit(ctx, "window:suspend")
-		// Short delay to allow React to unmount? Not strictly necessary if hide is weird, but good practice.
-		// Actually, WindowHide is instant. The event will fire.
-		runtime.WindowHide(ctx)
-		if !a.trayRunning {
-			a.trayRunning = true
-			// Start systray loop in a goroutine with thread lock
-			go func() {
-				stdruntime.LockOSThread()
-				systray.Run(a.onTrayReady, a.onTrayExit)
-			}()
-		}
-		return true
-	}
-
-	// Normal Close (User clicked X, and NOT minimizing)
-	if a.server != nil && a.server.IsRunning() {
-		res, err := runtime.MessageDialog(ctx, runtime.MessageDialogOptions{
-			Type:          runtime.QuestionDialog,
-			Title:         "Server Running",
-			Message:       "The web server is currently running. Do you want to stop the server and quit?",
-			Buttons:       []string{"Yes", "No"},
-			DefaultButton: "No",
-			CancelButton:  "No",
-		})
-		if err != nil {
-			return false // On error, just close?
-		}
-		if res == "No" {
-			return true // Prevent close
-		}
-	}
-
-	a.Shutdown()
-	return false
-}
-
 func (a *App) onSecondInstanceLaunch(secondInstanceData options.SecondInstanceData) {
 	log.Printf("[App] Second Instance Launched! Args: %v", secondInstanceData.Args)
 	runtime.WindowShow(a.ctx)
@@ -699,17 +650,8 @@ func (a *App) onTrayReady() {
 
 	mQuit := systray.AddMenuItem("Quit", "Quit the application")
 	mQuit.Click(func() {
-		// Check if server is running
 		if a.server != nil && a.server.IsRunning() {
-			res, err := runtime.MessageDialog(a.ctx, runtime.MessageDialogOptions{
-				Type:          runtime.QuestionDialog,
-				Title:         "Server Running",
-				Message:       "The web server is currently running. Do you want to stop the server and quit?",
-				Buttons:       []string{"Yes", "No"},
-				DefaultButton: "No",
-				CancelButton:  "No",
-			})
-			if err != nil || res == "No" {
+			if !a.confirmQuitNatively() {
 				return
 			}
 			a.server.Stop()
@@ -827,16 +769,6 @@ func (a *App) SetPublicAccess(enabled bool) error {
 func (a *App) SetServerEnabled(enabled bool) error {
 	return a.manager.UpdateConfig(func(cfg *config.Config) {
 		cfg.ServerEnabled = enabled
-	})
-}
-
-// SetServerPort saves the port the HTTP server listens on from its next start.
-func (a *App) SetServerPort(port string) error {
-	if err := config.ValidatePort(port); err != nil {
-		return err
-	}
-	return a.manager.UpdateConfig(func(cfg *config.Config) {
-		cfg.ServerPort = port
 	})
 }
 

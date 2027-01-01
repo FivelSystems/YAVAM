@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { EyeOff, Info, Keyboard, KeyRound, Library, LucideIcon, Palette, SlidersHorizontal, Smartphone } from 'lucide-react';
+import { EyeOff, Info, Keyboard, KeyRound, Library, LucideIcon, MonitorSmartphone, Palette, SlidersHorizontal } from 'lucide-react';
 import { LayoutSettings } from '../../hooks/useLayoutSettings';
 import { PrivacySettings } from '../../hooks/usePrivacySettings';
 import { AboutSection } from './sections/AboutSection';
 import { AppearanceSection } from './sections/AppearanceSection';
 import { BrowsingSection } from './sections/BrowsingSection';
 import { LibrariesSection } from './sections/LibrariesSection';
-import { PhoneAccessSection } from './sections/PhoneAccessSection';
 import { PrivacySection } from './sections/PrivacySection';
 import { SecuritySection } from './sections/SecuritySection';
 import { ShortcutsSection } from './sections/ShortcutsSection';
+import { WebServerSection } from './sections/WebServerSection';
 
 interface SettingsPageProps {
     layout: LayoutSettings;
@@ -32,7 +32,7 @@ const SECTIONS: Section[] = [
     { id: 'browsing', label: 'Browsing', Icon: SlidersHorizontal, render: ({ layout }) => <BrowsingSection layout={layout} /> },
     { id: 'privacy', label: 'Privacy', Icon: EyeOff, render: ({ privacy }) => <PrivacySection privacy={privacy} /> },
     { id: 'libraries', label: 'Libraries', Icon: Library, isHostOnly: true, render: () => <LibrariesSection /> },
-    { id: 'phone', label: 'Phone access', Icon: Smartphone, isHostOnly: true, render: () => <PhoneAccessSection /> },
+    { id: 'web-server', label: 'Web server', Icon: MonitorSmartphone, isHostOnly: true, render: () => <WebServerSection /> },
     { id: 'security', label: 'Security and data', Icon: KeyRound, isHostOnly: true, render: () => <SecuritySection /> },
     { id: 'shortcuts', label: 'Shortcuts', Icon: Keyboard, isHostOnly: true, render: () => <ShortcutsSection /> },
     { id: 'about', label: 'Updates and about', Icon: Info, render: ({ onShowWhatsNew }) => <AboutSection onShowWhatsNew={onShowWhatsNew} /> },

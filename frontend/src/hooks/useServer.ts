@@ -6,7 +6,6 @@ const SERVER_LOG_EVENT = 'server:log';
 const SERVER_STATUS_EVENT = 'server:status:changed';
 const MAX_LOG_LINES = 500;
 const DEFAULT_PORT = '18888';
-const DEFAULT_CHECK_SECONDS = 15;
 
 // @ts-ignore
 const hostApi = () => window.go?.main?.App;
@@ -19,7 +18,6 @@ export const useServer = (addToast: (message: string, type: ToastType) => void) 
     const [port, setPort] = useState(DEFAULT_PORT);
     const [localIP, setLocalIP] = useState('');
     const [allowsGuests, setAllowsGuests] = useState(false);
-    const [checkSeconds, setCheckSeconds] = useState(DEFAULT_CHECK_SECONDS);
     const [log, setLog] = useState<string[]>([]);
 
     useEffect(() => {
@@ -29,7 +27,6 @@ export const useServer = (addToast: (message: string, type: ToastType) => void) 
             setStartsWithApp(config.serverEnabled);
             setPort(config.serverPort || DEFAULT_PORT);
             setAllowsGuests(config.publicAccess);
-            setCheckSeconds(config.authPollInterval || DEFAULT_CHECK_SECONDS);
         }).catch((error: unknown) => console.error('Failed to load server config:', error));
         api.GetLocalIP?.().then(setLocalIP).catch(() => setLocalIP(''));
         api.IsServerRunning?.().then(setIsRunning).catch(() => setIsRunning(false));
@@ -61,19 +58,18 @@ export const useServer = (addToast: (message: string, type: ToastType) => void) 
             await (next ? hostApi().StartServer() : hostApi().StopServer());
             setIsRunning(next);
         } catch (error) {
-            addToast(`Phone access could not be turned ${next ? 'on' : 'off'}: ${describeBackendError(error)}`, 'error');
+            addToast(`The web server could not be ${next ? 'started' : 'stopped'}: ${describeBackendError(error)}`, 'error');
         } finally {
             setIsSwitching(false);
         }
     };
 
     return {
-        isRunning, isSwitching, startsWithApp, port, localIP, allowsGuests, checkSeconds, log,
+        isRunning, isSwitching, startsWithApp, port, localIP, allowsGuests, log,
         setRunning,
         saveStartsWithApp: (next: boolean) => save(() => hostApi().SetServerEnabled(next), () => setStartsWithApp(next)),
         savePort: (next: string) => save(() => hostApi().SetServerPort(next), () => setPort(next)),
         saveAllowsGuests: (next: boolean) => save(() => hostApi().SetPublicAccess(next), () => setAllowsGuests(next)),
-        saveCheckSeconds: (next: number) => save(() => hostApi().SetAuthPollInterval(next), () => setCheckSeconds(next)),
         clearLog: () => setLog([]),
     };
 };

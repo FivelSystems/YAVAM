@@ -38,21 +38,24 @@ export const SecuritySection = () => {
     return (
         <>
             <SettingSection title="Security">
-                <SettingRow title="Password" note="Protects your library when other devices can connect.">
+                <SettingRow title="Password" note="Other devices need it to connect.">
                     <Button variant="secondary" onClick={() => setDialog('password')}>Change…</Button>
                 </SettingRow>
             </SettingSection>
 
             <SettingSection title="Your data">
                 <SettingRow title="Backup" note="One file with your settings, libraries, ratings and favourites. Your packages are not in it." isWideOnPhones>
-                    <Button variant="secondary" onClick={saveBackup}>Save…</Button>
+                    <Button variant="secondary" onClick={saveBackup}>Export…</Button>
                     <Button variant="secondary" onClick={() => setDialog('restore')}>Restore…</Button>
                 </SettingRow>
                 <SavedImagesSetting />
                 <SettingRow title="App folder" note="Settings, database and log files.">
                     <Button variant="secondary" onClick={openFolder}>Open</Button>
                 </SettingRow>
-                <SettingRow title="Start over" note="Erases everything YAVAM remembers. Your packages stay.">
+            </SettingSection>
+
+            <SettingSection title="Start over">
+                <SettingRow title="Reset YAVAM" note="Erases your settings, ratings and favourites. Your packages stay.">
                     <Button variant="danger" onClick={() => setDialog('reset')}>Reset…</Button>
                 </SettingRow>
             </SettingSection>

@@ -55,7 +55,7 @@ describe('LoginModal', () => {
         const password = screen.getByLabelText(/access password/i);
 
         expect(pairing.compareDocumentPosition(password) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(screen.getByText(/Settings > Phone access/)).toBeInTheDocument();
+        expect(screen.getByText(/Settings > Web server/)).toBeInTheDocument();
     });
 
     it('hides the password form unless password sign-in is allowed', async () => {

@@ -44,7 +44,7 @@ export const BrowsingSection = ({ layout }: { layout: LayoutSettings }) => {
                 <SettingRow title="Notifications at once" note="Running work always shows." isWideOnPhones>
                     <SegmentedControl ariaLabel="Notifications at once" options={withCurrent(NOTIFICATION_LIMITS, maxToasts)} value={String(maxToasts)} onChange={limit => setMaxToasts(Number(limit))} />
                 </SettingRow>
-                {isHost && <SettingToggle title="Keep running when I close the window" note="YAVAM stays in the system tray, so phones can still connect." checked={layout.minimizeOnClose} onChange={layout.setMinimizeOnClose} />}
+                {isHost && <SettingToggle title="Keep running when I close the window" note="YAVAM stays in the system tray, so the web server stays on for other devices." checked={layout.minimizeOnClose} onChange={layout.setMinimizeOnClose} />}
             </SettingSection>
         </>
     );

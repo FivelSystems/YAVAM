@@ -20,6 +20,8 @@ type User struct {
 	DeviceName string `json:"deviceName"`
 	IPAddress  string `json:"ipAddress"`
 	CreatedAt  string `json:"createdAt"` // ISO or timestamp
+	// LastSeenAt is the last time the device was heard from, background checks included.
+	LastSeenAt string `json:"lastSeenAt"`
 	// IsSystem is true only for the session the application opened for itself.
 	// It comes from the session's identity, never from DeviceName, which a
 	// client chooses.

@@ -99,8 +99,8 @@ export function UpdatesSection({ onShowWhatsNew }: { onShowWhatsNew: () => void 
                 <Button variant="secondary" onClick={onShowWhatsNew}>What’s new</Button>
                 <Button variant="secondary" onClick={checkNow} loading={checking}>Check for updates</Button>
             </SettingRow>
-            <SettingRow title="Which updates" note={CHANNEL_NOTE[channel]} isWideOnPhones>
-                <SegmentedControl ariaLabel="Which updates" options={CHANNEL_OPTIONS} value={channel} onChange={requestSwitch} />
+            <SettingRow title="Which versions" note={CHANNEL_NOTE[channel]} isWideOnPhones>
+                <SegmentedControl ariaLabel="Which versions" options={CHANNEL_OPTIONS} value={channel} onChange={requestSwitch} />
             </SettingRow>
 
             <Modal

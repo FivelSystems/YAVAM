@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ServerProvider } from '../../../context/ServerContext';
 import { ToastProvider } from '../../../context/ToastContext';
 import { stubMemoryLocalStorage } from '../../../test/memoryStorage';
-import { PhoneAccessSection } from './PhoneAccessSection';
+import { WebServerSection } from './WebServerSection';
 
 const PAIRING_TTL_SECONDS = 120;
 const PAIRING_CODE = 'ABCD-2345';
@@ -21,10 +21,10 @@ const events: Record<string, (data: unknown) => void> = {};
 const installApp = (state = remoteState(), isRunning = true) => {
     const done = () => vi.fn().mockResolvedValue(undefined);
     const app = {
-        GetConfig: vi.fn().mockResolvedValue({ serverEnabled: false, serverPort: '18888', publicAccess: false, authPollInterval: 15 }),
+        GetConfig: vi.fn().mockResolvedValue({ serverEnabled: false, serverPort: '18888', publicAccess: false }),
         GetLocalIP: vi.fn().mockResolvedValue('192.168.1.20'),
         IsServerRunning: vi.fn().mockResolvedValue(isRunning),
-        StartServer: done(), StopServer: done(), SetServerPort: done(), SetServerEnabled: done(), SetPublicAccess: done(), SetAuthPollInterval: done(),
+        StartServer: done(), StopServer: done(), SetServerPort: done(), SetServerEnabled: done(), SetPublicAccess: done(),
         ListSessions: vi.fn().mockResolvedValue([]),
         RevokeSession: done(),
         GetRemoteAccessState: vi.fn().mockResolvedValue(state),
@@ -39,7 +39,7 @@ const installApp = (state = remoteState(), isRunning = true) => {
 
 const settle = (milliseconds = 0) => act(async () => { await vi.advanceTimersByTimeAsync(milliseconds); });
 const open = async () => {
-    render(<ToastProvider><ServerProvider><PhoneAccessSection /></ServerProvider></ToastProvider>);
+    render(<ToastProvider><ServerProvider><WebServerSection /></ServerProvider></ToastProvider>);
     await settle();
 };
 const press = async (name: string | RegExp) => {
@@ -51,7 +51,7 @@ const toggle = async (name: string) => {
     await settle();
 };
 
-describe('PhoneAccessSection', () => {
+describe('WebServerSection', () => {
     beforeEach(() => {
         vi.useFakeTimers();
         vi.setSystemTime(new Date('2026-01-01T12:00:00Z'));
@@ -150,11 +150,12 @@ describe('PhoneAccessSection', () => {
     it('lists other devices by their flag, not their name, and disconnects one', async () => {
         const app = installApp();
         app.ListSessions.mockResolvedValue([
-            { id: 'lookalike', deviceName: 'Local System', createdAt: '2026-01-01T11:00:00Z', isSystem: false },
-            { id: 'internal', deviceName: 'Internal', createdAt: '2026-01-01T11:00:00Z', isSystem: true },
+            { id: 'lookalike', deviceName: 'Local System', lastSeenAt: '2026-01-01T11:59:50Z', isSystem: false },
+            { id: 'internal', deviceName: 'Internal', lastSeenAt: '2026-01-01T11:59:50Z', isSystem: true },
         ]);
         await open();
         expect(screen.queryByText('Internal')).not.toBeInTheDocument();
+        expect(screen.getByText('Active now')).toBeInTheDocument();
 
         await press('Disconnect Local System');
         expect(app.RevokeSession).not.toHaveBeenCalled();
@@ -167,17 +168,34 @@ describe('PhoneAccessSection', () => {
         await open();
         expect(screen.queryByText('http://192.168.1.20:18888')).not.toBeInTheDocument();
 
-        await toggle('Let other devices connect');
+        expect(screen.queryByText('Who can get in')).not.toBeInTheDocument();
+        await toggle('Run the web server');
         expect(app.StartServer).toHaveBeenCalled();
         expect(screen.getByText('http://192.168.1.20:18888')).toBeInTheDocument();
 
-        await toggle('Let other devices connect');
+        await toggle('Run the web server');
+        expect(app.StopServer).toHaveBeenCalled();
+    });
+
+    it('asks before stopping it while a device is connected', async () => {
+        const app = installApp();
+        app.ListSessions.mockResolvedValue([
+            { id: 'a', deviceName: 'Tablet', lastSeenAt: '2026-01-01T11:59:50Z', isSystem: false },
+            { id: 'b', deviceName: 'Old laptop', lastSeenAt: '2025-12-20T10:00:00Z', isSystem: false },
+        ]);
+        await open();
+        await toggle('Run the web server');
+        expect(screen.getByText(/^Tablet is connected right now/)).toBeInTheDocument();
+        expect(app.StopServer).not.toHaveBeenCalled();
+
+        await press('Stop the server');
         expect(app.StopServer).toHaveBeenCalled();
     });
 
     it('saves a valid port, and refuses anything else', async () => {
         const app = installApp(remoteState(), false);
         await open();
+        await press('Advanced');
         const port = screen.getByLabelText('Port');
 
         fireEvent.change(port, { target: { value: '70000' } });
@@ -193,15 +211,10 @@ describe('PhoneAccessSection', () => {
         expect(app.SetServerPort).toHaveBeenCalledWith('19000');
     });
 
-    it('locks the port while other devices can connect', async () => {
-        installApp();
-        await open();
-        expect(screen.getByLabelText('Port')).toBeDisabled();
-    });
-
     it('shows the activity of the server and clears it', async () => {
         installApp();
         await open();
+        await press('Advanced');
         act(() => events['server:log']('[12:00:00] Client connected'));
         expect(screen.getByText(/Client connected/)).toBeInTheDocument();
         await press('Clear');

@@ -261,6 +261,32 @@ func TestBindAddressChangeRestartsARunningServer(t *testing.T) {
 	}
 }
 
+func TestPortChangeMovesARunningServer(t *testing.T) {
+	f := newFixture(t)
+	f.server.running = true
+
+	if err := f.service.SetServerPort("19000"); err != nil {
+		t.Fatal(err)
+	}
+
+	if strings.Join(f.server.events, ",") != "stop,start" || f.server.starts[0].port != "19000" {
+		t.Errorf("expected a restart on 19000, got %v %+v", f.server.events, f.server.starts)
+	}
+}
+
+func TestInvalidPortChangesNothing(t *testing.T) {
+	f := newFixture(t)
+	f.server.running = true
+	before := f.settings.GetConfig().ServerPort
+
+	if f.service.SetServerPort("70000") == nil {
+		t.Error("an invalid port must be rejected")
+	}
+	if got := f.settings.GetConfig().ServerPort; got != before || len(f.server.events) != 0 {
+		t.Errorf("a rejected port must change nothing: %q %v", got, f.server.events)
+	}
+}
+
 func TestRestartUsesDefaultPortWhenUnset(t *testing.T) {
 	f := newFixture(t)
 	f.server.running = true

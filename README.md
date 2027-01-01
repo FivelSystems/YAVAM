@@ -40,7 +40,7 @@ Why sit at your desk to organize files?
 1.  Grab the latest `YAVAM.exe` from [Releases](https://github.com/fivelsystems/yavam/releases).
 2.  Run it! (It's portable).
 3.  **First Launch**: Just point it to any folder where you keep your `.var` files.
-4.  **Go Remote**: Head to `Settings` -> `Phone access`, turn on "Let other devices connect", and visit the address shown on your phone!
+4.  **Go Remote**: Head to `Settings` -> `Web server`, turn on "Run the web server", and visit the address shown on your phone!
 
 ### **Web Client**
 Once you turn on the server, just type your PC's IP into any browser:
