@@ -44,7 +44,13 @@ type LibraryService interface {
 
 	// GetCachedPackages returns a library's packages reconstructed from the DB
 	// index for instant (cache-first) grid paint, before a fresh scan reconciles.
-	GetCachedPackages(libraryPath string) ([]models.VarPackage, error)
+	// Packages inside excludedFolders are left out, and nothing is compared with them.
+	GetCachedPackages(libraryPath string, excludedFolders ...string) ([]models.VarPackage, error)
+
+	// Reindex updates the index for single files after an action changed them, so
+	// that no full scan is needed. Paths may name files that appeared, changed,
+	// were enabled or disabled, or are gone.
+	Reindex(libraryPath string, paths []string) error
 
 	// LocateDependencies resolves dependency/dependent ids to the library holding
 	// each, so the details panel can label and jump to cross-library packages.

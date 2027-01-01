@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
-	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -54,6 +53,10 @@ type scanOrchestrator struct {
 	thumbCache  *cache.ThumbnailCache
 	db          *database.DB // nil = no persistence (e.g. legacy callers)
 	libraryPath string        // root path being scanned; used for DB operations
+
+	// isEnumerationComplete says that the file list holds every package of the
+	// library: no folder was unreadable.
+	isEnumerationComplete bool
 
 	// parse is a test seam; nil means parser.ParseVarMetadataWithOptions.
 	parse metadataParser
@@ -192,69 +195,7 @@ func (o *scanOrchestrator) runThreePhase(ctx context.Context, rawPkgs []models.V
 			default:
 			}
 
-			base := byPath[filePath]
-
-			// Check thumbnail cache — if hit, we know there IS a thumbnail but we
-			// do NOT embed it in the emitted package. The frontend will request it
-			// lazily via GetPackageThumbnail → cache hit → fast disk read, not a zip open.
-			hasThumbnail := false
-			var cacheKeyInfo os.FileInfo
-			if o.thumbCache != nil {
-				if info, err := os.Stat(filePath); err == nil {
-					cacheKeyInfo = info
-					hasThumbnail = o.thumbCache.Has(filePath, info.ModTime(), info.Size())
-				}
-			}
-
-			meta, freshThumb, categories, err := o.parseMetadata()(filePath, parser.ParseOptions{ExtractThumbnail: !hasThumbnail})
-			if err == nil {
-				// Preserve filename-inferred Creator and PackageName if the zip's meta.json is missing them.
-				if meta.Creator == "" {
-					meta.Creator = base.Meta.Creator
-				}
-				if meta.PackageName == "" {
-					meta.PackageName = base.Meta.PackageName
-				}
-				if meta.Version == "" && base.Meta.Version != "" {
-					meta.Version = base.Meta.Version
-				}
-				base.Meta = meta
-
-				// Propagate license type to the top-level field for easy frontend access.
-				base.LicenseType = meta.LicenseType
-
-				sortCategories(categories)
-				base.Categories = categories
-				if len(categories) > 0 {
-					base.Type = categories[0]
-				} else {
-					base.Type = "Other"
-				}
-
-				// Normalize tags
-				normTags := make([]string, 0, len(meta.Tags))
-				for _, t := range meta.Tags {
-					normTags = append(normTags, strings.ToLower(t))
-				}
-				base.Tags = normTags
-
-				// Cache fresh thumbnail if we got one (and didn't already have a cache hit).
-				if !hasThumbnail && len(freshThumb) > 0 {
-					hasThumbnail = true
-					if cacheKeyInfo != nil {
-						_ = o.thumbCache.Set(filePath, cacheKeyInfo.ModTime(), cacheKeyInfo.Size(), freshThumb)
-					}
-				}
-
-				// Only set HasThumbnail flag — do NOT embed base64 in the event.
-				// Embedding all thumbnails bloats Wails event traffic and forces all
-				// thumbnail bytes to live in React state simultaneously (RAM explosion).
-				base.HasThumbnail = hasThumbnail
-				base.ThumbnailBase64 = "" // always empty in events
-			} else {
-				base.Type = "Other"
-				base.IsCorrupt = true
-			}
+			base := readPackage(byPath[filePath], o.thumbCache, o.parseMetadata())
 
 			scannedMu.Lock()
 			scannedCount++
@@ -284,6 +225,7 @@ func (o *scanOrchestrator) runThreePhase(ctx context.Context, rawPkgs []models.V
 	// Batch-upsert all scanned packages into the DB, then remove records for
 	// files that no longer exist on disk (scanned_at < scanStart).
 	// DB errors are logged but non-fatal: a broken DB must not break scans.
+	indexedLibraryID := int64(0)
 	if o.db != nil {
 		// Resolve the library's surrogate id once; every file row references it.
 		// A library removed while this scan ran has no id, and must stay removed.
@@ -298,6 +240,8 @@ func (o *scanOrchestrator) runThreePhase(ctx context.Context, rawPkgs []models.V
 			}
 			if err := o.db.UpsertPackages(dbRows); err != nil {
 				log.Printf("[Scanner] DB upsert error: %v", err)
+			} else {
+				indexedLibraryID = libID
 			}
 			if !cancelled {
 				if err := o.db.DeletePackagesOlderThan(libID, scanStart); err != nil {
@@ -324,7 +268,13 @@ func (o *scanOrchestrator) runThreePhase(ctx context.Context, rawPkgs []models.V
 	// Persist this library's dependency edges first so the global graph the
 	// analysis reads includes them. Non-fatal: a DB error must not break the scan.
 	if o.db != nil {
-		persistDependencies(o.db, scannedPkgs)
+		err := persistDependencies(o.db, scannedPkgs)
+		if err != nil {
+			log.Printf("[Scanner] DB dependency persist error: %v", err)
+		}
+		if indexedLibraryID != 0 {
+			o.recordScan(indexedLibraryID, err == nil && o.isEnumerationComplete)
+		}
 	}
 
 	// Duplicate detection is per-set; dependency/orphan/used-by analysis resolves
@@ -347,7 +297,7 @@ func logicalKey(p models.VarPackage) string {
 // on family (see depFamily) so reverse lookups are version-agnostic. Every
 // scanned package's key is passed as a dependent so stale edges are cleared even
 // for packages that now declare none.
-func persistDependencies(db *database.DB, pkgs []models.VarPackage) {
+func persistDependencies(db *database.DB, pkgs []models.VarPackage) error {
 	dependentKeys := make([]string, 0, len(pkgs))
 	var edges []database.DependencyRow
 	for _, p := range pkgs {
@@ -368,8 +318,18 @@ func persistDependencies(db *database.DB, pkgs []models.VarPackage) {
 		}
 	}
 
-	if err := db.ReplaceDependencies(dependentKeys, edges); err != nil {
-		log.Printf("[Scanner] DB dependency persist error: %v", err)
+	return db.ReplaceDependencies(dependentKeys, edges)
+}
+
+// recordScan notes when the library was last read as a whole. A scan that could
+// not read all of it takes the note away, so nothing relies on the gaps.
+func (o *scanOrchestrator) recordScan(libraryID int64, isComplete bool) {
+	scannedAt := int64(0)
+	if isComplete {
+		scannedAt = database.Now()
+	}
+	if err := o.db.MarkLibraryScanned(libraryID, scannedAt); err != nil {
+		log.Printf("[Scanner] DB scan record error: %v", err)
 	}
 }
 

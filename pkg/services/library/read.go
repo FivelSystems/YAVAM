@@ -12,6 +12,7 @@ import (
 	"strings"
 	"yavam/pkg/database"
 	"yavam/pkg/models"
+	"yavam/pkg/utils"
 )
 
 // GetPackageContents scans a .var file and returns a list of its displayable contents
@@ -176,7 +177,7 @@ func (s *defaultLibraryService) GetThumbnail(pkgPath string) ([]byte, error) {
 // graph and runs the SAME LinkPass a live scan uses, so cached and freshly
 // scanned analysis (duplicates, orphans, missing deps) are identical. Returns
 // (nil, nil) when persistence is unavailable or the library is unscanned.
-func (s *defaultLibraryService) GetCachedPackages(libraryPath string) ([]models.VarPackage, error) {
+func (s *defaultLibraryService) GetCachedPackages(libraryPath string, excludedFolders ...string) ([]models.VarPackage, error) {
 	if s.db == nil || libraryPath == "" {
 		return nil, nil
 	}
@@ -204,6 +205,9 @@ func (s *defaultLibraryService) GetCachedPackages(libraryPath string) ([]models.
 	pkgs := make([]models.VarPackage, 0, len(rows))
 	for _, r := range rows {
 		p := rowToPackage(r, libraryPath)
+		if isInsideAny(p.FilePath, excludedFolders) {
+			continue
+		}
 		if ds := declaredByKey[strings.ToLower(r.PackageKey)]; len(ds) > 0 {
 			m := make(map[string]interface{}, len(ds))
 			for _, d := range ds {
@@ -234,6 +238,15 @@ func (s *defaultLibraryService) GetCachedPackages(libraryPath string) ([]models.
 		}
 	}
 	return pkgs, nil
+}
+
+func isInsideAny(path string, folders []string) bool {
+	for _, folder := range folders {
+		if utils.IsInsideFolder(path, folder) {
+			return true
+		}
+	}
+	return false
 }
 
 // rowToPackage reconstructs a VarPackage from a stored index row. The absolute
@@ -288,7 +301,7 @@ func (s *defaultLibraryService) GetCounts(libraries []string) map[string]int {
 	// This was concurrent in manager
 	// We can keep it concurrent or simple sequential since it's just calling scanner.CountPackages
 	for _, lib := range libraries {
-		c, _ := s.scanner.CountPackages(lib)
+		c, _ := s.scanner.CountPackages(lib, s.scanOptions(lib))
 		results[lib] = c
 	}
 	return results

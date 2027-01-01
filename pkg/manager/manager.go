@@ -8,7 +8,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
 
 	"yavam/pkg/database"
@@ -138,8 +137,7 @@ func (m *Manager) ResolveLibrary(path string) (string, bool) {
 	best, bestLength := "", -1
 	for _, library := range m.GetLibraries() {
 		canonLibrary := utils.CanonPath(library)
-		contains := target == canonLibrary || strings.HasPrefix(target, canonLibrary+string(os.PathSeparator))
-		if contains && len(canonLibrary) > bestLength {
+		if utils.IsInsideFolder(target, canonLibrary) && len(canonLibrary) > bestLength {
 			best, bestLength = library, len(canonLibrary)
 		}
 	}
@@ -165,8 +163,8 @@ func (m *Manager) GetPackageContents(pkgPath string) ([]models.PackageContent, e
 
 // GetCachedPackages returns a library's packages from the DB index for instant
 // (cache-first) grid paint, before a background scan reconciles with disk.
-func (m *Manager) GetCachedPackages(libraryPath string) ([]models.VarPackage, error) {
-	return m.library.GetCachedPackages(libraryPath)
+func (m *Manager) GetCachedPackages(libraryPath string, excludedFolders ...string) ([]models.VarPackage, error) {
+	return m.library.GetCachedPackages(libraryPath, excludedFolders...)
 }
 
 // LocateDependencies resolves dependency/dependent ids to the library holding each.
@@ -220,23 +218,7 @@ func (m *Manager) ValidatePath(path string) error {
 	if path == "" {
 		return fmt.Errorf("path is empty")
 	}
-	cleanTarget := utils.CanonPath(path)
-
-	libs := m.GetLibraries()
-	allowed := false
-	for _, lib := range libs {
-		cleanLib := utils.CanonPath(lib)
-		if cleanTarget == cleanLib {
-			allowed = true
-			break
-		}
-		if strings.HasPrefix(cleanTarget, cleanLib+string(os.PathSeparator)) {
-			allowed = true
-			break
-		}
-	}
-
-	if !allowed {
+	if _, isInside := m.ResolveLibrary(path); !isInside {
 		return ErrPathNotAllowed
 	}
 	return nil

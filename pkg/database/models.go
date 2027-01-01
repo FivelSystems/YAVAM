@@ -48,6 +48,9 @@ type LibraryRow struct {
 	BundleLimitEnabled bool
 	BundleMaxPackages  int
 	BundleCountDeps    bool
+	IsLocked           bool
+	IncludeSubfolders  bool
+	LastScannedAt      int64 // Unix seconds; 0 until a scan read the whole library
 	SortOrder          int
 }
 

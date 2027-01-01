@@ -42,6 +42,19 @@ func PackageIdentity(fileName string) (identity string, ok bool) {
 	return "", false
 }
 
+// ToggledPackagePath returns the disabled counterpart of an enabled package file,
+// or the other way round, and "" for anything that is not a package file.
+func ToggledPackagePath(path string) string {
+	lower := strings.ToLower(path)
+	switch {
+	case strings.HasSuffix(lower, DisabledPackageSuffix):
+		return path[:len(path)-len(DisabledPackageSuffix)+len(EnabledPackageSuffix)]
+	case strings.HasSuffix(lower, EnabledPackageSuffix):
+		return path + strings.TrimPrefix(DisabledPackageSuffix, EnabledPackageSuffix)
+	}
+	return ""
+}
+
 // ValidateUploadFileName is the strict, platform-independent check applied to
 // names of files about to be created. It is deliberately separate from
 // PackageIdentity so names of packages that already exist keep scanning.

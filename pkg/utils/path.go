@@ -16,3 +16,16 @@ func CanonPath(p string) string {
 	}
 	return strings.ToLower(filepath.Clean(p))
 }
+
+// IsInsideFolder reports whether path is folder itself or anything below it.
+func IsInsideFolder(path, folder string) bool {
+	target, root := CanonPath(path), CanonPath(folder)
+	if target == "" || root == "" {
+		return false
+	}
+	if target == root {
+		return true
+	}
+	// The root of a drive already ends in a separator.
+	return strings.HasPrefix(target, strings.TrimSuffix(root, string(filepath.Separator))+string(filepath.Separator))
+}
