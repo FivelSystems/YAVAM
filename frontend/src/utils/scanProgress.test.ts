@@ -26,6 +26,7 @@ describe('scan progress', () => {
 
     it.each([
         ['CreateFile D:\\x: The system cannot find the path specified.', 'Folder not found'],
+        ['access denied: path not in allowed libraries', 'Not one of your libraries'],
         ['open D:\\x: Access is denied.', 'No access'],
         ['something odd', 'Scan failed'],
     ])('explains "%s"', (error, title) => {

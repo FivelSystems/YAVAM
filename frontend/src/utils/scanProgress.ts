@@ -34,6 +34,9 @@ export const describeScanProblem = (error: string): { title: string; note: strin
     if (/cannot find|no such file|not exist|not found/i.test(error)) {
         return { title: 'Folder not found', note: 'If it is on another drive, check that the drive is connected.' };
     }
+    if (/not in allowed libraries/i.test(error)) {
+        return { title: 'Not one of your libraries', note: 'Add the folder from the library menu, or pick another library.' };
+    }
     if (/denied|permission/i.test(error)) {
         return { title: 'No access', note: 'Windows does not let YAVAM read this folder.' };
     }
