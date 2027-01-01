@@ -1,3 +1,6 @@
+import { isHost } from '../../services/host';
+import { describeBackendError } from '../../utils/passwordRules';
+
 const HTTP_BAD_REQUEST = 400;
 const HTTP_CONFLICT = 409;
 
@@ -22,6 +25,7 @@ export async function readServerMessage(response: Response): Promise<string> {
 
 // Maps a failed upload to one sentence for the user; unknown refusals fall back to the server's own message.
 export function describeUploadFailure(fileName: string, error: unknown): string {
+    if (isHost()) return `${fileName} could not be added: ${describeBackendError(error)}`;
     if (!(error instanceof UploadRejectedError)) {
         return `${fileName} could not be uploaded: unable to reach the server.`;
     }

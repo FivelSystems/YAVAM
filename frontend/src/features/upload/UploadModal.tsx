@@ -3,13 +3,14 @@ import { Upload } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import { useToasts } from '../../context/ToastContext';
-import { InstallResultView } from '../packages/InstallResultView';
+import { UploadResult } from './UploadResult';
 import { fetchWithAuth } from '../../services/api';
 import { countOf } from '../../utils/countOf';
 import { formatBytes } from '../../utils/format';
 import { SettingError } from '../settings/components/SettingRow';
 import { DropHint, StagedFileRow, TargetChoice } from './UploadParts';
-import { UploadRejectedError, HTTP_UNAUTHORIZED, describeUploadFailure, readServerMessage } from './uploadFailure';
+import { UploadRejectedError, HTTP_UNAUTHORIZED, describeUploadFailure } from './uploadFailure';
+import { addToLibrary } from './addToLibrary';
 
 interface UploadModalProps {
     isOpen: boolean;
@@ -47,7 +48,7 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
     const [isCheckingSpace, setIsCheckingSpace] = useState(false);
 
     const [installProgress, setInstallProgress] = useState<{ current: number, total: number } | null>(null);
-    const [finishedResult, setFinishedResult] = useState<{ installed: number, skipped: number, errors: string[], skippedDetails: string[] } | null>(null);
+    const [finishedResult, setFinishedResult] = useState<{ added: number, skipped: string[], errors: string[] } | null>(null);
 
     // Sync selectedLib on Open & Clear Queue
     useEffect(() => {
@@ -245,118 +246,45 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
         const toInstall = queue.filter(f => !f.isDuplicate);
         setInstallProgress({ current: 0, total: toInstall.length });
 
-        // Track results locally
-        // Because Wails InstallFiles handles bulk, we might not get granual per-file error/skip feedback 
-        // effectively unless we parse the return or modify the backend to return stats.
-        // Currently Library.Install returns (installedFiles []string, err error).
-        // It populates `ignored` internally but doesn't return them in the strict sense?
-        // Wait, Library.Install definition: func (s *LibraryService) Install(...) (installed []string, err error)
-        // It filters collisions/invalid types. It does NOT return list of skipped files.
-        // HOWEVER: We pre-flight check collisions so we know duplicates. The only "runtime" skips are collisions we missed or invalid ext (which we filter).
-        // So for "skipped", we can use our pre-detected duplicates count for the summary, IF we assume user ignored them.
-        // Or if Wails returns error, it's a hard fail. 
-
         let successCount = 0;
-        let failCount = 0;
-        let failDetails: string[] = [];
-
-        // Desktop Mode: Bulk Install (Wails handles concurrency efficiently for local files)
-        // @ts-ignore
-        if (window.go) {
-            const onProgress = (event: { libraryPath: string; payload: { current: number; total: number } }) => {
-                if (event?.libraryPath !== selectedLib) return;
-                setInstallProgress(event.payload);
-            };
-
-            // @ts-ignore
-            if (window.runtime) window.runtime.EventsOn('scan:progress', onProgress);
-
+        const failDetails: string[] = [];
+        let sessionEnded = false;
+        for (const [index, file] of toInstall.entries()) {
+            const setStatus = (status: StagedFile['status']) =>
+                setQueue(prev => prev.map(queued => (queued.id === file.id ? { ...queued, status } : queued)));
             try {
-                const paths = toInstall.map(f => f.original as string);
-                // @ts-ignore
-                // InstallFiles should ideally return the count or list.
-                // Assuming it works or throws.
-                await window.go.main.App.InstallFiles(paths, selectedLib);
+                setStatus('uploading');
+                await addToLibrary(file.original, selectedLib);
+                successCount++;
+                setStatus('done');
+            } catch (error) {
+                console.error(`Failed to add ${file.name}:`, error);
+                const reason = describeUploadFailure(file.name, error);
+                failDetails.push(reason);
+                setStatus('error');
 
-                successCount = toInstall.length; // Assume all passed if no error thrown
-
-            } catch (e: any) {
-                let msg = e.message || "Unknown error";
-                failCount = toInstall.length; // Pessimistic: fail all if batch install crashes? 
-                // Or maybe just generic error
-                failDetails.push(msg);
-                addToast("Install failed: " + msg, "error");
-            } finally {
-                setLoading(false);
-                // @ts-ignore
-                if (window.runtime) window.runtime.EventsOff('scan:progress');
-            }
-        } else {
-            // Web Mode: Sequential Uploads
-            let sessionEnded = false;
-            for (let i = 0; i < toInstall.length; i++) {
-                const f = toInstall[i];
-
-                try {
-                    // Update local status (optional: could update queue state to show spinner on item)
-                    setQueue(prev => prev.map(q => q.id === f.id ? { ...q, status: 'uploading' } : q));
-
-                    const formData = new FormData();
-                    formData.append('path', selectedLib);
-                    if (f.original instanceof File) {
-                        formData.append("file", f.original);
-                    } else {
-                        // Should not happen
-                        continue;
-                    }
-
-                    // Upload
-                    const res = await fetchWithAuth("/api/upload", { method: 'POST', body: formData });
-                    if (!res.ok) throw new UploadRejectedError(res.status, await readServerMessage(res));
-
-                    const data = await res.json();
-                    if (!data.success) throw new UploadRejectedError(res.status, data.message || '');
-
-                    successCount++;
-                    setQueue(prev => prev.map(q => q.id === f.id ? { ...q, status: 'done' } : q));
-
-                } catch (e: any) {
-                    console.error(`Failed to upload ${f.name}:`, e);
-                    failCount++;
-                    const reason = describeUploadFailure(f.name, e);
-                    failDetails.push(reason);
-                    setQueue(prev => prev.map(q => q.id === f.id ? { ...q, status: 'error' } : q));
-
-                    // An expired session returns to the sign-in modal; further files would only be refused too.
-                    if (e instanceof UploadRejectedError && e.status === HTTP_UNAUTHORIZED) {
-                        sessionEnded = true;
-                        break;
-                    }
-                    addToast(reason, "error");
+                // An expired session returns to the sign-in modal; further files would only be refused too.
+                if (error instanceof UploadRejectedError && error.status === HTTP_UNAUTHORIZED) {
+                    sessionEnded = true;
+                    break;
                 }
-
-                // Update Progress Bar
-                setInstallProgress({ current: i + 1, total: toInstall.length });
+                addToast(reason, 'error');
             }
-            if (toInstall.length > 1 && successCount === 0 && !sessionEnded) {
-                addToast("None of the files were uploaded.", "error");
-            }
-            setLoading(false);
+            setInstallProgress({ current: index + 1, total: toInstall.length });
         }
+        if (toInstall.length > 1 && successCount === 0 && !sessionEnded) {
+            addToast('None of the files were uploaded.', 'error');
+        }
+        setLoading(false);
 
         // Finalize Result
         const skippedFiles = queue.filter(f => f.isDuplicate).map(f => f.name);
 
         setFinishedResult({
-            installed: successCount,
-            skipped: skippedFiles.length,
+            added: successCount,
+            skipped: skippedFiles,
             errors: failDetails,
-            skippedDetails: skippedFiles
         });
-
-        // Don't auto-close. Don't auto-refresh yet (wait for user to click OK)
-        // OR trigger refresh now in background?
-        // User might want to see result first. Button "OK" triggers onSuccess().
     };
 
     const removeFile = (id: string) => {
@@ -376,7 +304,7 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
         : isSpaceUnavailable ? 'This library cannot be reached right now.'
             : isSpaceCritical ? `Not enough space: ${formatBytes(diskSpace.free)} free, ${formatBytes(totalSize)} needed.` : '';
     const percent = installProgress ? Math.round((installProgress.current / installProgress.total) * 100) : 0;
-    const title = finishedResult ? 'Files added' : loading ? 'Adding files…' : queue.length > 0 ? `Add ${countOf(queue.length, 'file')}` : 'Add files';
+    const title = finishedResult ? (finishedResult.added > 0 ? 'Files added' : 'Nothing was added') : loading ? 'Adding files…' : queue.length > 0 ? `Add ${countOf(queue.length, 'file')}` : 'Add files';
 
     return (
         <Modal
@@ -386,7 +314,8 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
             size="lg"
             title={title}
             Icon={Upload}
-            footer={finishedResult || loading ? undefined : (
+            tone={finishedResult?.errors.length ? 'warning' : 'accent'}
+            footer={loading ? undefined : finishedResult ? <Button onClick={finish}>Done</Button> : (
                 <>
                     <Button variant="secondary" onClick={onClose}>Cancel</Button>
                     <Button onClick={handleInstall} disabled={!canInstall}>{validCount > 0 ? `Add ${countOf(validCount, 'file')}` : 'Nothing to add'}</Button>
@@ -394,15 +323,7 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
             )}
         >
             {finishedResult ? (
-                <InstallResultView
-                    installed={finishedResult.installed}
-                    skipped={finishedResult.skipped}
-                    errors={finishedResult.errors}
-                    skippedDetails={finishedResult.skippedDetails}
-                    total={queue.length}
-                    onViewLibrary={finish}
-                    onClose={finish}
-                />
+                <UploadResult {...finishedResult} />
             ) : loading ? (
                 <div className="grid gap-3 py-4 text-sm text-soft">
                     <div role="progressbar" aria-label="Adding files" aria-valuenow={percent} className="h-2 rounded bg-raised overflow-hidden">

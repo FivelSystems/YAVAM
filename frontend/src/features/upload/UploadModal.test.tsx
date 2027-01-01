@@ -69,6 +69,7 @@ describe('UploadModal rejection feedback (web mode)', () => {
         await startUpload(1);
 
         expect(await screen.findAllByText('dup.var already exists in the library.')).not.toHaveLength(0);
+        expect(screen.getByRole('heading', { name: 'Nothing was added' })).toBeInTheDocument();
     });
 
     it('shows the server reason when the file name is refused', async () => {
@@ -91,6 +92,16 @@ describe('UploadModal rejection feedback (web mode)', () => {
 
         expect(await screen.findByText('None of the files were uploaded.')).toBeInTheDocument();
         expect(fetchMock.mock.calls.filter(([url]) => url === '/api/upload')).toHaveLength(2);
+    });
+
+    it('says how many files were added', async () => {
+        uploadResponses.push(jsonResponse(200, { success: true }));
+        renderModal([new File(['x'], 'fine.var')]);
+
+        await startUpload(1);
+
+        expect(await screen.findByText('1 file is now in the library.')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
     });
 
     it('falls back to the server message for other refusals', async () => {
