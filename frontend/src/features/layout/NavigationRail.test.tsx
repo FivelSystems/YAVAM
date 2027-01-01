@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { ScreenProvider } from '../../context/ScreenContext';
 import { NavigationRail } from './NavigationRail';
 
 let query = '';
@@ -23,6 +24,8 @@ vi.mock('../../context/KeybindContext', () => ({
     useKeybindSubscription: (id: string, onPress: () => void) => { shortcuts[id] = onPress; },
 }));
 
+const renderRail = (onOpenSettings = () => {}) =>
+    render(<NavigationRail onOpenSettings={onOpenSettings} />, { wrapper: ScreenProvider });
 const button = (name: string) => screen.getByRole('button', { name });
 const isPressed = (name: string) => button(name).getAttribute('aria-pressed') === 'true';
 
@@ -32,7 +35,7 @@ describe('NavigationRail', () => {
 
     it('shows one category at a time and keeps the other filters', () => {
         query = 'creator:someone type:hair type:morph';
-        render(<NavigationRail onOpenSettings={() => {}} />);
+        renderRail();
         expect(isPressed('Hair')).toBe(true);
 
         fireEvent.click(button('Looks'));
@@ -44,7 +47,7 @@ describe('NavigationRail', () => {
 
     it('shows everything again when the active category is pressed', () => {
         query = 'type:scene';
-        render(<NavigationRail onOpenSettings={() => {}} />);
+        renderRail();
         fireEvent.click(button('Scenes'));
         expect(query).toBe('');
         expect(isPressed('Scenes')).toBe(false);
@@ -52,7 +55,7 @@ describe('NavigationRail', () => {
 
     it.each(['ctrlKey', 'metaKey'])('adds and removes categories with %s, and a plain click goes back to one', modifier => {
         query = 'creator:someone type:look';
-        render(<NavigationRail onOpenSettings={() => {}} />);
+        renderRail();
 
         fireEvent.click(button('Hair'), { [modifier]: true });
         expect(query).toBe('creator:someone type:look type:Hair');
@@ -72,14 +75,14 @@ describe('NavigationRail', () => {
 
     it('shows every category again from the Library button', () => {
         query = 'creator:someone type:scene';
-        render(<NavigationRail onOpenSettings={() => {}} />);
+        renderRail();
         fireEvent.click(button('Library'));
         expect(query).toBe('creator:someone');
     });
 
-    it.each(['Creators', 'Discover', 'Cleanup', 'Pocket'])('marks %s as coming soon and does nothing when pressed', label => {
+    it.each(['Creators', 'Discover', 'Pocket'])('marks %s as coming soon and does nothing when pressed', label => {
         query = 'type:scene';
-        render(<NavigationRail onOpenSettings={() => {}} />);
+        renderRail();
         const planned = button(`${label}, coming soon`);
         expect(planned.getAttribute('aria-disabled')).toBe('true');
         expect(planned.title).toBe(`${label}: coming soon`);
@@ -88,7 +91,7 @@ describe('NavigationRail', () => {
     });
 
     it('opens and closes the library list from the same button', () => {
-        render(<NavigationRail onOpenSettings={() => {}} />);
+        renderRail();
         const trigger = button('Libraries, now Main');
         const press = () => { fireEvent.mouseDown(trigger); fireEvent.click(trigger); };
 
@@ -103,7 +106,7 @@ describe('NavigationRail', () => {
     });
 
     it('shows names until folded, and remembers the choice', () => {
-        const { unmount } = render(<NavigationRail onOpenSettings={() => {}} />);
+        const { unmount } = renderRail();
         expect(screen.getByText('Scenes')).toBeTruthy();
         expect(screen.getByText('Main')).toBeTruthy();
 
@@ -112,14 +115,14 @@ describe('NavigationRail', () => {
         expect(button('Scenes')).toBeTruthy();
         unmount();
 
-        render(<NavigationRail onOpenSettings={() => {}} />);
+        renderRail();
         expect(screen.queryByText('Scenes')).toBeNull();
         act(() => shortcuts.toggle_menu_names());
         expect(screen.getByText('Scenes')).toBeTruthy();
     });
 
     it('shows the name of a pointed-at icon only while folded', () => {
-        render(<NavigationRail onOpenSettings={() => {}} />);
+        renderRail();
         fireEvent.pointerMove(button('Creators, coming soon'));
         expect(screen.queryByText('Creators: coming soon')).toBeNull();
 
@@ -131,7 +134,7 @@ describe('NavigationRail', () => {
     });
 
     it('keeps the name up between two icons, and drops it when the pointer rests on empty space', () => {
-        render(<NavigationRail onOpenSettings={() => {}} />);
+        renderRail();
         fireEvent.click(button('Fold the menu'));
         const rail = screen.getByRole('navigation');
         button('Scenes').getBoundingClientRect = () => new DOMRect(8, 100, 48, 40);
@@ -146,7 +149,7 @@ describe('NavigationRail', () => {
 
     it('hides and shows the names by swiping on phones, apart from the desktop choice', () => {
         vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
-        render(<NavigationRail onOpenSettings={() => {}} />);
+        renderRail();
         const swipe = (from: number, to: number) => {
             fireEvent.touchStart(screen.getByRole('navigation'), { touches: [{ clientY: from }] });
             fireEvent.touchEnd(screen.getByRole('navigation'), { changedTouches: [{ clientY: to }] });
@@ -160,9 +163,30 @@ describe('NavigationRail', () => {
         expect(localStorage.getItem('layout_menuNames')).toBeNull();
     });
 
+    it('opens the cleanup, and Library returns to the same filters', () => {
+        query = 'creator:someone type:scene';
+        renderRail();
+        fireEvent.click(button('Cleanup'));
+        expect(button('Cleanup').getAttribute('aria-current')).toBe('page');
+        expect(isPressed('Scenes')).toBe(false);
+
+        fireEvent.click(button('Library'));
+        expect(button('Library').getAttribute('aria-current')).toBe('page');
+        expect(query).toBe('creator:someone type:scene');
+    });
+
+    it.each(['Scenes', 'Hair'])('returns from the cleanup to the library showing %s', label => {
+        query = 'type:scene';
+        renderRail();
+        fireEvent.click(button('Cleanup'));
+        fireEvent.click(button(label));
+        expect(isPressed(label)).toBe(true);
+        expect(button('Cleanup').getAttribute('aria-current')).toBeNull();
+    });
+
     it('opens the settings', () => {
         const onOpenSettings = vi.fn();
-        render(<NavigationRail onOpenSettings={onOpenSettings} />);
+        renderRail(onOpenSettings);
         fireEvent.click(button('Settings'));
         expect(onOpenSettings).toHaveBeenCalled();
     });

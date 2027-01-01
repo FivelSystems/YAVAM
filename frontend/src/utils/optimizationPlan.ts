@@ -26,13 +26,13 @@ export const isInLibraryRoot = (filePath: string, libraryPath: string): boolean 
  * The family a package can be compared within, or null when it must be left alone: an unreadable
  * file cannot be trusted as a replacement, and files without a creator and name share nothing.
  */
-const comparableFamily = (pkg: VarPackage): string | null => {
+export const comparableFamily = (pkg: VarPackage): string | null => {
     const { creator, packageName } = pkg.meta;
     if (pkg.isCorrupt || !creator || !packageName) return null;
     return `${creator}.${packageName}`.toLowerCase();
 };
 
-const copyKey = (pkg: VarPackage) => `${pkg.meta.version}|${pkg.size}`;
+export const copyKey = (pkg: VarPackage) => `${pkg.meta.version}|${pkg.size}`;
 
 export const findIdenticalCopies = (pkg: VarPackage, packages: VarPackage[]): VarPackage[] => {
     const family = comparableFamily(pkg);
@@ -41,7 +41,7 @@ export const findIdenticalCopies = (pkg: VarPackage, packages: VarPackage[]): Va
         other.filePath !== pkg.filePath && comparableFamily(other) === family && copyKey(other) === copyKey(pkg));
 };
 
-const groupBy = (packages: VarPackage[], keyOf: (pkg: VarPackage) => string | null): Map<string, VarPackage[]> => {
+export const groupBy = (packages: VarPackage[], keyOf: (pkg: VarPackage) => string | null): Map<string, VarPackage[]> => {
     const groups = new Map<string, VarPackage[]>();
     packages.forEach(pkg => {
         const key = keyOf(pkg);
@@ -53,7 +53,7 @@ const groupBy = (packages: VarPackage[], keyOf: (pkg: VarPackage) => string | nu
     return groups;
 };
 
-const versionNumber = (pkg: VarPackage) => parseInt(pkg.meta.version) || 0;
+export const versionNumber = (pkg: VarPackage) => parseInt(pkg.meta.version) || 0;
 
 /** Plans the clean-up of every family that `targets` belong to, looking at all copies in `packages`. */
 export const buildOptimizationPlan = (

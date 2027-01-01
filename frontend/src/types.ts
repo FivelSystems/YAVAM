@@ -38,6 +38,18 @@ export interface VarPackage {
     scanPhase: ScanPhase;
 }
 
+/** Why Cleanup suggested removing a file. */
+export type CleanupKind = 'duplicate' | 'obsolete' | 'corrupt';
+
+/** One confirmed removal, with what it was based on so the backend can verify it again. */
+export interface CleanupItem {
+    filePath: string;
+    kind: CleanupKind;
+    size: number;
+    /** The identical copy or newer version that stays. Empty when none does. */
+    keeperPath: string;
+}
+
 /** Where a dependency/dependent lives, for cross-library jump from the panel. */
 export interface DependencyLocation {
     query: string;

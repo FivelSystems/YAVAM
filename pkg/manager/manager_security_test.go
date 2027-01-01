@@ -13,13 +13,22 @@ import (
 type recordingSystemService struct {
 	clipboardCopies int
 	clipboardCuts   int
+	trashed         []string
 }
 
 func (s *recordingSystemService) GetDiskSpace(string) (system.DiskSpaceInfo, error) {
 	return system.DiskSpaceInfo{Free: 1 << 40, Total: 1 << 40, TotalFree: 1 << 40}, nil
 }
 func (s *recordingSystemService) OpenFolder(string) error      { return nil }
-func (s *recordingSystemService) DeleteToTrash(string) error   { return nil }
+func (s *recordingSystemService) DeleteToTrash(path string) error {
+	s.trashed = append(s.trashed, path)
+	return nil
+}
+// DeleteExactToTrash really removes the file, so later requests see the result.
+func (s *recordingSystemService) DeleteExactToTrash(path string) error {
+	s.trashed = append(s.trashed, path)
+	return os.Remove(path)
+}
 func (s *recordingSystemService) GetFileDetails([]string) ([]models.FileDetail, error) {
 	return nil, nil
 }

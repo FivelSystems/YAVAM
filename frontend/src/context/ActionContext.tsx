@@ -3,7 +3,7 @@ import { usePackageActions } from '../hooks/usePackageActions';
 import { usePackageContext } from './PackageContext';
 import { useSelectionContext } from './SelectionContext';
 import { useLibraryContext } from './LibraryContext';
-import { useKeybindSubscription } from './KeybindContext';
+import { useLibraryKeybind } from './ScreenContext';
 import { useToasts } from './ToastContext';
 
 // We need to match usePackageActions return type
@@ -70,7 +70,7 @@ export const ActionProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
 
     // Keybind: Delete
-    useKeybindSubscription('delete_selected', () => {
+    useLibraryKeybind('delete_selected', () => {
         if (selectedIds.size > 0) {
             // Recycle existing logic: calling handleDeleteClick with ANY selected package triggers the bulk delete logic.
             // If we have a selectedPackage (focused), use that. Otherwise find one.
@@ -83,7 +83,7 @@ export const ActionProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }, [selectedIds, packages, actionLogic, selectedPackage]);
 
     // Keybind: CTRL+C — copy selected .var file(s) to clipboard
-    useKeybindSubscription('copy_file_to_clipboard', () => {
+    useLibraryKeybind('copy_file_to_clipboard', () => {
         // @ts-ignore
         if (!window.go) return; // Desktop-only (clipboard file copy requires native API)
         const targets = packages.filter(p => selectedIds.has(p.filePath));

@@ -130,3 +130,13 @@ An architecture review of the "Optimize Library" deduplication flow found a seco
 -   `DeleteToTrash` now returns distinct sentinel errors (`ErrFileNotFound`, `ErrUnsafeRecycleBinVolume`) that callers can check with `errors.Is`, instead of `nil` for both outcomes.
 -   The volume type is checked (`GetDriveTypeW`) before attempting a Recycle Bin delete; network and removable volumes are refused rather than silently permanently deleted. The frontend is responsible for surfacing this to the user and offering an explicit, separate confirmation if a true permanent delete is ever wanted.
 -   Tracked as [#110](https://github.com/FivelSystems/YAVAM/issues/110) and [#111](https://github.com/FivelSystems/YAVAM/issues/111).
+
+### 9. Library Cleanup: new delete route reviewed before release (Dec 2026) -> **HARDENING**
+**Description:**
+The Cleanup screen adds `App.CleanUpPackage` and `POST /api/cleanup`, which delete a file because of something a client concluded from an earlier scan. A stale or wrong conclusion must not cost the last good copy of a package.
+
+**Measures Applied:**
+-   The route requires a signed-in administrator session; guests are refused.
+-   The file and the one that stays instead must both resolve inside the same configured library (`Manager.CleanUpPackage`).
+-   The suggestion is verified on disk right before deleting (`library.VerifyCleanup`): size, regular package file, byte-for-byte equality for duplicates, a readable higher version for old versions, and an unreadable archive for corrupt files.
+-   Files go to the Recycle Bin only, one at a time, and only the exact file named (`DeleteExactToTrash`), so overlapping requests cannot remove every copy. The drive check also follows folder links.

@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import clsx from 'clsx';
 import { Compass, LayoutGrid, LucideIcon, PanelLeftClose, PanelLeftOpen, PocketKnife, Settings, Sparkles, Users } from 'lucide-react';
 import { useKeybind, useKeybindSubscription } from '../../context/KeybindContext';
+import { useScreenContext } from '../../context/ScreenContext';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import { useMenuNames } from '../../hooks/useMenuNames';
 import { CATEGORIES, useCategoryShortcuts } from '../library/categories';
@@ -50,18 +51,25 @@ const RailDivider = () => <hr className="mx-2 my-1 shrink-0 self-stretch border-
 
 const CategoryShortcuts = ({ hasNames }: { hasNames: boolean }) => {
     const { isActive, pick } = useCategoryShortcuts();
+    const { screen, setScreen } = useScreenContext();
+    const isShown = (type: string) => screen === 'library' && isActive(type);
+    const open = (type: string, e: React.MouseEvent) => {
+        // Pressing the category that is already filtered would clear it, so coming back only shows it.
+        if (screen === 'library' || !isActive(type)) pick(type, e);
+        setScreen('library');
+    };
     return (
         <div role="group" aria-label="Categories" className="flex-1 min-h-0 w-full flex flex-col gap-0.5 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {CATEGORIES.map(({ type, label, Icon }) => (
                 <button
                     key={type}
-                    aria-pressed={isActive(type)}
+                    aria-pressed={isShown(type)}
                     aria-label={label}
                     data-name={label}
-                    onClick={e => pick(type, e)}
+                    onClick={e => open(type, e)}
                     className={clsx(
                         rowShape, focusRing, 'h-10 [@media(max-height:839px)]:h-[34px]',
-                        isActive(type) ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700',
+                        isShown(type) ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700',
                     )}
                 >
                     <Icon size={19} className="shrink-0 mx-px" />
@@ -88,11 +96,12 @@ const useNamesSwipe = (setHasNames: (next: boolean) => void) => {
 /**
  * Main navigation: a rail on the left on desktop widths, a bar at the bottom on
  * phones, where the toolbar holds the libraries and categories. Folded it shows
- * only icons, unfolded their names too. The package grid is the only screen so
- * far, so Library always marks the current one and shows every category again.
+ * only icons, unfolded their names too. Library returns to the package grid, and
+ * shows every category again when the grid is already open.
  */
 export const NavigationRail = ({ onOpenSettings }: { onOpenSettings: () => void }) => {
     const isPhone = useIsPhone();
+    const { screen, setScreen } = useScreenContext();
     const { showAll } = useCategoryShortcuts();
     const { hasNames, setHasNames } = useMenuNames();
     const { definitions } = useKeybind();
@@ -121,10 +130,10 @@ export const NavigationRail = ({ onOpenSettings }: { onOpenSettings: () => void 
                     <span className="w-9 h-[5px] rounded-full bg-gray-500 shadow" />
                 </button>
             ) : <><LibrarySwitcher isInRail hasName={hasNames} /><RailDivider /></>}
-            <NavButton label="Library" Icon={LayoutGrid} hasName={hasNames} onClick={showAll} isCurrent />
+            <NavButton label="Library" Icon={LayoutGrid} hasName={hasNames} onClick={screen === 'library' ? showAll : () => setScreen('library')} isCurrent={screen === 'library'} />
             <NavButton label="Creators" Icon={Users} hasName={hasNames} isComingSoon />
             <NavButton label="Discover" Icon={Compass} hasName={hasNames} isComingSoon />
-            <NavButton label="Cleanup" Icon={Sparkles} hasName={hasNames} isComingSoon />
+            <NavButton label="Cleanup" Icon={Sparkles} hasName={hasNames} onClick={() => setScreen('cleanup')} isCurrent={screen === 'cleanup'} />
             {!isPhone && <><RailDivider /><CategoryShortcuts hasNames={hasNames} /></>}
             <NavButton label="Pocket" Icon={PocketKnife} hasName={hasNames} isComingSoon />
             <NavButton label="Settings" Icon={Settings} hasName={hasNames} onClick={onOpenSettings} />

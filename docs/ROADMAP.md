@@ -53,7 +53,7 @@ Every capability carries a status, shown in its header and the tables below:
 |---|---|---|---|
 | 🗄️ | [Advanced library management](roadmap/library-management.md) | 2.0 | Security-sensitive; needs a review. |
 | 🗄️ | [Pocket system + action modal](roadmap/pockets.md) | 2.0 | Centralises every bulk action; high risk. |
-| 🗄️ | [Hub integration + Discover + Cleanup](roadmap/hub-cleanup.md) | 2.0 | Builds on pockets. |
+| 🗄️ | [Hub integration + Discover + Cleanup](roadmap/hub-cleanup.md) | 2.0 | Builds on pockets. A first Cleanup screen is on `main`. |
 | 🗄️ | [Localization (i18n)](roadmap/localization.md) | 2.0 | Embedded community translations. |
 | 🗄️ | [Appearance & themes](roadmap/theming.md) | 2.0 | Bounded `--yavam-*` whitelist. |
 | 🗄️ | [Modular layout + split view + graph](roadmap/workspace.md) | 2.0 | Capstone; desktop-only. |

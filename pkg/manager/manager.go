@@ -28,6 +28,9 @@ type Manager struct {
 	DataPath string
 	config   config.ConfigService
 	scans    scanRegistry
+
+	// cleanupMu keeps two cleanups from each deleting the copy the other keeps.
+	cleanupMu sync.Mutex
 }
 
 func (m *Manager) GetConfig() *config.Config {

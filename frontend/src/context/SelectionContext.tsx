@@ -2,7 +2,7 @@ import React, { createContext, useContext } from 'react';
 import { useSelection, SelectionTargetMode } from '../hooks/useSelection';
 import { useFilterContext } from './FilterContext';
 import { VarPackage } from '../types';
-import { useKeybindSubscription } from './KeybindContext';
+import { useLibraryKeybind } from './ScreenContext';
 
 interface SelectionContextType {
     selectedIds: Set<string>;
@@ -29,12 +29,12 @@ export const SelectionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     // Keybinds
 
-    useKeybindSubscription('select_all', (e) => {
+    useLibraryKeybind('select_all', (e) => {
         e.preventDefault();
         selectionLogic.selectAllPage();
     }, [selectionLogic]);
 
-    useKeybindSubscription('clear_selection', (e) => {
+    useLibraryKeybind('clear_selection', (e) => {
         // Only if not in input
         if (selectionLogic.selectedIds.size > 0) {
             selectionLogic.clearSelection();
@@ -42,17 +42,17 @@ export const SelectionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         }
     }, [selectionLogic]);
 
-    useKeybindSubscription('select_next', (e) => { e.preventDefault(); selectionLogic.navigate(1, false); }, [selectionLogic]);
-    useKeybindSubscription('select_prev', (e) => { e.preventDefault(); selectionLogic.navigate(-1, false); }, [selectionLogic]);
-    useKeybindSubscription('select_next_add', (e) => { e.preventDefault(); selectionLogic.navigate(1, true); }, [selectionLogic]);
-    useKeybindSubscription('select_prev_add', (e) => { e.preventDefault(); selectionLogic.navigate(-1, true); }, [selectionLogic]);
+    useLibraryKeybind('select_next', (e) => { e.preventDefault(); selectionLogic.navigate(1, false); }, [selectionLogic]);
+    useLibraryKeybind('select_prev', (e) => { e.preventDefault(); selectionLogic.navigate(-1, false); }, [selectionLogic]);
+    useLibraryKeybind('select_next_add', (e) => { e.preventDefault(); selectionLogic.navigate(1, true); }, [selectionLogic]);
+    useLibraryKeybind('select_prev_add', (e) => { e.preventDefault(); selectionLogic.navigate(-1, true); }, [selectionLogic]);
 
-    useKeybindSubscription('prev_page', (e) => {
+    useLibraryKeybind('prev_page', (e) => {
         e.preventDefault();
         if (currentPage > 1) goToPage(currentPage - 1);
     }, [currentPage, goToPage]);
 
-    useKeybindSubscription('next_page', (e) => {
+    useLibraryKeybind('next_page', (e) => {
         e.preventDefault();
         const maxPage = Math.ceil(filteredPkgs.length / itemsPerPage);
         if (currentPage < maxPage) goToPage(currentPage + 1);

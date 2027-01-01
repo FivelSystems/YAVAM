@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import TitleBar from './components/layout/TitleBar';
 import { NavigationRail } from './features/layout/NavigationRail';
+import { CleanupScreen } from './features/cleanup/CleanupScreen';
 import { FilterToolbar } from './features/layout/FilterToolbar';
 import { PackageLayout } from './features/layout/PackageLayout';
 import { SystemModals } from './features/system/SystemModals';
@@ -16,6 +17,7 @@ import { useToasts } from './context/ToastContext';
 
 // Contexts
 import { useKeybindSubscription } from './context/KeybindContext';
+import { useLibraryKeybind, useScreenContext } from './context/ScreenContext';
 import { useLibraryContext } from './context/LibraryContext';
 import { usePackageContext } from './context/PackageContext';
 import { useFilterContext } from './context/FilterContext';
@@ -125,6 +127,7 @@ const DashboardContent = () => {
         handleCopyFiles, handleCutFile, handleDeleteClick, handleInstantMerge, handleSingleResolve,
         setPackageRating, setPackageFavorite
     } = useActionContext();
+    const { screen } = useScreenContext();
 
     // Drag & Drop (Upload)
     const {
@@ -165,7 +168,7 @@ const DashboardContent = () => {
     };
     // -- Keybinds --
     useKeybindSubscription('toggle_settings', () => setIsSettingsOpen(prev => !prev), [setIsSettingsOpen]);
-    useKeybindSubscription('random_pkg', () => {
+    useLibraryKeybind('random_pkg',() => {
         if (filteredPkgs.length === 0) return;
         const randomIndex = Math.floor(Math.random() * filteredPkgs.length);
         const randomPkg = filteredPkgs[randomIndex];
@@ -201,25 +204,36 @@ const DashboardContent = () => {
                 <NavigationRail onOpenSettings={() => setIsSettingsOpen(true)} />
 
                 <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-gray-900 relative">
-                    <FilterToolbar
-                        viewMode={viewMode}
-                        setViewMode={setViewMode}
-                        gridSize={gridSize}
-                        setGridSize={setGridSize}
-                    />
+                    {screen === 'cleanup' ? (
+                        <CleanupScreen
+                            privacy={{
+                                censorThumbnails, blurAmount,
+                                hidePackageNames: censorThumbnails && hidePackageNames,
+                                hideCreatorNames: censorThumbnails && hideCreatorNames,
+                            }}
+                        />
+                    ) : (
+                        <>
+                            <FilterToolbar
+                                viewMode={viewMode}
+                                setViewMode={setViewMode}
+                                gridSize={gridSize}
+                                setGridSize={setGridSize}
+                            />
 
-                    <PackageLayout
-                        viewMode={viewMode}
-                        gridSize={gridSize}
-                        highlightedRequest={highlightedRequest}
-                        onLocatePackage={handleLocatePackage}
-                        scrollContainerRef={scrollContainerRef}
-                        censorThumbnails={censorThumbnails}
-                        blurAmount={blurAmount}
-                        hidePackageNames={hidePackageNames}
-                        hideCreatorNames={hideCreatorNames}
-                    />
-
+                            <PackageLayout
+                                viewMode={viewMode}
+                                gridSize={gridSize}
+                                highlightedRequest={highlightedRequest}
+                                onLocatePackage={handleLocatePackage}
+                                scrollContainerRef={scrollContainerRef}
+                                censorThumbnails={censorThumbnails}
+                                blurAmount={blurAmount}
+                                hidePackageNames={hidePackageNames}
+                                hideCreatorNames={hideCreatorNames}
+                            />
+                        </>
+                    )}
                 </div>
             </div>
 

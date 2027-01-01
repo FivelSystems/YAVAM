@@ -259,6 +259,19 @@ describe('usePackageActions optimization safety', () => {
         expect(result.current.optimizationData.mergePlan[0].keep.filePath).toBe(enabledInFolder.filePath);
     });
 
+    it('refuses to plan while a package has not been read, however it is opened', async () => {
+        const older = makeVersion('A.B.1.var', '1', { scanPhase: 'analyzed' });
+        const unread = makeVersion('A.B.2.var', '2', { scanPhase: 'discovered' });
+        const { result, addToast } = setup([older, unread]);
+
+        act(() => result.current.handleSingleResolve(older));
+        await act(async () => { await result.current.handleSidebarAction('resolve-all', 'creator', 'A'); });
+
+        expect(result.current.optimizationData.open).toBe(false);
+        expect(addToast).toHaveBeenCalledTimes(2);
+        expect(addToast).toHaveBeenCalledWith(expect.stringContaining('not been read yet'), 'warning');
+    });
+
     it('reports a refused rename instead of claiming success', async () => {
         const older = makeVersion('A.B.1.var', '1');
         const newer = makeVersion('A.B.2.var', '2');

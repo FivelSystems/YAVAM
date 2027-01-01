@@ -19,6 +19,9 @@ type FileSystem interface {
 	// on a volume where Windows does not maintain a recycle bin (deleting
 	// there would be permanent, silently, if attempted anyway).
 	DeleteToTrash(path string) error
+	// DeleteExactToTrash is DeleteToTrash without its fallback: a missing .var is
+	// reported, never replaced by its .var.disabled counterpart or vice versa.
+	DeleteExactToTrash(path string) error
 	// OpenFolder opens the file explorer at the given path
 	OpenFolder(path string) error
 	// Stat returns file info (wrapper around os.Stat usually)
@@ -89,12 +92,27 @@ type SHFILEOPSTRUCT struct {
 }
 
 func (w *WindowsFileSystem) DeleteToTrash(path string) error {
+	err := w.DeleteExactToTrash(path)
+	if !errors.Is(err, ErrFileNotFound) {
+		return err
+	}
+	// The package may have been toggled (.var ↔ .var.disabled) since the
+	// caller last read its path.
+	if altPath := toggledPath(path); altPath != "" {
+		if _, statErr := os.Stat(altPath); statErr == nil {
+			return w.DeleteExactToTrash(altPath)
+		}
+	}
+	return err
+}
+
+func (w *WindowsFileSystem) DeleteExactToTrash(path string) error {
 	absPath, err := filepath.Abs(path)
 	if err != nil {
 		return fmt.Errorf("failed to get absolute path: %v", err)
 	}
 
-	if isUnsafeRecycleBinDriveType(getDriveType(absPath)) {
+	if isUnsafeRecycleBinDriveType(getDriveType(absPath)) || isUnsafeRecycleBinDriveType(getDriveType(linkTarget(absPath))) {
 		return fmt.Errorf("%w: %s", ErrUnsafeRecycleBinVolume, absPath)
 	}
 
@@ -120,25 +138,23 @@ func (w *WindowsFileSystem) DeleteToTrash(path string) error {
 	ret, _, _ := procSHFileOperationW.Call(uintptr(unsafe.Pointer(fileOp)))
 	if ret != 0 {
 		// SHFileOperationW error code 2/3 = file or path not found.
-		// The package may have been toggled (.var ↔ .var.disabled) since the
-		// caller last read its path. Probe the alternate path and delete it
-		// if found; only treat as success if neither path exists.
 		if ret == 2 || ret == 3 {
-			altPath := toggledPath(absPath)
-			if altPath != "" {
-				if _, statErr := os.Stat(altPath); statErr == nil {
-					// File exists at the alternate path — delete that instead.
-					return w.DeleteToTrash(altPath)
-				}
-			}
-			// Neither path exists — the caller must not count this as a
-			// trash operation that actually freed space.
 			return fmt.Errorf("%w: %s", ErrFileNotFound, absPath)
 		}
 		return fmt.Errorf("SHFileOperationW failed with error code: %d", ret)
 	}
 
 	return nil
+}
+
+// linkTarget follows links in path, because a folder linked into a library may
+// live on a volume that has no recycle bin.
+func linkTarget(path string) string {
+	target, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return path
+	}
+	return target
 }
 
 // toggledPath returns the .var.disabled counterpart of a .var path, or vice versa.
