@@ -72,6 +72,7 @@
 - **Add Library Hidden in Browsers ([#99](https://github.com/FivelSystems/YAVAM/issues/99))**: The library list no longer offers **Add Library** in a browser, where it did nothing. Libraries are added in the desktop app.
 
 - **Settings That Did Nothing**: The limit of notifications, the server port, the factory reset and the **Ctrl+,** shortcut had no effect, and now work. Starting over asks you to type a word first, and lists what is erased and what stays.
+- **Clearing Saved Images**: YAVAM now says when they were cleared and how much space that freed, or how many could not be removed.
 - **Shortcut Conflicts**: A key combination that already belongs to another action is now refused, and the message names that action.
 
 ### Security
