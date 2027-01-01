@@ -19,8 +19,7 @@ type Phase =
 /** Everything in the pocket that stands for these copies. */
 const contentOf = (copies: PlanCopy[], rows: PlanRow[]): Content => copies.flatMap(copy => {
     const row = rows.find(({ copies: own }) => own.some(({ key }) => key === copy.key));
-    const online = row?.package.online;
-    return online ? [offerKey(online.resourceId)] : [copy.filePath, row?.package.filePath ?? copy.filePath];
+    return [copy.filePath, ...(row ? [row.package.filePath, offerKey(row.key)] : [])].filter(Boolean);
 });
 
 /** Starts what was chosen and follows it while the window stays open. */

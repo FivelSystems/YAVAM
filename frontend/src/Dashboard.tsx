@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import TitleBar from './components/layout/TitleBar';
 import { NavigationRail } from './features/layout/NavigationRail';
 import { CleanupScreen } from './features/cleanup/CleanupScreen';
+import { DiscoverScreen } from './features/discover/DiscoverScreen';
+import { FindMissingDialog } from './features/discover/FindMissingDialog';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { FilterToolbar } from './features/layout/FilterToolbar';
 import { PackageLayout } from './features/layout/PackageLayout';
@@ -212,6 +214,8 @@ const DashboardContent = () => {
                 <div className="flex-1 flex flex-col min-w-0 min-h-0 relative">
                     {screen === 'settings' ? (
                         <SettingsPage layout={layout} privacy={privacy} onShowWhatsNew={showWhatsNew} />
+                    ) : screen === 'discover' ? (
+                        <DiscoverScreen view={{ viewMode, setViewMode, gridSize, setGridSize }} privacy={shownPrivacy} />
                     ) : isLocked(activeLibraryPath) ? (
                         <LockedLibraryPage />
                     ) : screen === 'cleanup' ? (
@@ -244,6 +248,7 @@ const DashboardContent = () => {
             {/* -- Modals -- */}
 
             <PackageMenu privacy={shownPrivacy} />
+            <FindMissingDialog privacy={shownPrivacy} />
             <PocketWindow privacy={shownPrivacy} />
 
             <SystemModals

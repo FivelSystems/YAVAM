@@ -20,7 +20,7 @@ export interface OpenAction {
 interface PocketContextType {
     pocket: Content;
     pocketCount: number;
-    isInPocket: (pkg: VarPackage) => boolean;
+    isInPocket: (pkg: Pick<VarPackage, 'filePath'>) => boolean;
     addToPocket: (packages: VarPackage[]) => void;
     addKeysToPocket: (content: Content) => void;
     /** Takes packages out and offers to undo it. */

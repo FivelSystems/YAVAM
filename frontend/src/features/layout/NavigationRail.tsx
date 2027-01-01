@@ -8,6 +8,7 @@ import { useIsPhone } from '../../hooks/useIsPhone';
 import { useMenuNames } from '../../hooks/useMenuNames';
 import { countOf } from '../../utils/countOf';
 import { CATEGORIES, useCategoryShortcuts } from '../library/categories';
+import { useOnlineCategories } from '../discover/DiscoverContext';
 import { usePocket } from '../pocket/PocketContext';
 import { LibrarySwitcher } from './LibrarySwitcher';
 import { useNameBubble } from './useNameBubble';
@@ -40,17 +41,19 @@ interface NavButtonProps {
     isCurrent?: boolean;
     /** A planned screen. Stays focusable, so its tooltip and label also reach keyboard and screen reader users. */
     isComingSoon?: boolean;
+    /** New enough that something may still go wrong. */
+    isBeta?: boolean;
     /** How many packages wait behind the button. */
     count?: number;
 }
 
-const NavButton = ({ label, Icon, hasName, onClick, isCurrent = false, isComingSoon = false, count = 0 }: NavButtonProps) => (
+const NavButton = ({ label, Icon, hasName, onClick, isCurrent = false, isComingSoon = false, isBeta = false, count = 0 }: NavButtonProps) => (
     <button
         onClick={onClick}
         aria-current={isCurrent ? 'page' : undefined}
         aria-disabled={isComingSoon || undefined}
         aria-label={isComingSoon ? `${label}, coming soon` : count > 0 ? `${label}, ${countOf(count, 'package')}` : label}
-        data-name={isComingSoon ? `${label}: coming soon` : label}
+        data-name={isComingSoon ? `${label}: coming soon` : isBeta ? `${label} (beta)` : label}
         title={isComingSoon && hasName ? `${label}: coming soon` : undefined}
         className={clsx(
             rowShape, focusRing, hoverGrowth,
@@ -66,19 +69,23 @@ const NavButton = ({ label, Icon, hasName, onClick, isCurrent = false, isComingS
             {count > 0 && <span key={count} className="absolute -top-2 left-3 min-w-[18px] h-[18px] px-1 grid place-items-center rounded-full bg-accent text-accent-ink text-[11px] leading-none font-bold tabular-nums playful:animate-pop">{count > MOST_SHOWN ? `${MOST_SHOWN}+` : count}</span>}
         </span>
         {hasName && <span className="max-w-full truncate max-md:text-[10.5px] max-md:leading-[14px]">{label}</span>}
+        {hasName && isBeta && <span className="max-md:hidden ml-auto px-1.5 rounded-md bg-content/10 font-sans text-[11px] leading-[18px] font-bold">Beta</span>}
     </button>
 );
 
 const RailDivider = () => <hr className="mx-3 my-0.5 shrink-0 self-stretch border-content/10" />;
 
 const CategoryShortcuts = ({ hasNames }: { hasNames: boolean }) => {
-    const { isActive, pick } = useCategoryShortcuts();
     const { screen, setScreen } = useScreenContext();
-    const isShown = (type: string) => screen === 'library' && isActive(type);
+    const local = useCategoryShortcuts();
+    const online = useOnlineCategories();
+    const isDiscovering = screen === 'discover';
+    const { isActive, pick } = isDiscovering ? online : local;
+    const isShown = (type: string) => (screen === 'library' || isDiscovering) && isActive(type);
     const open = (type: string, e: React.MouseEvent) => {
         // Pressing the category that is already filtered would clear it, so coming back only shows it.
-        if (screen === 'library' || !isActive(type)) pick(type, e);
-        setScreen('library');
+        if (screen === 'library' || isDiscovering || !isActive(type)) pick(type, e);
+        if (!isDiscovering) setScreen('library');
     };
     return (
         <div role="group" aria-label="Categories" className="flex-1 min-h-0 w-full flex flex-col gap-0.5 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -127,6 +134,7 @@ export const NavigationRail = () => {
     const isDesktopApp = Boolean(window.go);
     const { screen, setScreen } = useScreenContext();
     const { showAll } = useCategoryShortcuts();
+    const { showAll: showAllOnline } = useOnlineCategories();
     const { pocketCount, openPocket } = usePocket();
     const { hasNames, setHasNames } = useMenuNames();
     const { definitions } = useKeybind();
@@ -160,7 +168,7 @@ export const NavigationRail = () => {
             ) : <><LibrarySwitcher isInRail hasName={hasNames} /><RailDivider /></>}
             <NavButton label="Library" Icon={LayoutGrid} hasName={hasNames} onClick={screen === 'library' ? showAll : () => setScreen('library')} isCurrent={screen === 'library'} />
             <NavButton label="Creators" Icon={Users} hasName={hasNames} isComingSoon />
-            <NavButton label="Discover" Icon={Compass} hasName={hasNames} isComingSoon />
+            <NavButton label="Discover" Icon={Compass} hasName={hasNames} isBeta onClick={screen === 'discover' ? showAllOnline : () => setScreen('discover')} isCurrent={screen === 'discover'} />
             <NavButton label="Cleanup" Icon={Sparkles} hasName={hasNames} onClick={() => setScreen('cleanup')} isCurrent={screen === 'cleanup'} />
             {!isPhone && <><RailDivider /><CategoryShortcuts hasNames={hasNames} /></>}
             <NavButton label="Pocket" Icon={PocketKnife} hasName={hasNames} count={pocketCount} onClick={() => openPocket()} />

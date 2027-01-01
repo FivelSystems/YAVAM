@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeDiscover } from '../../../test/fakeDiscover';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { fakePocket, fullAccess } from '../../../test/fakePocket';
 import { VarPackage } from '../../../types';
 import { PackageDetailsPanel, PanelPrivacy } from './PackageDetailsPanel';
+
+vi.mock('../../../features/discover/DiscoverContext', () => ({ useDiscover: () => fakeDiscover }));
 
 const actions = {
     togglePackage: vi.fn(),

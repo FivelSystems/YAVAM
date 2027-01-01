@@ -4,6 +4,7 @@ import { formatBytes } from '../../../../utils/format';
 import { packageProblem } from '../../details/packageProblem';
 import { CardPicture } from './CardPicture';
 import { PocketMark } from './CardQuickActions';
+import { MENU_BUTTON_IN_ROW, STICKER_IN_ROW } from './cardShape';
 import { CardSticker } from './CardSticker';
 import { CardTick } from './CardTick';
 import { CardBodyProps } from './cardTypes';
@@ -42,11 +43,11 @@ export const ListCard = ({ pkg, source, revealClassName, isOpen, isChecked, isSe
             <PocketMark pkg={pkg} className="shrink-0" />
             {isHealthy
                 ? <CheckCircle2 size={16} aria-label="Healthy" className="shrink-0 text-muted max-md:hidden" />
-                : <CardSticker pkg={pkg} className="shrink-0 h-6 px-2.5 text-xs border-2 -rotate-[1.5deg]" />}
+                : <CardSticker pkg={pkg} className={STICKER_IN_ROW} />}
             <button
                 onClick={e => { e.stopPropagation(); onOpenActionSheet(pkg); }}
                 title="Package actions"
-                className="md:[@media(hover:hover)]:hidden shrink-0 p-2 rounded-full text-soft"
+                className={MENU_BUTTON_IN_ROW}
             >
                 <MoreVertical size={16} />
             </button>

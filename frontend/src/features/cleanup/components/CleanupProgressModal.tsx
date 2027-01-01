@@ -1,7 +1,7 @@
 import { Button } from '../../../components/ui/Button';
 import Modal from '../../../components/ui/Modal';
 import { formatBytes } from '../../../utils/format';
-import { RowPrivacy } from '../../library/components/DependencyRow';
+import { RowPrivacy } from '../../library/components/RelationRow';
 import { countOf } from '../../../utils/countOf';
 import { CleanupProgress } from '../useCleanupRun';
 import { shownFileName } from '../../../utils/shownName';

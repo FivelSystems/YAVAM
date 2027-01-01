@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, LayoutGrid, List, RefreshCw, Square } from 'lucide-react';
+import { AlertTriangle, RefreshCw, Square } from 'lucide-react';
 import { useFilterContext } from '../../context/FilterContext';
 import { useLibraryContext } from '../../context/LibraryContext';
 import { usePackageContext } from '../../context/PackageContext';
@@ -8,22 +8,13 @@ import { useIsPhone } from '../../hooks/useIsPhone';
 import { useLibraryAccess } from '../../hooks/useLibraryAccess';
 import { addToken, clearField, hasToken } from '../../utils/search';
 import { ATTENTION_STATUSES } from '../../utils/search/vocabulary';
-import { CATEGORIES, useCategoryShortcuts } from '../library/categories';
+import { useCategoryShortcuts } from '../library/categories';
 import { countMatches } from '../library/packageFacets';
 import { SearchBar } from '../library/search/SearchBar';
+import { CategoryRow } from './CategoryRow';
 import { LibrarySwitcher } from './LibrarySwitcher';
 import { SortMenu } from './SortMenu';
-
-const GRID_SIZE_PX = { min: 100, max: 300, step: 10 };
-
-type ViewMode = 'grid' | 'list';
-
-interface FilterToolbarProps {
-    viewMode: ViewMode;
-    setViewMode: (val: ViewMode) => void;
-    gridSize: number;
-    setGridSize: (val: number) => void;
-}
+import { ViewControls, ViewSettings } from './ViewControls';
 
 const iconButton = 'w-10 h-10 shrink-0 grid place-items-center rounded-full text-soft hover:text-content hover:bg-content/10 transition duration-200 ease-spring playful:hover:scale-110';
 
@@ -57,23 +48,6 @@ const AttentionButton = () => {
     );
 };
 
-const ViewToggle = ({ viewMode, setViewMode }: Pick<FilterToolbarProps, 'viewMode' | 'setViewMode'>) => (
-    <div role="group" aria-label="View" className="shrink-0 flex items-center gap-0.5 bg-content/10 p-1 rounded-xl">
-        {([['grid', 'Grid view', LayoutGrid], ['list', 'List view', List]] as const).map(([mode, label, Icon]) => (
-            <button
-                key={mode}
-                onClick={() => setViewMode(mode)}
-                aria-pressed={viewMode === mode}
-                aria-label={label}
-                title={label}
-                className={clsx('px-2.5 h-8 rounded-lg transition-colors', viewMode === mode ? 'bg-accent text-accent-ink' : 'text-soft hover:text-content')}
-            >
-                <Icon size={17} />
-            </button>
-        ))}
-    </div>
-);
-
 const ScanControls = () => {
     const { loading, scanReport, refresh, cancelScan } = usePackageContext();
     const { activeLibraryPath } = useLibraryContext();
@@ -85,23 +59,10 @@ const ScanControls = () => {
     return <button onClick={refresh} disabled={loading} aria-label="Refresh packages" title="Refresh packages" className={clsx(iconButton, 'disabled:opacity-40')}><RefreshCw size={18} /></button>;
 };
 
-const CategoryRow = () => {
-    const { isActive, isShowingAll, pick, showAll } = useCategoryShortcuts();
-    const chip = (isOn: boolean) => clsx('h-9 px-3.5 shrink-0 inline-flex items-center gap-1.5 rounded-xl font-display text-sm transition-colors', isOn ? 'bg-content text-inverse font-semibold' : 'bg-content/5 text-soft');
-    return (
-        <div role="group" aria-label="Categories" className="flex gap-1.5">
-            <button aria-pressed={isShowingAll} onClick={showAll} className={chip(isShowingAll)}>All</button>
-            {CATEGORIES.map(({ type, label, Icon }) => (
-                <button key={type} aria-pressed={isActive(type)} onClick={e => pick(type, e)} className={chip(isActive(type))}><Icon size={15} />{label}</button>
-            ))}
-        </div>
-    );
-};
-
 /** Search bar, sorting and view of the package grid. Phones get a second, scrolling row that also holds the categories. */
-export const FilterToolbar = ({ viewMode, setViewMode, gridSize, setGridSize }: FilterToolbarProps) => {
+export const FilterToolbar = (view: ViewSettings) => {
     const isPhone = useIsPhone();
-    const view = <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />;
+    const categories = useCategoryShortcuts();
 
     return (
         <header className="relative z-30 shrink-0">
@@ -113,18 +74,7 @@ export const FilterToolbar = ({ viewMode, setViewMode, gridSize, setGridSize }: 
                         <AttentionButton />
                         <div className="ml-auto shrink-0 flex items-center gap-2">
                             <SortMenu />
-                            {view}
-                            {viewMode === 'grid' && (
-                                <input
-                                    type="range"
-                                    {...GRID_SIZE_PX}
-                                    value={gridSize}
-                                    onChange={e => setGridSize(Number(e.target.value))}
-                                    aria-label="Image size"
-                                    title="Image size"
-                                    className="hidden min-[1280px]:block w-24 cursor-pointer"
-                                />
-                            )}
+                            <ViewControls {...view} />
                             <ScanControls />
                         </div>
                     </>
@@ -134,8 +84,8 @@ export const FilterToolbar = ({ viewMode, setViewMode, gridSize, setGridSize }: 
                 <div className="flex items-center gap-1.5 px-3 pb-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     <AttentionButton />
                     <SortMenu />
-                    <CategoryRow />
-                    {view}
+                    <CategoryRow {...categories} />
+                    <ViewControls {...view} />
                     <ScanControls />
                 </div>
             )}

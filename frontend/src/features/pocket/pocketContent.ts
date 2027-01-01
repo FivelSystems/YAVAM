@@ -4,13 +4,14 @@ const STORAGE_KEY = 'pocket';
 const OFFER_PREFIX = 'hub:';
 const DISABLED_ENDING = /\.disabled$/i;
 
-/** What an action or the pocket is about: files by their path, and packages that can be downloaded by their resource id. */
+/** What an action or the pocket is about: files by their path, and packages that can be downloaded by their name. */
 export type Content = readonly string[];
 
-export const offerKey = (resourceId: string) => OFFER_PREFIX + resourceId;
+/** `id` is the name of the file without its ending, such as `Creator.Name.3`. */
+export const offerKey = (id: string) => OFFER_PREFIX + id;
 
 /** Equal for a file before and after it is enabled or disabled. */
-export const contentId = (key: string) => (key.startsWith(OFFER_PREFIX) ? key : normalizePath(key).replace(DISABLED_ENDING, ''));
+export const contentId = (key: string) => (key.startsWith(OFFER_PREFIX) ? key.toLowerCase() : normalizePath(key).replace(DISABLED_ENDING, ''));
 
 export const splitContent = (content: Content) => ({
     paths: content.filter(key => !key.startsWith(OFFER_PREFIX)),
@@ -28,7 +29,7 @@ export const removeContent = (content: Content, removed: Content): Content => {
 };
 
 /** Two copies of the same file are one package. */
-export const countContent = (content: Content) => new Set(content.map(key => (key.startsWith(OFFER_PREFIX) ? key : contentId(key).split('/').pop()))).size;
+export const countContent = (content: Content) => new Set(content.map(key => contentId(key).split('/').pop())).size;
 
 export const readPocket = (): Content => {
     try {

@@ -11,9 +11,11 @@ import (
 const (
 	indexMaxAge  = 24 * time.Hour
 	lookupMaxAge = time.Hour
+	searchMaxAge = 5 * time.Minute
 	// maxLookupsKept bounds the memory a long session of browsing takes.
-	maxLookupsKept = 20000
-	maxPagesKept   = 500
+	maxLookupsKept  = 20000
+	maxPagesKept    = 500
+	maxSearchesKept = 100
 	// retryPause keeps a Hub that is down from being asked at every click.
 	retryPause = 10 * time.Second
 )
@@ -33,6 +35,12 @@ type Catalogue struct {
 	mu        sync.Mutex
 	files     map[string]lookup
 	resources map[int]detail
+	searches  map[Query]searchResult
+}
+
+type searchResult struct {
+	Page
+	at time.Time
 }
 
 type lookup struct {
@@ -51,12 +59,28 @@ type detail struct {
 func NewCatalogue() *Catalogue { return newCatalogue(NewClient(), newDownloader()) }
 
 func newCatalogue(client *Client, downloader *downloader) *Catalogue {
-	return &Catalogue{client: client, downloader: downloader, files: make(map[string]lookup), resources: make(map[int]detail)}
+	return &Catalogue{client: client, downloader: downloader, files: make(map[string]lookup), resources: make(map[int]detail), searches: make(map[Query]searchResult)}
 }
 
 // Search returns one page of resources.
 func (c *Catalogue) Search(ctx context.Context, query Query) (Page, error) {
-	return c.client.Search(ctx, query)
+	c.mu.Lock()
+	known, isKnown := c.searches[query]
+	c.mu.Unlock()
+	if isKnown && time.Since(known.at) < searchMaxAge {
+		return known.Page, nil
+	}
+	page, err := c.client.Search(ctx, query)
+	if err != nil {
+		return Page{}, err
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if len(c.searches) >= maxSearchesKept {
+		clear(c.searches)
+	}
+	c.searches[query] = searchResult{page, time.Now()}
+	return page, nil
 }
 
 // Resource returns one resource together with its dependencies.

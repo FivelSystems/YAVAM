@@ -81,7 +81,7 @@ const ActionSession = ({ opened, privacy }: { opened: OpenAction; privacy: CardP
     const known = useMemo(() => {
         const ids = new Set<string>();
         for (const row of view?.look.rows ?? []) {
-            if (row.package.online) ids.add(offerKey(row.package.online.resourceId));
+            ids.add(contentId(offerKey(row.key)));
             for (const { filePath } of row.copies) ids.add(contentId(filePath));
         }
         return ids;
@@ -92,8 +92,8 @@ const ActionSession = ({ opened, privacy }: { opened: OpenAction; privacy: CardP
     const isAllFolded = foldable.length > 0 && foldable.every(isFolded);
 
     const takeOut = (row: PlanRow) => {
-        const ids = new Set([row.package.filePath, ...row.copies.map(({ filePath }) => filePath)].map(contentId));
-        clearFromPocket([...pocket.filter(key => ids.has(contentId(key))), ...(row.package.online ? [offerKey(row.package.online.resourceId)] : [])]);
+        const ids = new Set([offerKey(row.key), row.package.filePath, ...row.copies.map(({ filePath }) => filePath)].map(contentId));
+        clearFromPocket(pocket.filter(key => ids.has(contentId(key))));
     };
 
     const total = view?.look.rows.length ?? content.length;

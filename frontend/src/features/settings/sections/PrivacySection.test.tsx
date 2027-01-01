@@ -1,7 +1,10 @@
 import { expect, it, vi } from 'vitest';
+import { fakeDiscover } from '../../../test/fakeDiscover';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { PrivacySettings } from '../../../hooks/usePrivacySettings';
 import { PrivacySection } from './PrivacySection';
+
+vi.mock('../../../features/discover/DiscoverContext', () => ({ useDiscover: () => fakeDiscover }));
 
 vi.mock('../../../context/KeybindContext', () => ({ useKeybind: () => ({ definitions: [] }) }));
 vi.mock('../../appearance/components/AppIcon', () => ({ AppIcon: () => null }));

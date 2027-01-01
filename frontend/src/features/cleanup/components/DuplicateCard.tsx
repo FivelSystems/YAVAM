@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { Check, EyeOff, Folder, Trash2 } from 'lucide-react';
 import { formatBytes } from '../../../utils/format';
 import { PackageThumbnail } from '../../library/components/PackageThumbnail';
-import { RowPrivacy } from '../../library/components/DependencyRow';
+import { RowPrivacy } from '../../library/components/RelationRow';
 import { DuplicateSet, Finding, folderOf } from '../cleanupFindings';
 import { MAIN_FOLDER_LABEL } from './KeepRulePicker';
 import { shownName } from '../../../utils/shownName';

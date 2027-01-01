@@ -3,7 +3,7 @@ import { hostApp, isHost, request } from './host';
 export type JobKind = 'enable' | 'disable' | 'delete' | 'install' | 'zip' | 'duplicate';
 export type JobState = 'waiting' | 'running' | 'stopping' | 'ended';
 /** Why a file was left out. `full` and `offline` end the whole job, because every later file would fail too. */
-export type Trouble = 'busy' | 'gone' | 'full' | 'offline' | 'taken' | 'no-bin' | 'denied' | 'changed' | 'unlisted';
+export type Trouble = 'busy' | 'gone' | 'full' | 'offline' | 'taken' | 'no-bin' | 'denied' | 'changed' | 'damaged' | 'unlisted';
 
 export interface JobFailure {
     name: string;
@@ -27,6 +27,8 @@ export interface Job {
     bytesDone: number;
     /** Unix milliseconds; 0 before it starts. */
     startedAt: number;
+    /** Files an unfinished online job still has to get. */
+    downloads?: string[];
 }
 
 type JobAction = 'stop' | 'continue' | 'dismiss';

@@ -13,7 +13,9 @@ interface QuickButtonProps {
     isPressed?: boolean;
 }
 
-const QuickButton = ({ label, Icon, onClick, className, isPressed }: QuickButtonProps) => (
+export const QUICK_ACTIONS_CLASS = 'hidden md:[@media(hover:hover)]:flex absolute z-10 inset-x-2 bottom-2.5 justify-center gap-1.5';
+
+export const QuickButton = ({ label, Icon, onClick, className, isPressed }: QuickButtonProps) => (
     <button
         aria-label={label}
         aria-pressed={isPressed}
@@ -45,7 +47,7 @@ export const CardQuickActions = ({ pkg, onToggleFavorite, onToggleEnabled, onCon
     const library = libraryOf(pkg.filePath);
     const isPocketed = isInPocket(pkg);
     return (
-        <div className="hidden md:[@media(hover:hover)]:flex absolute z-10 inset-x-2 bottom-2.5 justify-center gap-1.5">
+        <div className={QUICK_ACTIONS_CLASS}>
             <QuickButton
                 label="Favourite"
                 isPressed={!!pkg.isFavorite}
@@ -76,7 +78,7 @@ export const CardQuickActions = ({ pkg, onToggleFavorite, onToggleEnabled, onCon
 };
 
 /** Shows that a package waits in the pocket. */
-export const PocketMark = ({ pkg, className }: { pkg: VarPackage; className?: string }) => {
+export const PocketMark = ({ pkg, className }: { pkg: Pick<VarPackage, 'filePath'>; className?: string }) => {
     const { isInPocket } = usePocket();
     if (!isInPocket(pkg)) return null;
     return <span role="img" aria-label="In the pocket" title="In the pocket" className={clsx('grid place-items-center w-[26px] h-[26px] rounded-full bg-accent text-accent-ink shadow-sticker playful:animate-pop', className)}><PocketKnife size={14} /></span>;

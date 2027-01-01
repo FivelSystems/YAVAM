@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { VarPackage } from '../../../types';
 import { formatBytes } from '../../../utils/format';
-import { DependencyRow, RowPrivacy } from './DependencyRow';
+import { DependencyRow } from './DependencyRow';
 import { packageNameParts } from './packageNameParts';
+import { RowPrivacy } from './RelationRow';
 
 const FILTER_FIELD_THRESHOLD = 8;
 
