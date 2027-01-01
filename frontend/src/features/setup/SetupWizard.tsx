@@ -95,17 +95,17 @@ const SetupWizard = ({ onComplete }: SetupWizardProps) => {
     };
 
     return (
-        <div className="fixed inset-0 z-[100] bg-gray-900 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[100] bg-canvas flex items-center justify-center p-4">
             <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-gray-700"
+                className="bg-surface rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-line"
             >
                 {/* Header */}
-                <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-6 text-center relative overflow-hidden">
+                <div className="bg-gloss p-6 text-center relative overflow-hidden">
                     <div className="relative z-10">
-                        <h1 className="text-2xl font-bold text-white mb-2">Welcome to YAVAM</h1>
-                        <p className="text-blue-100 text-sm">Initial Setup • Step {step} of 3</p>
+                        <h1 className="text-2xl font-bold font-display text-accent-ink mb-2">Welcome to YAVAM</h1>
+                        <p className="text-accent-ink text-sm">Initial Setup • Step {step} of 3</p>
                     </div>
                 </div>
 
@@ -121,26 +121,26 @@ const SetupWizard = ({ onComplete }: SetupWizardProps) => {
                                 className="space-y-6"
                             >
                                 <div>
-                                    <div className="flex items-center gap-3 mb-2 text-white">
-                                        <div className="bg-purple-500/20 p-2 rounded-lg text-purple-400">
+                                    <div className="flex items-center gap-3 mb-2 text-content">
+                                        <div className="bg-duplicate/20 p-2 rounded-lg text-duplicate">
                                             <Folder size={24} />
                                         </div>
                                         <h2 className="text-xl font-semibold">Content Library</h2>
                                     </div>
-                                    <p className="text-gray-400 text-sm leading-relaxed">
+                                    <p className="text-soft text-sm leading-relaxed">
                                         Select the folder containing your <code>.var</code> packages.
                                     </p>
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="text-xs font-bold text-gray-500 uppercase">Library Folder</label>
+                                    <label className="text-xs font-bold text-muted uppercase">Library Folder</label>
                                     <div className="flex gap-2">
-                                        <div className="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 text-sm text-gray-300 font-mono truncate">
+                                        <div className="flex-1 bg-canvas border border-line rounded-lg px-4 py-3 text-sm text-soft font-mono truncate">
                                             {libraryPath || "Select a folder..."}
                                         </div>
                                         <button
                                             onClick={handleSelectLibrary}
-                                            className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors border border-gray-600"
+                                            className="px-4 py-2 bg-raised hover:bg-float text-content rounded-lg transition-colors border border-line-strong"
                                         >
                                             <Folder size={18} />
                                         </button>
@@ -158,7 +158,7 @@ const SetupWizard = ({ onComplete }: SetupWizardProps) => {
                                     <div className="flex-1"></div> {/* Spacer */}
                                     <button
                                         onClick={() => setStep(2)}
-                                        className="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold shadow-lg shadow-blue-900/20 flex items-center gap-2 transition-all"
+                                        className="px-6 py-2.5 bg-gloss shadow-gloss hover:brightness-110 text-accent-ink rounded-xl font-bold flex items-center gap-2 transition-all"
                                     >
                                         {libraryPath ? "Next" : "Skip"} <ArrowRight size={18} />
                                     </button>
@@ -176,21 +176,21 @@ const SetupWizard = ({ onComplete }: SetupWizardProps) => {
                                 className="space-y-6"
                             >
                                 <div>
-                                    <div className="flex items-center gap-3 mb-2 text-white">
-                                        <div className="bg-yellow-500/20 p-2 rounded-lg text-yellow-400">
+                                    <div className="flex items-center gap-3 mb-2 text-content">
+                                        <div className="bg-warning/20 p-2 rounded-lg text-warning">
                                             <KeyRound size={24} />
                                         </div>
                                         <h2 className="text-xl font-semibold">Secure Access</h2>
                                     </div>
-                                    <p className="text-gray-400 text-sm leading-relaxed">
+                                    <p className="text-soft text-sm leading-relaxed">
                                         Set a password to protect your library and remote connections.
-                                        <br /><span className="text-xs text-orange-300 font-medium">If you skip this step, remote access stays disabled until you set a password in Settings.</span>
+                                        <br /><span className="text-xs text-warning font-medium">If you skip this step, remote access stays disabled until you set a password in Settings.</span>
                                     </p>
                                 </div>
 
                                 <div className="space-y-4">
                                     <div className="space-y-1">
-                                        <label className="text-xs font-bold text-gray-500 uppercase">Administrator Password</label>
+                                        <label className="text-xs font-bold text-muted uppercase">Administrator Password</label>
                                         <input
                                             type="password"
                                             value={password}
@@ -202,17 +202,17 @@ const SetupWizard = ({ onComplete }: SetupWizardProps) => {
                                             }}
                                             aria-label="Administrator Password"
                                             className={clsx(
-                                                "w-full bg-gray-900 border rounded-lg px-4 py-3 text-sm text-white focus:outline-none transition-colors",
-                                                passwordError ? "border-red-500 focus:border-red-500" : "border-gray-700 focus:border-blue-500"
+                                                "w-full bg-canvas border rounded-lg px-4 py-3 text-sm text-content focus:outline-none transition-colors",
+                                                passwordError ? "border-danger focus:border-danger" : "border-line focus:border-accent"
                                             )}
                                             placeholder="Enter password"
                                         />
                                         {passwordError && (
-                                            <p role="alert" className="text-xs text-red-500 mt-1 font-medium">{passwordError}</p>
+                                            <p role="alert" className="text-xs text-danger mt-1 font-medium">{passwordError}</p>
                                         )}
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-xs font-bold text-gray-500 uppercase">Confirm Password</label>
+                                        <label className="text-xs font-bold text-muted uppercase">Confirm Password</label>
                                         <div className="relative">
                                             <input
                                                 type="password"
@@ -225,24 +225,24 @@ const SetupWizard = ({ onComplete }: SetupWizardProps) => {
                                                 }}
                                                 aria-label="Confirm Password"
                                                 className={clsx(
-                                                    "w-full bg-gray-900 border rounded-lg px-4 py-3 text-sm text-white focus:outline-none transition-colors",
-                                                    !confirmPassword ? "border-gray-700 focus:border-blue-500" :
-                                                        password === confirmPassword ? "border-green-500 focus:border-green-500" : "border-red-500 focus:border-red-500"
+                                                    "w-full bg-canvas border rounded-lg px-4 py-3 text-sm text-content focus:outline-none transition-colors",
+                                                    !confirmPassword ? "border-line focus:border-accent" :
+                                                        password === confirmPassword ? "border-go focus:border-go" : "border-danger focus:border-danger"
                                                 )}
                                                 placeholder="Repeat password"
                                             />
                                             {confirmPassword && (
                                                 <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
                                                     {password === confirmPassword ? (
-                                                        <Check size={18} className="text-green-500" />
+                                                        <Check size={18} className="text-go" />
                                                     ) : (
-                                                        <X size={18} className="text-red-500" />
+                                                        <X size={18} className="text-danger" />
                                                     )}
                                                 </div>
                                             )}
                                         </div>
                                         {confirmPassword && password !== confirmPassword && (
-                                            <p className="text-xs text-red-500 mt-1 font-medium animate-in slide-in-from-top-1">Passwords do not match</p>
+                                            <p className="text-xs text-danger mt-1 font-medium animate-in slide-in-from-top-1">Passwords do not match</p>
                                         )}
                                     </div>
                                 </div>
@@ -250,21 +250,21 @@ const SetupWizard = ({ onComplete }: SetupWizardProps) => {
                                 <div className="flex justify-between pt-4">
                                     <button
                                         onClick={() => setStep(1)}
-                                        className="text-gray-500 hover:text-white text-sm font-medium transition-colors flex items-center gap-2"
+                                        className="text-muted hover:text-content text-sm font-medium transition-colors flex items-center gap-2"
                                     >
                                         <ArrowLeft size={16} /> Back
                                     </button>
                                     <div className="flex items-center gap-4">
                                         <button
                                             onClick={() => { setPassword(""); setConfirmPassword(""); setBackendPasswordError(null); setStep(3); }}
-                                            className="text-gray-500 hover:text-white text-sm font-medium transition-colors"
+                                            className="text-muted hover:text-content text-sm font-medium transition-colors"
                                         >
                                             Skip for now
                                         </button>
                                         <button
                                             onClick={() => setStep(3)}
                                             disabled={!passwordReady}
-                                            className="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-bold shadow-lg shadow-blue-900/20 flex items-center gap-2 transition-all"
+                                            className="px-6 py-2.5 bg-gloss shadow-gloss hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed text-accent-ink rounded-xl font-bold flex items-center gap-2 transition-all"
                                         >
                                             Next <ArrowRight size={18} />
                                         </button>
@@ -283,28 +283,28 @@ const SetupWizard = ({ onComplete }: SetupWizardProps) => {
                                 className="space-y-6"
                             >
                                 <div>
-                                    <div className="flex items-center gap-3 mb-2 text-white">
-                                        <div className="bg-green-500/20 p-2 rounded-lg text-green-400">
+                                    <div className="flex items-center gap-3 mb-2 text-content">
+                                        <div className="bg-go/20 p-2 rounded-lg text-go">
                                             <Globe size={24} />
                                         </div>
                                         <h2 className="text-xl font-semibold">Remote Access</h2>
                                     </div>
-                                    <p className="text-gray-400 text-sm leading-relaxed">
+                                    <p className="text-soft text-sm leading-relaxed">
                                         Access your library from other devices via web browser.
                                     </p>
                                 </div>
 
-                                <div className="bg-gray-700/30 rounded-xl p-4 border border-gray-700/50">
+                                <div className="bg-raised/30 rounded-xl p-4 border border-line/50">
                                     <div className="flex items-center justify-between">
                                         <div>
-                                            <h4 className="text-base font-medium text-white">Enable Web Server</h4>
-                                            <p className="text-xs text-gray-500">Run HTTP server on startup</p>
+                                            <h4 className="text-base font-medium text-content">Enable Web Server</h4>
+                                            <p className="text-xs text-muted">Run HTTP server on startup</p>
                                         </div>
                                         <button
                                             onClick={() => setEnableServer(!enableServer)}
                                             className={clsx(
                                                 "relative inline-flex h-6 w-11 items-center rounded-full transition-colors",
-                                                enableServer ? "bg-green-600" : "bg-gray-700"
+                                                enableServer ? "bg-go" : "bg-raised"
                                             )}
                                         >
                                             <span className={clsx(
@@ -315,23 +315,23 @@ const SetupWizard = ({ onComplete }: SetupWizardProps) => {
                                     </div>
 
                                     {enableServer && (
-                                        <div className="mt-4 pt-4 border-t border-gray-700/50 space-y-4 animate-in slide-in-from-top-2">
+                                        <div className="mt-4 pt-4 border-t border-line/50 space-y-4 animate-in slide-in-from-top-2">
                                             {/* Port Configuration */}
                                             <div className="flex items-center justify-between">
                                                 <div>
-                                                    <label className="text-xs font-bold text-gray-500 uppercase block mb-1">Server Port</label>
-                                                    <div className="text-xs text-gray-400">Default is 18888</div>
+                                                    <label className="text-xs font-bold text-muted uppercase block mb-1">Server Port</label>
+                                                    <div className="text-xs text-soft">Default is 18888</div>
                                                 </div>
                                                 <input
                                                     type="text"
                                                     value={serverPort}
                                                     onChange={(e) => setServerPort(e.target.value)}
-                                                    className="bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white w-24 text-center focus:outline-none focus:border-blue-500 font-mono"
+                                                    className="bg-canvas border border-line rounded-lg px-3 py-2 text-sm text-content w-24 text-center focus:outline-none focus:border-accent font-mono"
                                                 />
                                             </div>
 
                                             {/* Warning */}
-                                            <div className="flex items-start gap-3 text-blue-400 bg-blue-500/10 p-3 rounded-lg text-xs">
+                                            <div className="flex items-start gap-3 text-accent-text bg-accent/10 p-3 rounded-lg text-xs">
                                                 <Globe size={16} className="shrink-0 mt-0.5" />
                                                 <p>
                                                     Enabling this will start the web server automatically when the app launches.
@@ -342,23 +342,23 @@ const SetupWizard = ({ onComplete }: SetupWizardProps) => {
                                 </div>
 
                                 {!password && (
-                                    <p className="text-xs text-orange-300">
+                                    <p className="text-xs text-warning">
                                         No password is set, so remote access stays disabled. Set one in Settings &gt; Security to enable the web server.
                                     </p>
                                 )}
-                                {finishError && <p role="alert" className="text-xs text-red-500 font-medium">{finishError}</p>}
+                                {finishError && <p role="alert" className="text-xs text-danger font-medium">{finishError}</p>}
 
                                 <div className="flex justify-between pt-4">
                                     <button
                                         onClick={() => setStep(2)}
-                                        className="text-gray-500 hover:text-white text-sm font-medium transition-colors flex items-center gap-2"
+                                        className="text-muted hover:text-content text-sm font-medium transition-colors flex items-center gap-2"
                                     >
                                         <ArrowLeft size={16} /> Back
                                     </button>
                                     <button
                                         onClick={handleFinish}
                                         disabled={loading || (enableServer && !password)}
-                                        className="px-6 py-2.5 bg-green-600 hover:bg-green-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-bold shadow-lg shadow-green-900/20 flex items-center gap-2 transition-all"
+                                        className="px-6 py-2.5 bg-go hover:bg-go/85 disabled:opacity-50 disabled:cursor-not-allowed text-status-ink rounded-xl font-bold flex items-center gap-2 transition-all"
                                     >
                                         {loading ? "Finishing..." : "Finish Setup"} <Check size={18} />
                                     </button>

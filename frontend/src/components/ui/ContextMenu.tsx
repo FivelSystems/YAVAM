@@ -48,19 +48,19 @@ const ContextMenu = ({ x, y, pkg, selectedCount = 0, onClose, onToggle, onOpenFo
     const dangerItems = items.filter(item => item.tone === 'danger');
 
     return (
-        <AnchoredMenu anchor={{ x, y }} onClose={onClose} className="w-56">
-            <div className="px-3 py-2 text-xs font-semibold text-gray-500 border-b border-gray-700 mb-1 truncate">
+        <AnchoredMenu anchor={{ x, y }} onClose={onClose} className="w-72">
+            <div className="px-3 pt-1.5 font-display text-base font-medium text-content text-center truncate">
                 {selectedCount > 1 ? `${selectedCount} items selected` : pkg.fileName}
             </div>
 
             {/* Rating + favourite (user_metadata, version-agnostic per family) */}
-            <div className="flex items-center justify-between px-3 py-1.5">
+            <div className="flex items-center justify-center px-3 py-1">
                 <RatingFavoriteControl
                     rating={rating}
                     isFavorite={isFavorite}
                     onRate={rate}
                     onToggleFavorite={toggleFavorite}
-                    size={15}
+                    size={18}
                 />
             </div>
 

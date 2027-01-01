@@ -24,7 +24,7 @@ interface FilterToolbarProps {
     setGridSize: (val: number) => void;
 }
 
-const iconButton = 'w-10 h-10 shrink-0 grid place-items-center rounded-lg text-gray-400 hover:text-white hover:bg-gray-700 transition-colors';
+const iconButton = 'w-10 h-10 shrink-0 grid place-items-center rounded-lg text-soft hover:text-content hover:bg-raised transition-colors';
 
 /** Gathers every package with a problem. Absent while there are none. */
 const AttentionButton = () => {
@@ -46,7 +46,7 @@ const AttentionButton = () => {
             title="Missing dependencies, obsolete versions, duplicates and corrupt packages"
             className={clsx(
                 'h-10 px-3 shrink-0 inline-flex items-center gap-1.5 rounded-lg border text-sm transition-colors',
-                isOn ? 'bg-yellow-500 border-yellow-400 text-gray-900' : 'bg-yellow-500/10 border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/20',
+                isOn ? 'bg-warning border-warning text-status-ink' : 'bg-warning/10 border-warning/30 text-warning hover:bg-warning/20',
             )}
         >
             <AlertTriangle size={15} />
@@ -57,7 +57,7 @@ const AttentionButton = () => {
 };
 
 const ViewToggle = ({ viewMode, setViewMode }: Pick<FilterToolbarProps, 'viewMode' | 'setViewMode'>) => (
-    <div role="group" aria-label="View" className="shrink-0 flex items-center gap-1 bg-gray-700 p-1 rounded-lg">
+    <div role="group" aria-label="View" className="shrink-0 flex items-center gap-1 bg-raised p-1 rounded-lg">
         {([['grid', 'Grid view', LayoutGrid], ['list', 'List view', List]] as const).map(([mode, label, Icon]) => (
             <button
                 key={mode}
@@ -65,7 +65,7 @@ const ViewToggle = ({ viewMode, setViewMode }: Pick<FilterToolbarProps, 'viewMod
                 aria-pressed={viewMode === mode}
                 aria-label={label}
                 title={label}
-                className={clsx('p-1.5 rounded transition-colors', viewMode === mode ? 'bg-gray-600 text-white shadow' : 'text-gray-400 hover:text-gray-200')}
+                className={clsx('p-1.5 rounded transition-colors', viewMode === mode ? 'bg-float text-content shadow' : 'text-soft hover:text-content')}
             >
                 <Icon size={18} />
             </button>
@@ -81,14 +81,14 @@ const ScanControls = () => {
     return (
         <div className="shrink-0 flex items-center gap-1">
             <ScanProgressBar stages={scanStages} variant="circular" />
-            <button onClick={() => cancelScan()} aria-label="Cancel scan" title="Cancel scan" className={clsx(iconButton, 'hover:text-red-500 hover:bg-red-500/10')}><X size={18} /></button>
+            <button onClick={() => cancelScan()} aria-label="Cancel scan" title="Cancel scan" className={clsx(iconButton, 'hover:text-danger hover:bg-danger/10')}><X size={18} /></button>
         </div>
     );
 };
 
 const CategoryRow = () => {
     const { isActive, isShowingAll, pick, showAll } = useCategoryShortcuts();
-    const chip = (isOn: boolean) => clsx('h-10 px-3 shrink-0 inline-flex items-center gap-1.5 rounded-lg text-sm transition-colors', isOn ? 'bg-blue-600 text-white' : 'bg-gray-700/60 text-gray-300');
+    const chip = (isOn: boolean) => clsx('h-10 px-3 shrink-0 inline-flex items-center gap-1.5 rounded-lg text-sm transition-colors', isOn ? 'bg-accent text-accent-ink' : 'bg-raised/60 text-soft');
     return (
         <div role="group" aria-label="Categories" className="flex gap-1.5">
             <button aria-pressed={isShowingAll} onClick={showAll} className={chip(isShowingAll)}>All</button>
@@ -105,7 +105,7 @@ export const FilterToolbar = ({ viewMode, setViewMode, gridSize, setGridSize }: 
     const view = <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />;
 
     return (
-        <header className="relative z-30 shrink-0 bg-gray-800 border-b border-gray-700 shadow-md">
+        <header className="relative z-30 shrink-0 bg-surface border-b border-line shadow-md">
             <div className="flex items-center gap-2 px-3 md:px-4 py-3">
                 {isPhone && <LibrarySwitcher />}
                 <SearchBar />
@@ -123,7 +123,7 @@ export const FilterToolbar = ({ viewMode, setViewMode, gridSize, setGridSize }: 
                                     onChange={e => setGridSize(Number(e.target.value))}
                                     aria-label="Image size"
                                     title="Image size"
-                                    className="hidden min-[1100px]:block w-24 h-2 rounded-lg appearance-none cursor-pointer bg-gray-700 accent-blue-500"
+                                    className="hidden min-[1100px]:block w-24 h-2 rounded-lg appearance-none cursor-pointer bg-raised accent-accent"
                                 />
                             )}
                             <ScanControls />

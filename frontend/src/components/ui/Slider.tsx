@@ -35,14 +35,14 @@ export const Slider = ({
                 disabled={disabled}
                 aria-label={ariaLabel}
                 className={clsx(
-                    "flex-1 h-2 rounded-lg appearance-none cursor-pointer accent-blue-500 transition-all",
-                    disabled ? "bg-gray-800 cursor-not-allowed accent-gray-600" : "bg-gray-700"
+                    "flex-1 h-2 rounded-lg appearance-none cursor-pointer accent-accent transition-all",
+                    disabled ? "bg-surface cursor-not-allowed accent-muted" : "bg-raised"
                 )}
             />
             {label && (
                 <span className={clsx(
                     "text-xs font-mono text-right w-12",
-                    disabled ? "text-gray-600" : "text-gray-400"
+                    disabled ? "text-muted" : "text-soft"
                 )}>
                     {label}
                 </span>

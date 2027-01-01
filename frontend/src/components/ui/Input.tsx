@@ -21,8 +21,8 @@ export const Input = ({
         <div className={clsx("space-y-1.5", fullWidth ? "w-full" : "")}>
             {(label || description) && (
                 <div className="mb-2">
-                    {label && <label className="block text-sm font-medium text-white">{label}</label>}
-                    {description && <p className="text-xs text-gray-500">{description}</p>}
+                    {label && <label className="block text-sm font-medium text-content">{label}</label>}
+                    {description && <p className="text-xs text-muted">{description}</p>}
                 </div>
             )}
 
@@ -31,19 +31,19 @@ export const Input = ({
                     <input
                         {...props}
                         className={clsx(
-                            "bg-gray-900 border border-gray-700/50 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder-gray-600 disabled:opacity-50 disabled:cursor-not-allowed",
-                            error ? "border-red-500 focus:border-red-500 focus:ring-red-500" : "",
+                            "h-10 bg-canvas/70 border border-line rounded-xl px-4 text-sm text-content focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-all placeholder-muted disabled:opacity-50 disabled:cursor-not-allowed",
+                            error ? "border-danger focus:border-danger focus:ring-danger" : "",
                             fullWidth ? "w-full" : "w-full", // flex-1 handles width
                             className
                         )}
                     />
                 </div>
                 {rightLabel && (
-                    <span className="text-xs text-gray-500 font-mono whitespace-nowrap">{rightLabel}</span>
+                    <span className="text-xs text-muted font-mono whitespace-nowrap">{rightLabel}</span>
                 )}
             </div>
 
-            {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
+            {error && <p className="text-xs text-danger mt-1">{error}</p>}
         </div>
     );
 };

@@ -27,7 +27,7 @@ interface FormError {
     code?: string;
 }
 
-const INPUT_CLASS = "w-full bg-[#111] border border-[#333] rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors disabled:opacity-50";
+const INPUT_CLASS = "w-full bg-canvas/70 border border-line rounded-xl px-4 py-3 text-content placeholder-muted focus:outline-none focus:border-accent transition-colors disabled:opacity-50";
 
 function errorTitle(code?: string): string {
     switch (code) {
@@ -42,7 +42,7 @@ function FormErrorNotice({ error }: { error: FormError }) {
     return (
         <div
             role="alert"
-            className={`flex items-start gap-3 text-sm p-4 rounded-lg ${isRateLimit ? 'bg-orange-950/30 border border-orange-900/50 text-orange-400' : 'bg-red-950/30 border border-red-900/50 text-red-400'}`}
+            className={`flex items-start gap-3 text-sm p-4 rounded-lg ${isRateLimit ? 'bg-warning/10 border border-warning/20 text-warning' : 'bg-danger/10 border border-danger/20 text-danger'}`}
         >
             {isRateLimit ? <Timer className="w-5 h-5 shrink-0" /> : <AlertCircle className="w-5 h-5 shrink-0" />}
             <div>
@@ -66,15 +66,15 @@ function SubmitButton({ loading, cooldown, disabled, idleLabel, idleIcon }: Subm
         <button
             type="submit"
             disabled={loading || disabled || cooldown > 0}
-            className={`w-full font-medium py-3 rounded-lg flex items-center justify-center gap-2 transition-all shadow-lg
+            className={`w-full font-display font-semibold py-3 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg
                 ${cooldown > 0
-                    ? 'bg-gray-700 text-gray-400 cursor-not-allowed'
-                    : 'bg-blue-600 hover:bg-blue-500 text-white shadow-blue-500/20'
+                    ? 'bg-raised text-soft cursor-not-allowed'
+                    : 'bg-gloss shadow-gloss hover:brightness-110 text-accent-ink shadow-accent/20'
                 } disabled:opacity-70 disabled:cursor-not-allowed`}
         >
             {loading ? (
-                <div className="flex items-center gap-2 text-white/80">
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <div className="flex items-center gap-2 opacity-80">
+                    <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
                     <span>Verifying...</span>
                 </div>
             ) : cooldown > 0 ? (
@@ -135,7 +135,7 @@ function PairingCodeForm(props: SignInFormProps) {
             className="space-y-4"
         >
             <div>
-                <label htmlFor="pairing-code" className="flex items-center gap-2 text-sm font-medium text-gray-400 mb-2">
+                <label htmlFor="pairing-code" className="flex items-center gap-2 text-sm font-medium text-soft mb-2">
                     <Smartphone className="w-4 h-4" /> Pairing Code
                 </label>
                 <input
@@ -154,7 +154,7 @@ function PairingCodeForm(props: SignInFormProps) {
                     autoFocus
                     disabled={loading || props.cooldown > 0}
                 />
-                <p className="text-xs text-gray-500 mt-2">
+                <p className="text-xs text-muted mt-2">
                     The code is shown in the desktop app under Settings &gt; Network.
                 </p>
             </div>
@@ -182,7 +182,7 @@ function PasswordForm(props: SignInFormProps) {
             className="space-y-4"
         >
             <div>
-                <label htmlFor="access-password" className="block text-sm font-medium text-gray-400 mb-2">Access Password</label>
+                <label htmlFor="access-password" className="block text-sm font-medium text-soft mb-2">Access Password</label>
                 <input
                     id="access-password"
                     type="password"
@@ -217,12 +217,12 @@ interface StatusNoticeProps {
 function StatusNotice({ title, body, onRetry, retryLabel }: StatusNoticeProps) {
     return (
         <div className="text-center space-y-4">
-            <h3 className="text-white font-semibold">{title}</h3>
-            <p className="text-sm text-gray-400">{body}</p>
+            <h3 className="text-content font-semibold">{title}</h3>
+            <p className="text-sm text-soft">{body}</p>
             <button
                 type="button"
                 onClick={onRetry}
-                className="text-sm text-blue-400 hover:text-blue-300 font-medium transition-colors"
+                className="text-sm text-accent-text hover:text-accent-text font-medium transition-colors"
             >
                 {retryLabel}
             </button>
@@ -233,7 +233,7 @@ function StatusNotice({ title, body, onRetry, retryLabel }: StatusNoticeProps) {
 function PasswordUnavailableHint() {
     const { port } = window.location;
     return (
-        <p className="text-xs text-gray-500 text-center">
+        <p className="text-xs text-muted text-center">
             Password sign-in is turned off for other devices. Use the pairing code from the YAVAM desktop app (Settings &gt; Network).
             {port && ` On the computer running YAVAM you can also open http://localhost:${port} to sign in with the password.`}
         </p>
@@ -285,7 +285,7 @@ export default function LoginModal({ isOpen, onClose, force = false, message }: 
         if (!status) {
             return (
                 <div className="flex justify-center py-6" aria-label="Loading sign-in options">
-                    <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <div className="w-6 h-6 border-2 border-content/30 border-t-white rounded-full animate-spin" />
                 </div>
             );
         }
@@ -303,10 +303,10 @@ export default function LoginModal({ isOpen, onClose, force = false, message }: 
             <div className="space-y-6">
                 {status.pairingAvailable && <PairingCodeForm {...formProps} />}
                 {status.pairingAvailable && status.passwordLoginAllowed && (
-                    <div className="flex items-center gap-3 text-xs text-gray-500 uppercase">
-                        <div className="flex-1 h-px bg-[#333]" />
+                    <div className="flex items-center gap-3 text-xs text-muted uppercase">
+                        <div className="flex-1 h-px bg-line" />
                         <span>or use the password</span>
-                        <div className="flex-1 h-px bg-[#333]" />
+                        <div className="flex-1 h-px bg-line" />
                     </div>
                 )}
                 {status.passwordLoginAllowed
@@ -326,7 +326,7 @@ export default function LoginModal({ isOpen, onClose, force = false, message }: 
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         onClick={force ? undefined : () => onClose()}
-                        className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
+                        className="fixed inset-0 bg-shade/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
                     >
                         {/* Modal */}
                         <motion.div
@@ -334,27 +334,27 @@ export default function LoginModal({ isOpen, onClose, force = false, message }: 
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0.95, opacity: 0 }}
                             onClick={e => e.stopPropagation()}
-                            className="w-full max-w-md bg-[#1e1e1e] border border-[#333] rounded-xl shadow-2xl overflow-hidden relative"
+                            className="w-full max-w-md bg-surface rounded-3xl shadow-floating overflow-hidden relative"
                         >
                             {!force && (
                                 <button
                                     onClick={() => onClose()}
                                     aria-label="Close"
-                                    className="absolute top-4 right-4 p-2 text-gray-500 hover:text-white rounded-full hover:bg-white/10 transition-colors"
+                                    className="absolute top-4 right-4 p-2 text-muted hover:text-content rounded-full hover:bg-content/10 transition-colors"
                                 >
                                     <X size={20} />
                                 </button>
                             )}
 
                             {/* Header */}
-                            <div className="bg-[#252525] p-8 text-center border-b border-[#333]">
-                                <div className="w-16 h-16 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                                    <Lock className="w-8 h-8 text-blue-500" />
+                            <div className="bg-glow-corner p-8 pb-2 text-center">
+                                <div className="w-16 h-16 bg-accent/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                                    <Lock className="w-8 h-8 text-accent-text" />
                                 </div>
-                                <h2 className="text-xl font-bold text-white mb-2">
+                                <h2 className="text-2xl font-semibold text-content mb-2">
                                     {force ? "Authentication Required" : "Unlock Admin Access"}
                                 </h2>
-                                <p className="text-gray-400 text-sm">
+                                <p className="text-soft text-sm">
                                     {message || (force
                                         ? "This server is private. Please authenticate to continue."
                                         : "Sign in to perform this action.")}

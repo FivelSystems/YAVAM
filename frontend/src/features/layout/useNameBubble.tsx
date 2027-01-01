@@ -51,7 +51,7 @@ export const useNameBubble = (isEnabled: boolean) => {
             <span
                 aria-hidden="true"
                 style={{ left: bubble.x, top: (bubble.top + bubble.bottom) / 2 }}
-                className="fixed z-50 -translate-y-1/2 px-3 py-1.5 rounded-lg bg-gray-100 text-gray-900 text-sm font-medium whitespace-nowrap shadow-xl pointer-events-none"
+                className="fixed z-50 -translate-y-1/2 px-3 py-1.5 rounded-full bg-content text-inverse text-sm font-semibold whitespace-nowrap shadow-floating pointer-events-none"
             >
                 {bubble.name}
             </span>

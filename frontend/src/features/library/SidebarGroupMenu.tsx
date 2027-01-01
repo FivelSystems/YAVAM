@@ -33,37 +33,37 @@ export const SidebarGroupMenu = ({ anchor, groupType, groupKey, packages, onClos
 
     return (
         <AnchoredMenu anchor={anchor} onClose={onClose} className="min-w-[160px]">
-            <div className="px-3 py-1 text-xs font-bold text-gray-500 uppercase tracking-wider border-b border-gray-700/50 mb-1 truncate max-w-[200px]">
+            <div className="px-3 py-1 text-xs font-bold text-muted uppercase tracking-wider border-b border-line/50 mb-1 truncate max-w-[200px]">
                 {groupKey}
             </div>
 
             {hasDisabled && (
-                <MenuItem icon={<CheckCircle2 size={14} className="text-green-500" />} onSelect={() => handleSidebarAction('enable-all', groupType, groupKey)}>
+                <MenuItem icon={<CheckCircle2 size={14} className="text-go" />} onSelect={() => handleSidebarAction('enable-all', groupType, groupKey)}>
                     Enable All
                 </MenuItem>
             )}
             {hasEnabled && (
-                <MenuItem icon={<Power size={14} className="text-gray-400" />} onSelect={() => handleSidebarAction('disable-all', groupType, groupKey)}>
+                <MenuItem icon={<Power size={14} className="text-soft" />} onSelect={() => handleSidebarAction('disable-all', groupType, groupKey)}>
                     Disable All
                 </MenuItem>
             )}
 
             {hasEnableDisableSection && showCleanup && <MenuDivider />}
             {showCleanup && (
-                <MenuItem icon={<Sparkles size={14} className="text-purple-400" />} onSelect={() => handleSidebarAction('resolve-all', groupType, groupKey)}>
+                <MenuItem icon={<Sparkles size={14} className="text-duplicate" />} onSelect={() => handleSidebarAction('resolve-all', groupType, groupKey)}>
                     Package Cleanup
                 </MenuItem>
             )}
 
             {(hasEnableDisableSection || showCleanup) && <MenuDivider />}
-            <MenuItem icon={<Download size={14} className="text-blue-400" />} onSelect={() => handleSidebarAction('install-all', groupType, groupKey)}>
+            <MenuItem icon={<Download size={14} className="text-accent-text" />} onSelect={() => handleSidebarAction('install-all', groupType, groupKey)}>
                 Install All to Library
             </MenuItem>
 
             {corruptPkgs.length > 0 && (
                 <>
                     <MenuDivider />
-                    <MenuItem tone="danger" icon={<Trash2 size={14} className="text-red-400" />} onSelect={() => handleDeleteClick(corruptPkgs[0], corruptPkgs)}>
+                    <MenuItem tone="danger" icon={<Trash2 size={14} className="text-danger" />} onSelect={() => handleDeleteClick(corruptPkgs[0], corruptPkgs)}>
                         {`Delete (${corruptPkgs.length})`}
                     </MenuItem>
                 </>

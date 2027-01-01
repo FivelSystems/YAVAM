@@ -42,15 +42,15 @@ export const LibrarySwitcher = ({ isInRail = false, hasName = false }: LibrarySw
                 data-name={`Libraries, ${name} is open`}
                 title={isInRail && !hasName ? undefined : activePath ?? name}
                 className={clsx(
-                    'h-11 shrink-0 flex items-center rounded-lg bg-gray-700/50 text-gray-400 hover:text-white hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400',
+                    'h-11 shrink-0 flex items-center rounded-lg bg-raised/50 text-soft hover:text-content hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                     isInRail ? 'w-full gap-3.5 px-[13px] text-left' : 'w-11 justify-center',
                 )}
             >
                 <Library size={21} className="shrink-0" />
                 {hasName && (
                     <span className="min-w-0">
-                        <span className="block text-[11px] leading-[14px] text-gray-500 truncate">Current library</span>
-                        <span className="block text-sm leading-5 font-medium text-gray-200 truncate">{name}</span>
+                        <span className="block text-[11px] leading-[14px] text-muted truncate">Current library</span>
+                        <span className="block text-sm leading-5 font-medium text-content truncate">{name}</span>
                     </span>
                 )}
             </button>

@@ -35,7 +35,7 @@ const DropPanel = ({ title, onClose, triggerRef, align = 'left', className, chil
             aria-label={title}
             tabIndex={-1}
             className={clsx(
-                'absolute top-full mt-2 z-50 flex flex-col max-h-[calc(100vh-8rem)] bg-gray-800 border border-gray-700 rounded-lg shadow-xl outline-none',
+                'absolute top-full mt-2 z-50 flex flex-col max-h-[calc(100vh-8rem)] bg-float rounded-pill shadow-floating outline-none animate-pop',
                 align === 'right' ? 'right-0' : 'left-0',
                 className,
             )}

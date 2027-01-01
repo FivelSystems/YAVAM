@@ -22,12 +22,12 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         if (!window.go) {
             // A remote web client somehow hit the setup state — block it.
             return (
-                <div className="flex h-screen items-center justify-center bg-gray-900 text-white flex-col p-8 text-center space-y-4">
-                    <div className="bg-yellow-500/10 p-6 rounded-full">
-                        <WifiOff size={48} className="text-yellow-500" />
+                <div className="flex h-screen items-center justify-center bg-canvas text-content flex-col p-8 text-center space-y-4">
+                    <div className="bg-warning/10 p-6 rounded-full">
+                        <WifiOff size={48} className="text-warning" />
                     </div>
                     <h1 className="text-2xl font-bold">Setup Required</h1>
-                    <p className="text-gray-400 max-w-md">
+                    <p className="text-soft max-w-md">
                         The host application has not been configured yet.
                         Please complete the initial setup on the host machine first.
                     </p>
@@ -64,20 +64,20 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         // @ts-ignore
         if (!window.go) {
             return (
-                <div className="flex h-screen items-center justify-center bg-gray-900 text-white flex-col p-8 text-center space-y-6">
-                    <div className="bg-red-500/10 p-6 rounded-full animate-pulse">
-                        <WifiOff size={48} className="text-red-500" />
+                <div className="flex h-screen items-center justify-center bg-canvas text-content flex-col p-8 text-center space-y-6">
+                    <div className="bg-danger/10 p-6 rounded-full animate-pulse">
+                        <WifiOff size={48} className="text-danger" />
                     </div>
                     <div>
                         <h1 className="text-2xl font-bold mb-2">Waiting for Host Configuration</h1>
-                        <p className="text-gray-400 max-w-md mx-auto">
+                        <p className="text-soft max-w-md mx-auto">
                             The host application has not configured a library folder yet.
                             Please return to the host machine and select a Repository folder.
                         </p>
                     </div>
                     <button
                         onClick={() => window.location.reload()}
-                        className="px-6 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-medium transition-colors flex items-center gap-2 mx-auto"
+                        className="px-6 py-2 bg-gloss shadow-gloss hover:brightness-110 text-accent-ink rounded-lg font-medium transition-colors flex items-center gap-2 mx-auto"
                     >
                         <RefreshCw size={18} /> Retry Connection
                     </button>

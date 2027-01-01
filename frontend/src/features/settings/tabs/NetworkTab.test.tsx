@@ -152,7 +152,7 @@ describe('NetworkTab remote access', () => {
 
         expect(screen.getByText(/sent unencrypted over the local network/i)).toBeInTheDocument();
         const row = screen.getByText('Allow password sign-in from other devices').closest('div.group') as HTMLElement;
-        expect(row.querySelector('button')?.className).toContain('bg-gray-700');
+        expect(row.querySelector('button')?.className).toContain('bg-unset');
     });
 
     it('turns password sign-in on through the backend', async () => {

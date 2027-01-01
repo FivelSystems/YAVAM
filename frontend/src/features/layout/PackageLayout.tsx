@@ -269,7 +269,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
                 </div>
 
                 {filteredPkgs.length > itemsPerPage && (
-                    <div className="relative z-10 shrink-0 px-3 py-1.5 md:px-4 md:py-2.5 bg-gray-900">
+                    <div className="relative z-10 shrink-0 px-3 py-1.5 md:px-4 md:py-2.5 bg-canvas">
                         <Pagination
                             currentPage={currentPage}
                             totalItems={filteredPkgs.length}

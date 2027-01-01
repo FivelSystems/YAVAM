@@ -30,10 +30,10 @@ export const RatingFavoriteControl = ({ rating, isFavorite, onRate, onToggleFavo
             <RatingStars value={rating} onChange={rate} size={size} gapClassName={layout === 'compact' ? 'gap-0.5' : 'gap-1'} />
             <button
                 onClick={onToggleFavorite}
-                className={clsx('p-0.5 transition-colors', isFavorite ? 'text-pink-400' : 'text-gray-500 hover:text-pink-400')}
+                className={clsx('p-0.5 transition duration-200 ease-spring hover:scale-125', isFavorite ? 'text-heart' : 'text-unset hover:text-heart')}
                 title={isFavorite ? 'Remove from favourites' : 'Add to favourites'}
             >
-                <Heart size={size + 2} className={clsx(isFavorite && 'fill-pink-400')} />
+                <Heart size={size + 2} className={clsx(isFavorite && 'fill-heart animate-squish')} />
             </button>
         </div>
     );

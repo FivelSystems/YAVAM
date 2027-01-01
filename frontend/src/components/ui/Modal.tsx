@@ -22,7 +22,7 @@ const sizeClasses: Record<ModalSize, string> = {
     md: 'max-w-md',
     lg: 'max-w-2xl',
     xl: 'max-w-4xl',
-    full: 'w-screen h-[100dvh] rounded-none md:w-[95vw] md:h-[90vh] md:max-w-7xl md:max-h-[900px] md:rounded-2xl', // Mobile: Fullscreen, Desktop: Large Modal
+    full: 'w-screen h-[100dvh] rounded-none md:w-[95vw] md:h-[90vh] md:max-w-7xl md:max-h-[900px] md:rounded-3xl', // Mobile: Fullscreen, Desktop: Large Modal
 };
 
 const Modal = ({
@@ -72,7 +72,7 @@ const Modal = ({
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         onClick={onClose}
-                        className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+                        className="fixed inset-0 bg-shade/70 backdrop-blur-sm"
                     />
 
                     {/* Modal Content */}
@@ -80,26 +80,28 @@ const Modal = ({
                         initial={{ opacity: 0, scale: 0.95, y: 20 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                        transition={{ type: 'spring', stiffness: 420, damping: 30 }}
                         className={clsx(
-                            "bg-gray-800 border border-gray-700 shadow-2xl overflow-hidden flex flex-col relative z-50 w-full",
-                            size === 'full' ? sizeClasses.full : `rounded-xl max-h-[90vh] ${sizeClasses[size]}`,
+                            "bg-surface shadow-floating overflow-hidden flex flex-col relative z-50 w-full",
+                            size === 'full' ? sizeClasses.full : `rounded-3xl max-h-[90vh] ${sizeClasses[size]}`,
                             className
                         )}
                         {...props}
                     >
                         {/* Header */}
                         {(title || showCloseButton) && (
-                            <div className="flex items-center justify-between p-4 sm:p-6 border-b border-gray-700/50 shrink-0">
+                            <div className="flex items-center justify-between px-5 sm:px-7 pt-5 pb-3 shrink-0">
                                 {title && (
                                     <div>
-                                        <h2 className="text-xl font-semibold text-white tracking-tight">{title}</h2>
-                                        {description && <p className="text-sm text-gray-400 mt-1">{description}</p>}
+                                        <h2 className="text-2xl font-semibold text-content">{title}</h2>
+                                        {description && <p className="text-sm text-soft mt-1">{description}</p>}
                                     </div>
                                 )}
                                 {showCloseButton && (
                                     <button
                                         onClick={onClose}
-                                        className="p-1 text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors -mr-2"
+                                        aria-label="Close"
+                                        className="w-9 h-9 ml-auto shrink-0 grid place-items-center rounded-full text-soft hover:text-content hover:bg-content/10 transition duration-200 ease-spring hover:scale-110 -mr-2"
                                     >
                                         <X size={20} />
                                     </button>
@@ -110,14 +112,14 @@ const Modal = ({
                         {/* Scrollable Content */}
                         <div className={clsx(
                             "flex-1 overflow-y-auto custom-scrollbar",
-                            size === 'full' ? "p-0" : "p-6"
+                            size === 'full' ? "p-0" : "px-5 sm:px-7 py-4"
                         )}>
                             {children}
                         </div>
 
                         {/* Footer */}
                         {footer && (
-                            <div className="p-4 sm:p-6 border-t border-gray-700/50 bg-gray-900/30 shrink-0 flex items-center justify-end gap-3">
+                            <div className="px-5 sm:px-7 py-4 border-t border-line/60 shrink-0 flex items-center justify-end gap-3">
                                 {footer}
                             </div>
                         )}

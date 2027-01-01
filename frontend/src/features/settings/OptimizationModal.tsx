@@ -74,11 +74,11 @@ export const OptimizationModal = ({ isOpen, onClose, onConfirm, mergePlan, resol
 
     // Render Preview for Latest/Delete
     const renderVersionPreview = () => {
-        if (resolveGroups.length === 0) return <p className="text-gray-500 italic text-sm">No version conflicts found.</p>;
+        if (resolveGroups.length === 0) return <p className="text-muted italic text-sm">No version conflicts found.</p>;
 
         return (
-            <div className="bg-gray-900/50 rounded-lg border border-gray-700 max-h-40 overflow-y-auto custom-scrollbar p-2">
-                <p className="text-xs font-bold text-gray-500 uppercase px-2 mb-1 sticky top-0 bg-gray-900/90 backdrop-blur">
+            <div className="bg-canvas/50 rounded-lg border border-line max-h-40 overflow-y-auto custom-scrollbar p-2">
+                <p className="text-xs font-bold text-muted uppercase px-2 mb-1 sticky top-0 bg-canvas/90 backdrop-blur">
                     {resolutionStrategy === 'delete-older' ? "Versions to be sent to the Recycle Bin:" : "Versions to be DISABLED:"}
                 </p>
                 {resolveGroups.map((group, idx) => {
@@ -88,10 +88,10 @@ export const OptimizationModal = ({ isOpen, onClose, onConfirm, mergePlan, resol
                     if (others.length === 0) return null;
 
                     return (
-                        <div key={idx} className="text-xs text-gray-400 px-2 py-1 border-b border-gray-700/50 last:border-0 truncate">
-                            <span className="text-white">{group.packages[0].meta.packageName}</span>
-                            <span className="text-gray-500 ml-1">keeping v{kept.meta.version},</span>
-                            <span className={clsx("ml-1 font-bold", resolutionStrategy === 'delete-older' ? "text-red-400" : "text-yellow-500")}>
+                        <div key={idx} className="text-xs text-soft px-2 py-1 border-b border-line/50 last:border-0 truncate">
+                            <span className="text-content">{group.packages[0].meta.packageName}</span>
+                            <span className="text-muted ml-1">keeping v{kept.meta.version},</span>
+                            <span className={clsx("ml-1 font-bold", resolutionStrategy === 'delete-older' ? "text-danger" : "text-warning")}>
                                 {resolutionStrategy === 'delete-older' ? "sending to Recycle Bin" : "disabling"} {others.map(p => `v${p.meta.version}`).join(', ')}
                             </span>
                         </div>
@@ -102,106 +102,106 @@ export const OptimizationModal = ({ isOpen, onClose, onConfirm, mergePlan, resol
     };
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-shade/70 backdrop-blur-sm p-4">
             <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-gray-800 border border-gray-700 rounded-xl shadow-2xl w-full max-w-2xl flex flex-col max-h-[90vh] overflow-hidden"
+                className="bg-surface border border-line rounded-xl shadow-2xl w-full max-w-2xl flex flex-col max-h-[90vh] overflow-hidden"
             >
                 {/* Context Banner */}
-                <div className="bg-gradient-to-r from-blue-900/40 to-purple-900/40 border-b border-gray-700 p-3 px-6 flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-sm font-medium text-blue-200">
+                <div className="bg-accent/15 border-b border-line p-3 px-6 flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-sm font-medium text-accent-text">
                         <Sparkles size={16} />
                         <span className="uppercase tracking-wide text-xs opacity-70">Optimization Context:</span>
-                        <span className="text-white">{contextLabel}</span>
+                        <span className="text-content">{contextLabel}</span>
                     </div>
-                    <button onClick={onClose} className="text-gray-400 hover:text-white transition-colors">
+                    <button onClick={onClose} className="text-soft hover:text-content transition-colors">
                         <X size={20} />
                     </button>
                 </div>
 
-                <div className="p-6 border-b border-gray-700 bg-gray-800">
-                    <h2 className="text-2xl font-bold text-white mb-1">
+                <div className="p-6 border-b border-line bg-surface">
+                    <h2 className="text-2xl font-bold text-content mb-1">
                         {targetPackage ? `Fix ${targetPackage.meta.packageName}` : "Optimize Library"}
                     </h2>
-                    <p className="text-gray-400 text-sm">Review and apply fixes to your library.</p>
+                    <p className="text-soft text-sm">Review and apply fixes to your library.</p>
                 </div>
 
                 {/* Content */}
-                <div className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar bg-gray-900/30">
+                <div className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar bg-canvas/30">
 
                     {/* Tab 1: Merging */}
-                    <div className={clsx("border rounded-xl transition-all overflow-hidden", activeTab === 'merge' ? "border-blue-500/50 bg-gray-800" : "border-gray-700 bg-gray-800/50")}>
-                        <div className="p-4 flex items-center justify-between cursor-pointer hover:bg-gray-700/50 transition-colors" onClick={() => setActiveTab(activeTab === 'merge' ? null : 'merge')}>
+                    <div className={clsx("border rounded-xl transition-all overflow-hidden", activeTab === 'merge' ? "border-accent/50 bg-surface" : "border-line bg-surface/50")}>
+                        <div className="p-4 flex items-center justify-between cursor-pointer hover:bg-raised/50 transition-colors" onClick={() => setActiveTab(activeTab === 'merge' ? null : 'merge')}>
                             <div className="flex items-center gap-3">
-                                <div className={clsx("p-2 rounded-lg", activeTab === 'merge' ? "bg-blue-500/20 text-blue-400" : "bg-gray-700 text-gray-400")}><Layers size={20} /></div>
-                                <div><h3 className="text-base font-bold text-white">Merge Duplicates</h3><p className="text-xs text-gray-400">Consolidate exact copies</p></div>
+                                <div className={clsx("p-2 rounded-lg", activeTab === 'merge' ? "bg-accent/20 text-accent-text" : "bg-raised text-soft")}><Layers size={20} /></div>
+                                <div><h3 className="text-base font-bold text-content">Merge Duplicates</h3><p className="text-xs text-soft">Consolidate exact copies</p></div>
                             </div>
                             <div className="flex items-center gap-3">
                                 {mergeCount > 0 ? (
                                     <div onClick={(e) => e.stopPropagation()}>
                                         <label className="relative inline-flex items-center cursor-pointer">
                                             <input type="checkbox" className="sr-only peer" checked={enableMerge} onChange={(e) => setEnableMerge(e.target.checked)} />
-                                            <div className="w-9 h-5 bg-gray-700 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                                            <div className="w-9 h-5 bg-raised peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-accent rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-content after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-content after:border-line-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-accent"></div>
                                         </label>
                                     </div>
-                                ) : <span className="text-xs text-gray-500 italic">No duplicates</span>}
+                                ) : <span className="text-xs text-muted italic">No duplicates</span>}
                             </div>
                         </div>
                         {activeTab === 'merge' && (
-                            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="border-t border-gray-700 p-4 bg-gray-900/50">
+                            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="border-t border-line p-4 bg-canvas/50">
                                 {mergeCount > 0 ? (
                                     <div className="flex flex-col gap-4">
                                         <div className="flex items-center gap-4">
-                                            <div className="bg-green-500/10 p-3 rounded-full"><Sparkles size={24} className="text-green-400" /></div>
+                                            <div className="bg-go/10 p-3 rounded-full"><Sparkles size={24} className="text-go" /></div>
                                             <div>
-                                                <p className="text-white font-medium">Space to be saved: <span className="text-green-400 font-bold">{formatBytes(potentialMergeSavings)}</span></p>
-                                                <p className="text-sm text-gray-400">{mergeCount} duplicate files defined in {mergePlan.length} groups will be moved to the Recycle Bin. One copy of each will be preserved in the root.</p>
+                                                <p className="text-content font-medium">Space to be saved: <span className="text-go font-bold">{formatBytes(potentialMergeSavings)}</span></p>
+                                                <p className="text-sm text-soft">{mergeCount} duplicate files defined in {mergePlan.length} groups will be moved to the Recycle Bin. One copy of each will be preserved in the root.</p>
                                             </div>
                                         </div>
-                                        <div className="bg-gray-800 rounded-lg border border-gray-700 max-h-40 overflow-y-auto custom-scrollbar p-2">
-                                            <p className="text-xs font-bold text-gray-500 uppercase px-2 mb-1 sticky top-0 bg-gray-800">Packages affected:</p>
+                                        <div className="bg-surface rounded-lg border border-line max-h-40 overflow-y-auto custom-scrollbar p-2">
+                                            <p className="text-xs font-bold text-muted uppercase px-2 mb-1 sticky top-0 bg-surface">Packages affected:</p>
                                             {mergePlan.map((group, idx) => (
-                                                <div key={idx} className="text-xs text-gray-300 px-2 py-1 border-b border-gray-700/50 last:border-0 truncate">
-                                                    {group.keep.meta.packageName} <span className="text-gray-500">v{group.keep.meta.version} ({group.delete.length} duplicates)</span>
+                                                <div key={idx} className="text-xs text-soft px-2 py-1 border-b border-line/50 last:border-0 truncate">
+                                                    {group.keep.meta.packageName} <span className="text-muted">v{group.keep.meta.version} ({group.delete.length} duplicates)</span>
                                                 </div>
                                             ))}
                                         </div>
                                     </div>
-                                ) : (<p className="text-gray-500 italic text-center text-sm">No exact duplicates found.</p>)}
+                                ) : (<p className="text-muted italic text-center text-sm">No exact duplicates found.</p>)}
                             </motion.div>
                         )}
                     </div>
 
                     {/* Tab 2: Versions */}
-                    <div className={clsx("border rounded-xl transition-all overflow-hidden", activeTab === 'versions' ? "border-purple-500/50 bg-gray-800" : "border-gray-700 bg-gray-800/50")}>
-                        <div className="p-4 flex items-center justify-between cursor-pointer hover:bg-gray-700/50 transition-colors" onClick={() => setActiveTab(activeTab === 'versions' ? null : 'versions')}>
+                    <div className={clsx("border rounded-xl transition-all overflow-hidden", activeTab === 'versions' ? "border-duplicate/50 bg-surface" : "border-line bg-surface/50")}>
+                        <div className="p-4 flex items-center justify-between cursor-pointer hover:bg-raised/50 transition-colors" onClick={() => setActiveTab(activeTab === 'versions' ? null : 'versions')}>
                             <div className="flex items-center gap-3">
-                                <div className={clsx("p-2 rounded-lg", activeTab === 'versions' ? "bg-purple-500/20 text-purple-400" : "bg-gray-700 text-gray-400")}><Layers size={20} /></div>
-                                <div><h3 className="text-base font-bold text-white">Versions</h3><p className="text-xs text-gray-400">Resolve package conflicts</p></div>
+                                <div className={clsx("p-2 rounded-lg", activeTab === 'versions' ? "bg-duplicate/20 text-duplicate" : "bg-raised text-soft")}><Layers size={20} /></div>
+                                <div><h3 className="text-base font-bold text-content">Versions</h3><p className="text-xs text-soft">Resolve package conflicts</p></div>
                             </div>
                             <div className="flex items-center gap-3">
-                                {resolveCount > 0 && <span className="bg-gray-700 text-gray-300 text-xs px-2 py-1 rounded-full">{resolveCount} Conflicts</span>}
+                                {resolveCount > 0 && <span className="bg-raised text-soft text-xs px-2 py-1 rounded-full">{resolveCount} Conflicts</span>}
                             </div>
                         </div>
                         {activeTab === 'versions' && (
-                            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="border-t border-gray-700 p-4 bg-gray-900/50">
+                            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="border-t border-line p-4 bg-canvas/50">
                                 <div className="mb-4">
-                                    <label className="block text-xs font-bold text-gray-400 uppercase mb-2">Resolution Strategy</label>
-                                    <select value={resolutionStrategy} onChange={(e) => setResolutionStrategy(e.target.value as any)} className="w-full bg-gray-800 border border-gray-600 text-white text-sm rounded-lg focus:ring-purple-500 focus:border-purple-500 block p-2.5 outline-none">
+                                    <label className="block text-xs font-bold text-soft uppercase mb-2">Resolution Strategy</label>
+                                    <select value={resolutionStrategy} onChange={(e) => setResolutionStrategy(e.target.value as any)} className="w-full bg-surface border border-line-strong text-content text-sm rounded-lg focus:ring-duplicate focus:border-duplicate block p-2.5 outline-none">
                                         <option value="latest">Keep Latest (Disable Others)</option>
-                                        <option value="delete-older" className="text-red-400 font-bold">Keep Latest (Send Others to Recycle Bin)</option>
+                                        <option value="delete-older" className="text-danger font-bold">Keep Latest (Send Others to Recycle Bin)</option>
                                         <option value="manual">Manual Selection</option>
                                         <option value="none">Do Nothing</option>
                                     </select>
                                 </div>
-                                <div className="bg-purple-500/10 border border-purple-500/20 rounded-lg p-3 mb-4">
-                                    <div className="flex gap-2 text-sm text-gray-300">
-                                        <AlertTriangle size={16} className="text-purple-400 shrink-0 mt-0.5" />
+                                <div className="bg-duplicate/10 border border-duplicate/20 rounded-lg p-3 mb-4">
+                                    <div className="flex gap-2 text-sm text-soft">
+                                        <AlertTriangle size={16} className="text-duplicate shrink-0 mt-0.5" />
                                         <div>
                                             {resolutionStrategy === 'latest' && "Older versions will be DISABLED. Only the latest version will remain active."}
-                                            {resolutionStrategy === 'delete-older' && <span className="text-red-200">Older versions will be sent to the Recycle Bin. You can still restore them from there if this was a mistake, unless the library sits on a network/removable volume with no Recycle Bin.</span>}
+                                            {resolutionStrategy === 'delete-older' && <span className="text-danger">Older versions will be sent to the Recycle Bin. You can still restore them from there if this was a mistake, unless the library sits on a network/removable volume with no Recycle Bin.</span>}
                                             {resolutionStrategy === 'manual' && "Manually select which version to keep. Non-selected versions will be disabled."}
                                             {resolutionStrategy === 'none' && "No changes will be made."}
                                         </div>
@@ -212,17 +212,17 @@ export const OptimizationModal = ({ isOpen, onClose, onConfirm, mergePlan, resol
                                 {(resolutionStrategy === 'latest' || resolutionStrategy === 'delete-older') && renderVersionPreview()}
 
                                 {resolutionStrategy === 'manual' && resolveCount > 0 && (
-                                    <div className="divide-y divide-gray-700 max-h-60 overflow-y-auto custom-scrollbar border border-gray-700 rounded-lg bg-gray-800">
+                                    <div className="divide-y divide-line max-h-60 overflow-y-auto custom-scrollbar border border-line rounded-lg bg-surface">
                                         {resolveGroups.map(group => {
                                             const sorted = [...group.packages].sort((a, b) => (parseInt(b.meta.version) || 0) - (parseInt(a.meta.version) || 0));
                                             const selection = manualSelections[group.id] || "none";
                                             return (
                                                 <div key={group.id} className="p-3 flex items-center justify-between gap-4">
                                                     <div className="min-w-0 flex-1">
-                                                        <div className="text-sm font-medium text-white truncate">{group.packages[0].meta.packageName}</div>
-                                                        <div className="text-xs text-gray-500 truncate">{group.packages[0].meta.creator}</div>
+                                                        <div className="text-sm font-medium text-content truncate">{group.packages[0].meta.packageName}</div>
+                                                        <div className="text-xs text-muted truncate">{group.packages[0].meta.creator}</div>
                                                     </div>
-                                                    <select value={selection} onChange={(e) => setManualSelections(prev => ({ ...prev, [group.id]: e.target.value }))} className="bg-gray-700 border border-gray-600 text-xs text-white rounded px-2 py-1 outline-none w-40">
+                                                    <select value={selection} onChange={(e) => setManualSelections(prev => ({ ...prev, [group.id]: e.target.value }))} className="bg-raised border border-line-strong text-xs text-content rounded px-2 py-1 outline-none w-40">
                                                         <option value="none">Ignore</option>
                                                         {sorted.map(p => (<option key={p.filePath} value={p.filePath}>v{p.meta.version} {p === sorted[0] ? "(Latest)" : ""}</option>))}
                                                     </select>
@@ -236,44 +236,44 @@ export const OptimizationModal = ({ isOpen, onClose, onConfirm, mergePlan, resol
                     </div>
 
                     {/* Tab 3: Review (New) */}
-                    <div className={clsx("border rounded-xl transition-all overflow-hidden", activeTab === 'review' ? "border-green-500/50 bg-gray-800" : "border-gray-700 bg-gray-800/50")}>
-                        <div className="p-4 flex items-center justify-between cursor-pointer hover:bg-gray-700/50 transition-colors" onClick={() => setActiveTab(activeTab === 'review' ? null : 'review')}>
+                    <div className={clsx("border rounded-xl transition-all overflow-hidden", activeTab === 'review' ? "border-go/50 bg-surface" : "border-line bg-surface/50")}>
+                        <div className="p-4 flex items-center justify-between cursor-pointer hover:bg-raised/50 transition-colors" onClick={() => setActiveTab(activeTab === 'review' ? null : 'review')}>
                             <div className="flex items-center gap-3">
-                                <div className={clsx("p-2 rounded-lg", activeTab === 'review' ? "bg-green-500/20 text-green-400" : "bg-gray-700 text-gray-400")}><Sparkles size={20} /></div>
-                                <div><h3 className="text-base font-bold text-white">Review & Optimize</h3><p className="text-xs text-gray-400">Confirm and execute</p></div>
+                                <div className={clsx("p-2 rounded-lg", activeTab === 'review' ? "bg-go/20 text-go" : "bg-raised text-soft")}><Sparkles size={20} /></div>
+                                <div><h3 className="text-base font-bold text-content">Review & Optimize</h3><p className="text-xs text-soft">Confirm and execute</p></div>
                             </div>
                             <div className="text-right">
-                                <span className="block text-green-400 font-bold text-sm">Save {formatBytes(totalExpectedSavings)}</span>
+                                <span className="block text-go font-bold text-sm">Save {formatBytes(totalExpectedSavings)}</span>
                             </div>
                         </div>
                         {activeTab === 'review' && (
-                            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="border-t border-gray-700 p-4 bg-gray-900/50">
+                            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="border-t border-line p-4 bg-canvas/50">
                                 <div className="space-y-4">
                                     <div className="grid grid-cols-2 gap-4">
-                                        <div className="bg-gray-800 p-3 rounded-lg border border-gray-700 text-center">
-                                            <div className="text-2xl font-bold text-white">{enableMerge ? mergeCount : 0}</div>
-                                            <div className="text-xs text-gray-400 uppercase">Files to Merge</div>
+                                        <div className="bg-surface p-3 rounded-lg border border-line text-center">
+                                            <div className="text-2xl font-bold text-content">{enableMerge ? mergeCount : 0}</div>
+                                            <div className="text-xs text-soft uppercase">Files to Merge</div>
                                         </div>
-                                        <div className="bg-gray-800 p-3 rounded-lg border border-gray-700 text-center">
-                                            <div className="text-2xl font-bold text-white">{resolutionStrategy !== 'none' ? resolveCount : 0}</div>
-                                            <div className="text-xs text-gray-400 uppercase">Conflicts Resolved</div>
+                                        <div className="bg-surface p-3 rounded-lg border border-line text-center">
+                                            <div className="text-2xl font-bold text-content">{resolutionStrategy !== 'none' ? resolveCount : 0}</div>
+                                            <div className="text-xs text-soft uppercase">Conflicts Resolved</div>
                                         </div>
                                     </div>
 
-                                    <div className="text-sm text-gray-300 space-y-2">
+                                    <div className="text-sm text-soft space-y-2">
                                         <p>You are about to:</p>
                                         <ul className="list-disc pl-5 space-y-1">
                                             <li>{enableMerge ? `Merge ${mergeCount} exact duplicate files, sending them to the Recycle Bin.` : "Skip merging exact duplicates."}</li>
                                             <li>
                                                 {resolutionStrategy === 'latest' && "Disable older versions, keeping only the latest."}
-                                                {resolutionStrategy === 'delete-older' && <span className="text-red-300 font-bold">Send older versions to the Recycle Bin, keeping only the latest.</span>}
+                                                {resolutionStrategy === 'delete-older' && <span className="text-danger font-bold">Send older versions to the Recycle Bin, keeping only the latest.</span>}
                                                 {resolutionStrategy === 'manual' && "Apply manual version selections."}
                                                 {resolutionStrategy === 'none' && "Skip version conflict resolution."}
                                             </li>
                                         </ul>
                                     </div>
 
-                                    <button onClick={() => onConfirm(enableMerge, resolutionStrategy, manualSelections)} className="w-full py-4 mt-2 rounded-lg bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-500 hover:to-blue-500 text-white font-bold shadow-lg flex items-center justify-center gap-2 transform transition-transform active:scale-95">
+                                    <button onClick={() => onConfirm(enableMerge, resolutionStrategy, manualSelections)} className="w-full py-4 mt-2 rounded-lg bg-gloss hover:brightness-110 text-accent-ink font-bold shadow-gloss flex items-center justify-center gap-2 transform transition-transform active:scale-95">
                                         <Sparkles size={20} />
                                         Confirm Optimization ({formatBytes(totalExpectedSavings)})
                                     </button>
@@ -283,10 +283,10 @@ export const OptimizationModal = ({ isOpen, onClose, onConfirm, mergePlan, resol
                     </div>
                 </div>
 
-                <div className="p-6 border-t border-gray-700 bg-gray-800 flex justify-between gap-3 shrink-0 rounded-b-xl">
-                    <button onClick={onClose} className="px-4 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-white font-medium">Cancel</button>
+                <div className="p-6 border-t border-line bg-surface flex justify-between gap-3 shrink-0 rounded-b-xl">
+                    <button onClick={onClose} className="px-4 py-2 rounded-lg bg-raised hover:bg-float text-content font-medium">Cancel</button>
                     {activeTab !== 'review' && (
-                        <button onClick={() => setActiveTab('review')} className="px-6 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold">
+                        <button onClick={() => setActiveTab('review')} className="px-6 py-2 rounded-lg bg-gloss shadow-gloss hover:brightness-110 text-accent-ink font-bold">
                             Review Changes
                         </button>
                     )}

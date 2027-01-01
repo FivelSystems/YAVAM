@@ -15,7 +15,7 @@ const EDGE_PAGES = MAX_SLOTS - 2;
 const CONTROL_ICON_SIZE = 18;
 const POPOVER_WIDTH_CLASS = 'w-64';
 /** `Button` rings on every focus, which would leave an outline on the last clicked control. */
-const KEYBOARD_FOCUS_ONLY = 'focus:ring-0 focus:ring-offset-0 focus-visible:ring-2 focus-visible:ring-blue-400';
+const KEYBOARD_FOCUS_ONLY = 'focus:ring-0 focus:ring-offset-0 focus-visible:ring-2 focus-visible:ring-accent';
 
 interface PaginationProps {
     currentPage: number;
@@ -91,7 +91,7 @@ export const Pagination: React.FC<PaginationProps> = ({ currentPage, totalItems,
 
     return (
         <div className="md:grid md:grid-cols-[1fr_auto_1fr] items-center gap-4 w-full select-none">
-            <p className="hidden md:block text-xs text-gray-400 whitespace-nowrap tabular-nums">
+            <p className="hidden md:block text-xs text-soft whitespace-nowrap tabular-nums">
                 {strings.itemRange(numberFormat.format(firstItem), numberFormat.format(lastItem), numberFormat.format(totalItems))}
             </p>
             <span className="sr-only" aria-live="polite">{strings.pageOf(formattedPage, formattedTotalPages)}</span>
@@ -125,7 +125,7 @@ export const Pagination: React.FC<PaginationProps> = ({ currentPage, totalItems,
                     onClick={() => setIsSheetOpen(true)}
                     aria-label={strings.openJumpToPage(formattedPage, formattedTotalPages)}
                     aria-haspopup="dialog"
-                    className="md:hidden h-11 flex-1 min-w-0 text-sm text-gray-200 tabular-nums"
+                    className="md:hidden h-11 flex-1 min-w-0 text-sm text-content tabular-nums"
                 >
                     <span className="max-[359px]:hidden" aria-hidden="true">{strings.pageOf(formattedPage, formattedTotalPages)}</span>
                     <span className="min-[360px]:hidden" aria-hidden="true">{strings.compactPageOf(formattedPage, formattedTotalPages)}</span>

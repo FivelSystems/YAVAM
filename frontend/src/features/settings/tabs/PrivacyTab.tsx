@@ -48,8 +48,8 @@ const PrivacyTab = ({
             animate="show"
         >
             <div>
-                <h4 className="text-lg font-medium text-white mb-1">Content Privacy</h4>
-                <p className="text-sm text-gray-500 mb-6">Control what is visible on screen.</p>
+                <h4 className="text-lg font-medium text-content mb-1">Content Privacy</h4>
+                <p className="text-sm text-muted mb-6">Control what is visible on screen.</p>
                 <div className="space-y-6">
 
                     {/* Visual Censorship */}
@@ -81,11 +81,11 @@ const PrivacyTab = ({
                         </SettingItem>
 
                         {/* Preview Section */}
-                        <div className="mt-4 pt-4 border-t border-gray-700/50">
+                        <div className="mt-4 pt-4 border-t border-line/50">
                             <div className="flex items-center gap-2 mb-2">
-                                <span className="text-xs font-medium text-gray-400">Preview</span>
+                                <span className="text-xs font-medium text-soft">Preview</span>
                             </div>
-                            <div className="relative w-32 h-32 rounded-lg overflow-hidden border border-gray-700 bg-gray-900 group shadow-inner">
+                            <div className="relative w-32 h-32 rounded-lg overflow-hidden border border-line bg-canvas group shadow-inner">
                                 <img
                                     src="/favicon.png"
                                     alt="Preview"
@@ -93,7 +93,7 @@ const PrivacyTab = ({
                                     style={{ filter: `blur(${blurAmount}px)` }}
                                 />
                                 <div className="absolute inset-0 flex items-center justify-center">
-                                    <span className="text-white/90 font-mono text-xs font-bold drop-shadow-lg px-2 py-1 rounded bg-black/30 backdrop-blur-md border border-white/10">
+                                    <span className="text-content font-mono text-xs font-bold px-2 py-1 rounded bg-canvas/70 backdrop-blur-md border border-content/10">
                                         Censored
                                     </span>
                                 </div>
@@ -129,8 +129,8 @@ const PrivacyTab = ({
                         <div className="flex items-start gap-3">
                             <img src="/favicon.png" className="w-8 h-8 opacity-80" alt="YAVAM" />
                             <div className="space-y-1">
-                                <h4 className="text-sm font-bold text-blue-300">Privacy Mode</h4>
-                                <p className="text-xs text-blue-200/80 leading-relaxed">
+                                <h4 className="text-sm font-bold text-accent-text">Privacy Mode</h4>
+                                <p className="text-xs text-accent-text/80 leading-relaxed">
                                     These settings are applied locally to your current session. Great for capturing screenshots or streaming without leaking content.
                                 </p>
                             </div>

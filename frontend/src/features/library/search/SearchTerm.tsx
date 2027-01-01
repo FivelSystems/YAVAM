@@ -9,7 +9,7 @@ const INPUT_WIDTH_PX = { desktop: 120, phone: 44 };
 
 /** Shared with the filter panel, so a picked option looks like its term in the bar. */
 export const termTone = (isExcluded: boolean) =>
-    isExcluded ? 'bg-red-500/15 text-red-300 border-red-500/40' : 'bg-blue-600/30 text-blue-200 border-blue-500/50';
+    isExcluded ? 'bg-danger/15 text-danger border-danger/40' : 'bg-accent/30 text-accent-text border-accent/50';
 
 const termShape = 'h-8 md:h-7 shrink-0 inline-flex items-center rounded-md border text-xs font-medium whitespace-nowrap';
 const valueOf = (token: SearchToken) => token.raw.slice(token.raw.indexOf(':') + 1);
@@ -55,7 +55,7 @@ export const FoldedTerms = ({ terms, onOpen }: { terms: SearchToken[]; onOpen: (
         onClick={onOpen}
         aria-label={`Show ${terms.length} more ${terms.length === 1 ? 'filter' : 'filters'}`}
         title={terms.map(term => term.raw).join('  ')}
-        className={clsx(termShape, 'px-2 border-transparent bg-gray-600 text-gray-100 tabular-nums')}
+        className={clsx(termShape, 'px-2 border-transparent bg-float text-content tabular-nums')}
     >
         +{terms.length}
     </button>

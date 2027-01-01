@@ -11,7 +11,7 @@ import { useNameBubble } from './useNameBubble';
 
 const SWIPE_PX = 24;
 
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400';
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent';
 /** The side padding centres the icon in the folded rail, so icons keep their place when it unfolds. */
 const rowShape = 'md:w-full md:flex-none md:flex-row md:justify-start md:gap-3.5 md:px-[13px] md:text-sm md:font-medium shrink-0 flex items-center rounded-lg';
 
@@ -37,9 +37,9 @@ const NavButton = ({ label, Icon, hasName, onClick, isCurrent = false, isComingS
             rowShape, focusRing,
             'flex-1 min-w-0 flex-col justify-center gap-0.5 md:h-11 md:[@media(max-height:839px)]:h-[38px]',
             hasName ? 'h-14' : 'h-12',
-            isComingSoon ? 'text-gray-600 cursor-not-allowed'
-                : isCurrent ? 'text-blue-400 md:bg-blue-600/20'
-                : 'text-gray-400 hover:text-white hover:bg-gray-700',
+            isComingSoon ? 'text-muted cursor-not-allowed'
+                : isCurrent ? 'text-accent-text md:bg-accent/20'
+                : 'text-soft hover:text-content hover:bg-raised',
         )}
     >
         <Icon size={21} className="shrink-0" />
@@ -47,7 +47,7 @@ const NavButton = ({ label, Icon, hasName, onClick, isCurrent = false, isComingS
     </button>
 );
 
-const RailDivider = () => <hr className="mx-2 my-1 shrink-0 self-stretch border-gray-700" />;
+const RailDivider = () => <hr className="mx-2 my-1 shrink-0 self-stretch border-line" />;
 
 const CategoryShortcuts = ({ hasNames }: { hasNames: boolean }) => {
     const { isActive, pick } = useCategoryShortcuts();
@@ -69,7 +69,7 @@ const CategoryShortcuts = ({ hasNames }: { hasNames: boolean }) => {
                     onClick={e => open(type, e)}
                     className={clsx(
                         rowShape, focusRing, 'h-10 [@media(max-height:839px)]:h-[34px]',
-                        isShown(type) ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700',
+                        isShown(type) ? 'bg-accent text-accent-ink' : 'text-soft hover:text-content hover:bg-raised',
                     )}
                 >
                     <Icon size={19} className="shrink-0 mx-px" />
@@ -120,14 +120,14 @@ export const NavigationRail = ({ onOpenSettings }: { onOpenSettings: () => void 
             {...handlers}
             {...(isPhone ? swipe : undefined)}
             className={clsx(
-                'relative shrink-0 flex items-center bg-gray-800 border-t border-gray-700 px-1 pb-[env(safe-area-inset-bottom)] max-md:touch-none',
+                'relative shrink-0 flex items-center bg-surface border-t border-line px-1 pb-[env(safe-area-inset-bottom)] max-md:touch-none',
                 'md:flex-col md:gap-1.5 md:px-2 md:py-3 md:border-r md:transition-[width] md:duration-200 motion-reduce:transition-none',
                 hasNames ? 'md:w-[204px]' : 'md:w-16',
             )}
         >
             {isPhone ? (
                 <button onClick={toggleNames} aria-label={toggleLabel} aria-expanded={hasNames} className="absolute z-10 -top-3 left-1/2 -translate-x-1/2 w-24 h-6 grid place-items-center">
-                    <span className="w-9 h-[5px] rounded-full bg-gray-500 shadow" />
+                    <span className="w-9 h-[5px] rounded-full bg-line-strong shadow" />
                 </button>
             ) : <><LibrarySwitcher isInRail hasName={hasNames} /><RailDivider /></>}
             <NavButton label="Library" Icon={LayoutGrid} hasName={hasNames} onClick={screen === 'library' ? showAll : () => setScreen('library')} isCurrent={screen === 'library'} />
@@ -144,7 +144,7 @@ export const NavigationRail = ({ onOpenSettings }: { onOpenSettings: () => void 
                     aria-expanded={hasNames}
                     data-name={`Show names${shortcut ? ` (${shortcut})` : ''}`}
                     title={hasNames && shortcut ? `Shortcut: ${shortcut}` : undefined}
-                    className={clsx(rowShape, focusRing, 'h-11 [@media(max-height:839px)]:h-[38px] text-gray-500 hover:text-white hover:bg-gray-700')}
+                    className={clsx(rowShape, focusRing, 'h-11 [@media(max-height:839px)]:h-[38px] text-muted hover:text-content hover:bg-raised')}
                 >
                     <ToggleIcon size={21} className="shrink-0" />
                     {hasNames && <span>Fold</span>}

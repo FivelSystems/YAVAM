@@ -122,23 +122,23 @@ export const DeletePackageModal = ({ isOpen, onClose, onConfirm, packagesToDelet
     const currentOption = options.find(o => o.id === mode) || options[0];
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4 animate-in fade-in duration-200">
-            <div className="bg-gray-900 rounded-xl border border-gray-700 w-full max-w-2xl flex flex-col shadow-2xl relative overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-shade/70 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+            <div className="bg-canvas rounded-xl border border-line w-full max-w-2xl flex flex-col shadow-2xl relative overflow-hidden">
 
                 {/* Header */}
-                <div className="p-5 border-b border-gray-800 flex items-start justify-between bg-gray-900/50">
+                <div className="p-5 border-b border-line flex items-start justify-between bg-canvas/50">
                     <div className="flex gap-4">
-                        <div className={clsx("p-3 rounded-xl flex items-center justify-center", mode === 'purge_all' ? "bg-red-500/20 text-red-500" : "bg-gray-800 text-gray-400")}>
+                        <div className={clsx("p-3 rounded-xl flex items-center justify-center", mode === 'purge_all' ? "bg-danger/20 text-danger" : "bg-surface text-soft")}>
                             {mode === 'purge_all' ? <ShieldAlert size={28} /> : <Trash2 size={28} />}
                         </div>
                         <div>
-                            <h2 className="text-xl font-bold text-gray-100">Delete Packages</h2>
-                            <div className="text-sm text-gray-400 mt-1">
+                            <h2 className="text-xl font-bold text-content">Delete Packages</h2>
+                            <div className="text-sm text-soft mt-1">
                                 {snapshotTargets.length} package{snapshotTargets.length !== 1 ? 's' : ''} selected
                             </div>
                         </div>
                     </div>
-                    <button onClick={onClose} className="p-2 text-gray-500 hover:text-white rounded-lg hover:bg-gray-800 transition-colors">
+                    <button onClick={onClose} className="p-2 text-muted hover:text-content rounded-lg hover:bg-surface transition-colors">
                         <X size={20} />
                     </button>
                 </div>
@@ -148,50 +148,50 @@ export const DeletePackageModal = ({ isOpen, onClose, onConfirm, packagesToDelet
 
                     {/* Mode Selector (Dropdown) */}
                     <div className="relative z-20">
-                        <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 block">Deletion Mode</label>
+                        <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-2 block">Deletion Mode</label>
                         <button
                             onClick={() => setIsMenuOpen(!isMenuOpen)}
-                            className="w-full flex items-center justify-between p-4 bg-gray-800 border border-gray-700 rounded-lg hover:border-gray-600 transition-all text-left group"
+                            className="w-full flex items-center justify-between p-4 bg-surface border border-line rounded-lg hover:border-line-strong transition-all text-left group"
                         >
                             <div>
-                                <div className="font-bold text-gray-200 flex items-center gap-2">
+                                <div className="font-bold text-content flex items-center gap-2">
                                     {currentOption.label}
                                     {currentOption.tag && (
                                         <span className={clsx(
                                             "text-[10px] px-2 py-0.5 rounded-full uppercase font-bold tracking-wide",
-                                            currentOption.tagColor === 'green' ? "bg-emerald-500/20 text-emerald-400" :
-                                                currentOption.tagColor === 'red' ? "bg-red-500/20 text-red-400" :
-                                                    "bg-gray-700 text-gray-400"
+                                            currentOption.tagColor === 'green' ? "bg-go/20 text-go" :
+                                                currentOption.tagColor === 'red' ? "bg-danger/20 text-danger" :
+                                                    "bg-raised text-soft"
                                         )}>
                                             {currentOption.tag}
                                         </span>
                                     )}
                                 </div>
-                                <div className="text-sm text-gray-400 mt-1 group-hover:text-gray-300">
+                                <div className="text-sm text-soft mt-1 group-hover:text-soft">
                                     {currentOption.desc}
                                 </div>
                             </div>
-                            <ChevronDown className={clsx("text-gray-500 transition-transform", isMenuOpen && "rotate-180")} />
+                            <ChevronDown className={clsx("text-muted transition-transform", isMenuOpen && "rotate-180")} />
                         </button>
 
                         {/* Dropdown Menu */}
                         {isMenuOpen && (
-                            <div className="absolute top-full left-0 right-0 mt-2 bg-gray-800 border border-gray-700 rounded-xl shadow-xl overflow-hidden animate-in fade-in slide-in-from-top-2">
+                            <div className="absolute top-full left-0 right-0 mt-2 bg-surface border border-line rounded-xl shadow-xl overflow-hidden animate-in fade-in slide-in-from-top-2">
                                 {options.map(opt => (
                                     <button
                                         key={opt.id}
                                         onClick={() => { setMode(opt.id as DeleteMode); setIsMenuOpen(false); }}
-                                        className="w-full text-left p-4 hover:bg-gray-750 border-b border-gray-700/50 last:border-0 flex items-start gap-3 transition-colors"
+                                        className="w-full text-left p-4 hover:bg-raised border-b border-line/50 last:border-0 flex items-start gap-3 transition-colors"
                                     >
-                                        <div className={clsx("mt-1 w-4 h-4 rounded-full border flex items-center justify-center", mode === opt.id ? "border-violet-500 bg-violet-500" : "border-gray-600")}>
-                                            {mode === opt.id && <Check size={10} className="text-white" />}
+                                        <div className={clsx("mt-1 w-4 h-4 rounded-full border flex items-center justify-center", mode === opt.id ? "border-accent bg-accent" : "border-line-strong")}>
+                                            {mode === opt.id && <Check size={10} className="text-accent-ink" />}
                                         </div>
                                         <div>
-                                            <div className="font-bold text-gray-200 text-sm flex items-center gap-2">
+                                            <div className="font-bold text-content text-sm flex items-center gap-2">
                                                 {opt.label}
-                                                {opt.tag && opt.tagColor === 'red' && <span className="text-[9px] bg-red-900/50 text-red-300 px-1.5 rounded ml-1">UNSAFE</span>}
+                                                {opt.tag && opt.tagColor === 'red' && <span className="text-[9px] bg-danger/20 text-danger px-1.5 rounded ml-1">UNSAFE</span>}
                                             </div>
-                                            <div className="text-xs text-gray-400 mt-0.5 max-w-[90%]">{opt.desc}</div>
+                                            <div className="text-xs text-soft mt-0.5 max-w-[90%]">{opt.desc}</div>
                                         </div>
                                     </button>
                                 ))}
@@ -200,29 +200,29 @@ export const DeletePackageModal = ({ isOpen, onClose, onConfirm, packagesToDelet
                     </div>
 
                     {/* Stats & List */}
-                    <div className="bg-gray-950/30 rounded-xl border border-gray-800/50 flex flex-col h-48">
-                        <div className="p-3 border-b border-gray-800 flex items-center justify-between text-xs text-gray-400 bg-gray-900/30">
+                    <div className="bg-canvas/30 rounded-xl border border-line/50 flex flex-col h-48">
+                        <div className="p-3 border-b border-line flex items-center justify-between text-xs text-soft bg-canvas/30">
                             <span>Packages to delete ({filesToDelete.length})</span>
-                            <div className="flex items-center gap-2 text-gray-300">
-                                <HardDrive size={14} className="text-violet-400" />
+                            <div className="flex items-center gap-2 text-soft">
+                                <HardDrive size={14} className="text-accent-text" />
                                 <span className="font-mono">{formatBytes(totalSize)}</span> to Recycle Bin
                             </div>
                         </div>
                         <div className="flex-1 overflow-y-auto p-2 space-y-1">
                             {analyzing ? (
-                                <div className="h-full flex items-center justify-center text-gray-500 gap-2 text-sm">
-                                    <div className="w-4 h-4 border-2 border-violet-500 border-t-transparent rounded-full animate-spin"></div>
+                                <div className="h-full flex items-center justify-center text-muted gap-2 text-sm">
+                                    <div className="w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin"></div>
                                     Analyzing dependencies...
                                 </div>
                             ) : (
                                 filesToDelete.map(path => {
                                     const isTarget = snapshotTargets.includes(path);
                                     return (
-                                        <div key={path} className="flex items-center gap-2 px-3 py-1.5 rounded hover:bg-gray-800/50 text-xs group">
-                                            <span className={clsx("font-mono font-bold w-12 text-right shrink-0", isTarget ? "text-red-400" : "text-violet-400")}>
+                                        <div key={path} className="flex items-center gap-2 px-3 py-1.5 rounded hover:bg-surface/50 text-xs group">
+                                            <span className={clsx("font-mono font-bold w-12 text-right shrink-0", isTarget ? "text-danger" : "text-accent-text")}>
                                                 {isTarget ? '[DEL]' : '[DEP]'}
                                             </span>
-                                            <span className="text-gray-300 truncate" title={path}>{getBasename(path)}</span>
+                                            <span className="text-soft truncate" title={path}>{getBasename(path)}</span>
                                         </div>
                                     );
                                 })
@@ -232,9 +232,9 @@ export const DeletePackageModal = ({ isOpen, onClose, onConfirm, packagesToDelet
 
                     {/* Warning for Force Purge */}
                     {mode === 'purge_all' && (
-                        <div className="flex items-start gap-3 p-3 bg-red-500/10 border border-red-500/20 rounded-lg">
-                            <AlertTriangle className="text-red-500 shrink-0 mt-0.5" size={16} />
-                            <p className="text-xs text-red-200">
+                        <div className="flex items-start gap-3 p-3 bg-danger/10 border border-danger/20 rounded-lg">
+                            <AlertTriangle className="text-danger shrink-0 mt-0.5" size={16} />
+                            <p className="text-xs text-danger">
                                 <b>Warning:</b> You are about to delete packages that may be used by other scenes or presets. This will likely break content in your library.
                             </p>
                         </div>
@@ -243,10 +243,10 @@ export const DeletePackageModal = ({ isOpen, onClose, onConfirm, packagesToDelet
                 </div>
 
                 {/* Footer */}
-                <div className="p-5 border-t border-gray-800 bg-gray-900 flex justify-end gap-3">
+                <div className="p-5 border-t border-line bg-canvas flex justify-end gap-3">
                     <button
                         onClick={onClose}
-                        className="px-5 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
+                        className="px-5 py-2.5 rounded-lg text-sm font-medium text-soft hover:text-content hover:bg-surface transition-colors"
                     >
                         Cancel
                     </button>
@@ -256,8 +256,8 @@ export const DeletePackageModal = ({ isOpen, onClose, onConfirm, packagesToDelet
                         className={clsx(
                             "px-6 py-2.5 rounded-lg text-sm font-bold shadow-lg transition-all flex items-center gap-2",
                             mode === 'purge_all'
-                                ? "bg-red-600 hover:bg-red-500 text-white shadow-red-900/20"
-                                : "bg-violet-600 hover:bg-violet-500 text-white shadow-violet-900/20"
+                                ? "bg-danger hover:bg-danger/85 text-status-ink shadow-danger/10"
+                                : "bg-gloss shadow-gloss hover:brightness-110 text-accent-ink shadow-accent/10"
                         )}
                     >
                         {mode === 'purge_all' ? 'Force Delete' : 'Delete'}

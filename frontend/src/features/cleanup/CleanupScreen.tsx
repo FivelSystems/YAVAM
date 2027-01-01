@@ -40,13 +40,13 @@ const CleanupWorkspace = ({ libraryPath, privacy, onReview }: CleanupWorkspacePr
     return (
         <>
             <div className="flex-1 min-h-0 flex flex-col md:flex-row max-md:overflow-y-auto">
-                <aside className="shrink-0 md:w-72 md:overflow-y-auto custom-scrollbar p-3 md:p-4 grid content-start gap-4 md:border-r border-gray-800">
+                <aside className="shrink-0 md:w-72 md:overflow-y-auto custom-scrollbar p-3 md:p-4 grid content-start gap-4 md:border-r border-line">
                     <KindPicker selection={selection} active={kind} onPick={setChosenKind} />
                     {shown.length > 0 && (
                         <>
-                            <p className="text-sm text-gray-400">{CLEANUP_KINDS.find(({ id }) => id === kind)!.help}</p>
+                            <p className="text-sm text-soft">{CLEANUP_KINDS.find(({ id }) => id === kind)!.help}</p>
                             {kind === 'duplicate' && <KeepRulePicker selection={selection} />}
-                            <div className="flex items-center gap-2 text-sm text-gray-400">
+                            <div className="flex items-center gap-2 text-sm text-soft">
                                 <span className="flex-1 tabular-nums">{pickedHere.toLocaleString()} of {shown.length.toLocaleString()} to delete</span>
                                 {/* Picking every duplicate at once would leave no copy of anything. */}
                                 {kind !== 'duplicate' && <Button variant="ghost" size="sm" disabled={pickedHere === shown.length} onClick={() => pick(shown, true)}>All</Button>}
@@ -55,15 +55,15 @@ const CleanupWorkspace = ({ libraryPath, privacy, onReview }: CleanupWorkspacePr
                         </>
                     )}
                     {ignoredCount > 0 && (
-                        <button onClick={clearIgnored} className="text-left text-xs text-blue-400 hover:underline">{countOf(ignoredCount, 'package')} never suggested. Suggest again</button>
+                        <button onClick={clearIgnored} className="text-left text-xs text-accent-text hover:underline">{countOf(ignoredCount, 'package')} never suggested. Suggest again</button>
                     )}
                 </aside>
                 <div className="md:flex-1 min-w-0 md:overflow-y-auto custom-scrollbar p-3 md:p-4">
                     <FindingList key={kind} kind={kind} selection={selection} libraryPath={libraryPath} privacy={privacy} />
                 </div>
             </div>
-            <footer className="shrink-0 flex items-center gap-3 px-3 md:px-4 py-3 bg-gray-800 border-t border-gray-700">
-                <p aria-live="polite" className="flex-1 min-w-0 text-sm text-gray-300">
+            <footer className="shrink-0 flex items-center gap-3 px-3 md:px-4 py-3 bg-surface border-t border-line">
+                <p aria-live="polite" className="flex-1 min-w-0 text-sm text-soft">
                     {picked.length === 0 ? 'Nothing picked' : `${countOf(picked.length, 'file')} to delete, ${formatBytes(pickedBytes, 1)}`}
                 </p>
                 <Button disabled={picked.length === 0} onClick={() => onReview(planRemovals(picked, packages, findings))}>Review…</Button>
@@ -113,13 +113,13 @@ export const CleanupScreen = ({ privacy }: { privacy: RowPrivacy }) => {
 
     return (
         <main aria-label="Cleanup" className="flex-1 min-h-0 flex flex-col">
-            <header className="shrink-0 flex items-center gap-3 px-3 md:px-4 py-3 bg-gray-800 border-b border-gray-700 shadow-md">
+            <header className="shrink-0 flex items-center gap-3 px-3 md:px-4 py-3 bg-surface border-b border-line shadow-md">
                 {isPhone && <LibrarySwitcher />}
                 <div className="min-w-0 flex-1">
-                    <h1 className="text-lg leading-6 font-semibold text-white">Cleanup</h1>
-                    <p className="truncate text-xs text-gray-500" title={activeLibraryPath}>{label} · {countOf(packages.length, 'package')}</p>
+                    <h1 className="text-lg leading-6 font-semibold text-content">Cleanup</h1>
+                    <p className="truncate text-xs text-muted" title={activeLibraryPath}>{label} · {countOf(packages.length, 'package')}</p>
                 </div>
-                <button onClick={() => void scanPackages()} disabled={loading} aria-label="Scan again" title="Scan again" className="w-10 h-10 shrink-0 grid place-items-center rounded-lg text-gray-400 hover:text-white hover:bg-gray-700 disabled:opacity-40"><RefreshCw size={18} /></button>
+                <button onClick={() => void scanPackages()} disabled={loading} aria-label="Scan again" title="Scan again" className="w-10 h-10 shrink-0 grid place-items-center rounded-lg text-soft hover:text-content hover:bg-raised disabled:opacity-40"><RefreshCw size={18} /></button>
             </header>
             {renderBody()}
             <CleanupReviewModal removals={removals} libraryPath={activeLibraryPath} libraryLabel={label} privacy={privacy} onConfirm={confirm} onClose={() => setRemovals(null)} />

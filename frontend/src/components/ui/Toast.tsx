@@ -25,6 +25,8 @@ interface ToastProps {
     onRemove: (id: string) => void;
 }
 
+const TOAST_CLASS = "relative px-4 py-3 rounded-xl bg-float shadow-floating w-80 max-w-full mb-2 pointer-events-auto overflow-hidden";
+
 export const Toast: React.FC<ToastProps> = ({ toast, onRemove }) => {
     const DURATION = 3000;
     const [isPaused, setIsPaused] = useState(false);
@@ -60,27 +62,19 @@ export const Toast: React.FC<ToastProps> = ({ toast, onRemove }) => {
     };
 
     const icons = {
-        success: <CheckCircle size={20} className="text-green-400" />,
-        error: <AlertCircle size={20} className="text-red-400" />,
-        info: <Info size={20} className="text-blue-400" />,
-        warning: <AlertTriangle size={20} className="text-yellow-400" />,
-        progress: <Trash2 size={20} className="text-violet-400" />,
-    };
-
-    const bgColors = {
-        success: "bg-gray-800 border-green-500/20",
-        error: "bg-gray-800 border-red-500/20",
-        info: "bg-gray-800 border-blue-500/20",
-        warning: "bg-gray-800 border-yellow-500/20",
-        progress: "bg-gray-800 border-violet-500/30",
+        success: <CheckCircle size={20} className="text-go" />,
+        error: <AlertCircle size={20} className="text-danger" />,
+        info: <Info size={20} className="text-accent-text" />,
+        warning: <AlertTriangle size={20} className="text-warning" />,
+        progress: <Trash2 size={20} className="text-accent-text" />,
     };
 
     const progressBarColors = {
-        success: "bg-green-500",
-        error: "bg-red-500",
-        info: "bg-blue-500",
-        warning: "bg-yellow-500",
-        progress: "bg-violet-500",
+        success: "bg-go",
+        error: "bg-danger",
+        info: "bg-accent",
+        warning: "bg-warning",
+        progress: "bg-accent",
     };
 
     if (isProgress && toast.progress) {
@@ -92,29 +86,26 @@ export const Toast: React.FC<ToastProps> = ({ toast, onRemove }) => {
                 layout
                 initial={{ opacity: 0, y: 50, scale: 0.9 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, x: 20, scale: 0.9 }}
-                className={clsx(
-                    "relative flex flex-col gap-2 px-4 py-3 rounded-lg shadow-lg border w-80 mb-2 pointer-events-auto backdrop-blur-sm overflow-hidden",
-                    bgColors.progress
-                )}
+                exit={{ opacity: 0, x: -20, scale: 0.9 }}
+                className={clsx(TOAST_CLASS, "flex flex-col gap-2")}
             >
                 {/* Header row */}
                 <div className="flex items-center gap-3">
                     <div className="shrink-0">{icons.progress}</div>
-                    <p className="text-sm text-gray-200 flex-1 font-medium leading-snug z-10">{toast.message}</p>
-                    <span className="text-xs font-mono text-violet-300 tabular-nums shrink-0">{pct}%</span>
+                    <p className="text-sm text-content flex-1 font-medium leading-snug z-10">{toast.message}</p>
+                    <span className="text-xs font-mono text-accent-text tabular-nums shrink-0">{pct}%</span>
                 </div>
 
                 {/* Progress bar track */}
-                <div className="h-1.5 w-full bg-gray-700 rounded-full overflow-hidden">
+                <div className="h-1.5 w-full bg-raised rounded-full overflow-hidden">
                     <div
-                        className="h-full bg-violet-500 rounded-full transition-all duration-200 ease-out"
+                        className="h-full bg-gloss rounded-full transition-all duration-200 ease-out"
                         style={{ width: `${pct}%` }}
                     />
                 </div>
 
                 {/* File counter */}
-                <div className="flex justify-between text-[10px] text-gray-500 font-mono">
+                <div className="flex justify-between text-[10px] text-muted font-mono">
                     <span>{current} / {total} files</span>
                     <span>{total - current} left</span>
                 </div>
@@ -127,11 +118,10 @@ export const Toast: React.FC<ToastProps> = ({ toast, onRemove }) => {
             layout
             initial={{ opacity: 0, y: 50, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, x: 20, scale: 0.9 }}
+            exit={{ opacity: 0, x: -20, scale: 0.9 }}
             className={clsx(
-                "relative flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg border w-80 mb-2 pointer-events-auto backdrop-blur-sm overflow-hidden",
-                bgColors[toast.type],
-                toast.action && "cursor-pointer hover:bg-gray-700/50 transition-colors"
+                TOAST_CLASS, "flex items-center gap-3",
+                toast.action && "cursor-pointer hover:brightness-110 transition"
             )}
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
@@ -146,13 +136,13 @@ export const Toast: React.FC<ToastProps> = ({ toast, onRemove }) => {
             `}</style>
 
             <div className="shrink-0">{icons[toast.type]}</div>
-            <p className="text-sm text-gray-200 flex-1 font-medium break-words leading-snug z-10">{toast.message}</p>
-            <button onClick={() => onRemove(toast.id)} className="text-gray-500 hover:text-white transition-colors p-1 z-10">
+            <p className="text-sm text-content flex-1 font-medium break-words leading-snug z-10">{toast.message}</p>
+            <button onClick={() => onRemove(toast.id)} className="text-muted hover:text-content transition-colors p-1 z-10 shrink-0">
                 <X size={16} />
             </button>
 
             {/* Progress Bar */}
-            <div className="absolute bottom-0 left-0 h-1 w-full bg-black/20">
+            <div className="absolute bottom-0 left-0 h-1 w-full bg-content/10">
                 <div
                     className={clsx("h-full origin-left", progressBarColors[toast.type])}
                     style={{

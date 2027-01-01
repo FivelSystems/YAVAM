@@ -28,7 +28,7 @@ export const SortMenu = () => {
                 aria-expanded={isOpen}
                 aria-label={`Sort, now ${current}`}
                 title={`Sort: ${current}`}
-                className="h-10 px-2.5 inline-flex items-center gap-2 rounded-lg text-sm text-gray-300 hover:text-white hover:bg-gray-700 transition-colors"
+                className="h-10 px-2.5 inline-flex items-center gap-2 rounded-lg text-sm text-soft hover:text-content hover:bg-raised transition-colors"
             >
                 <ArrowUpDown size={17} />
                 <span className="hidden min-[1100px]:inline whitespace-nowrap">{current}</span>
@@ -42,7 +42,7 @@ export const SortMenu = () => {
                             onClick={() => { handleSortChange(id); setIsOpen(false); }}
                             className={clsx(
                                 'w-full h-12 md:h-9 px-3 flex items-center gap-2.5 rounded text-sm text-left transition-colors',
-                                sortMode === id ? 'text-blue-400 bg-blue-400/10' : 'text-gray-300 hover:bg-gray-700',
+                                sortMode === id ? 'text-accent-text bg-accent/10' : 'text-soft hover:bg-raised',
                             )}
                         >
                             <Icon size={15} />

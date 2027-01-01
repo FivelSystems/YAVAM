@@ -41,27 +41,27 @@ const CardGrid = ({ packages, currentPath, totalCount, onContextMenu, onSelect, 
         // ... (Empty state logic, unchanged)
         if (totalCount === 0) {
             return (
-                <div className="h-full flex flex-col items-center justify-center text-gray-500 space-y-2 p-4 text-center">
+                <div className="h-full flex flex-col items-center justify-center text-muted space-y-2 p-4 text-center">
                     <PackageSearch size={48} className="mb-4 opacity-50" />
                     <p className="text-lg font-semibold">No packages found.</p>
                     <p className="text-sm max-w-md">
-                        We scanned <span className="text-gray-400 font-mono bg-gray-800 px-1 rounded break-all">{currentPath}</span>
+                        We scanned <span className="text-soft font-mono bg-surface px-1 rounded break-all">{currentPath}</span>
                         <br />but found no .var files in this location.
                     </p>
-                    <p className="text-xs text-gray-600 mt-4">
+                    <p className="text-xs text-muted mt-4">
                         Select a folder containing .var files (subfolders are scanned).
                     </p>
                 </div>
             )
         }
         return (
-            <div className="h-full flex flex-col items-center justify-center text-gray-500 gap-3">
+            <div className="h-full flex flex-col items-center justify-center text-muted gap-3">
                 <p className="text-lg">No matching packages.</p>
                 <p className="text-sm">Try adjusting your filters or search query.</p>
                 {isFiltered && onClearFilters && (
                     <button
                         onClick={onClearFilters}
-                        className="mt-1 flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-gray-800 hover:bg-gray-700 border border-gray-700 text-sm text-gray-300 hover:text-white transition-colors"
+                        className="mt-1 flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface hover:bg-raised border border-line text-sm text-soft hover:text-content transition-colors"
                     >
                         <X size={14} /> Clear all filters
                     </button>

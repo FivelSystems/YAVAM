@@ -20,11 +20,11 @@ import { getCardState, isPendingCardState } from './utils';
 const RatingFavoriteBadge = ({ rating, isFavorite }: { rating?: number; isFavorite?: boolean }) => {
     if (!rating && !isFavorite) return null;
     return (
-        <div className="flex items-center gap-1 bg-gray-900/80 backdrop-blur-sm px-1.5 py-0.5 rounded-full border border-gray-700/50 shrink-0">
-            {!!isFavorite && <Heart size={11} className="fill-pink-400 text-pink-400" />}
+        <div className="flex items-center gap-1 bg-canvas/80 backdrop-blur-sm px-1.5 py-0.5 rounded-full border border-line/50 shrink-0">
+            {!!isFavorite && <Heart size={11} className="fill-heart text-heart" />}
             {!!rating && (
-                <span className="flex items-center gap-0.5 text-[10px] font-semibold text-yellow-400">
-                    <Star size={11} className="fill-yellow-400 text-yellow-400" />
+                <span className="flex items-center gap-0.5 text-[10px] font-semibold text-warning">
+                    <Star size={11} className="fill-warning text-warning" />
                     {rating}
                 </span>
             )}
@@ -101,7 +101,7 @@ const RatingFavoritePopoverBadge = ({
                             exit={{ opacity: 0, scale: 0.9 }}
                             transition={{ duration: 0.12 }}
                             onClick={(e) => e.stopPropagation()}
-                            className="fixed z-50 bg-gray-900/95 backdrop-blur-sm rounded-full border border-gray-700/50 px-2 py-1 shadow-lg"
+                            className="fixed z-50 bg-canvas/95 backdrop-blur-sm rounded-full border border-line/50 px-2 py-1 shadow-lg"
                             style={{ top: pos.top, left: pos.left }}
                         >
                             <RatingFavoriteControl
@@ -227,21 +227,21 @@ const PackageCard = memo(({ pkg, onContextMenu, onSelect, onRate, onToggleFavori
 
 
     // Visual State Logic
-    let statusClass = "border-gray-700 opacity-60 grayscale";
-    let statusIcon = <Power size={14} className="text-gray-400" />;
+    let statusClass = "border-line opacity-60 grayscale";
+    let statusIcon = <Power size={14} className="text-soft" />;
 
     // 1. Resolve Icon (Intrinsic State)
     if (pkg.isCorrupt) {
-        statusIcon = <AlertTriangle size={14} className="text-red-500" />;
+        statusIcon = <AlertTriangle size={14} className="text-danger" />;
     } else if (pkg.isEnabled) {
         if (pkg.isExactDuplicate) {
-            statusIcon = <Copy size={16} className="text-purple-500" />;
+            statusIcon = <Copy size={16} className="text-duplicate" />;
         } else if (pkg.isDuplicate) {
-            statusIcon = <AlertTriangle size={16} className="text-yellow-500" />;
+            statusIcon = <AlertTriangle size={16} className="text-warning" />;
         } else if (pkg.missingDeps && pkg.missingDeps.length > 0) {
-            statusIcon = <AlertCircle size={16} className="text-red-500" />;
+            statusIcon = <AlertCircle size={16} className="text-danger" />;
         } else {
-            statusIcon = <Check size={16} className="text-green-500" />;
+            statusIcon = <Check size={16} className="text-go" />;
         }
     }
 
@@ -251,21 +251,21 @@ const PackageCard = memo(({ pkg, onContextMenu, onSelect, onRate, onToggleFavori
     } else if (isSelected) {
         // Selection overrides Corrupt/Duplicate colors for the border/ring, 
         // ensuring the user knows it is selected.
-        statusClass = "border-blue-500 ring-2 ring-blue-500/50 shadow-xl z-10 grayscale-0 " + (viewMode === 'grid' ? "scale-[1.02]" : "");
+        statusClass = "border-accent ring-2 ring-accent/50 shadow-xl z-10 grayscale-0 " + (viewMode === 'grid' ? "scale-[1.02]" : "");
     } else {
         // Not Selected/Anchor -> Show specific status colors
         if (pkg.isCorrupt) {
-            statusClass = "border-red-600 ring-1 ring-red-600/50 shadow-[0_0_15px_rgba(220,38,38,0.4)] z-10 grayscale-0";
+            statusClass = "border-danger ring-1 ring-danger/50 shadow-[0_0_15px_rgba(220,38,38,0.4)] z-10 grayscale-0";
         } else if (pkg.isEnabled) {
-            statusClass = "border-gray-600 grayscale-0";
+            statusClass = "border-line-strong grayscale-0";
             if (pkg.isExactDuplicate) {
-                statusClass = "border-purple-500 shadow-[0_0_10px_rgba(168,85,247,0.3)]";
+                statusClass = "border-duplicate shadow-[0_0_10px_rgba(168,85,247,0.3)]";
             } else if (pkg.isDuplicate) {
-                statusClass = "border-yellow-500 shadow-[0_0_10px_rgba(234,179,8,0.3)]";
+                statusClass = "border-warning shadow-[0_0_10px_rgba(234,179,8,0.3)]";
             } else if (pkg.missingDeps && pkg.missingDeps.length > 0) {
-                statusClass = "border-red-500 shadow-[0_0_10px_rgba(239,68,68,0.3)]";
+                statusClass = "border-danger shadow-[0_0_10px_rgba(239,68,68,0.3)]";
             } else {
-                statusClass = "border-green-500/50 hover:border-green-400";
+                statusClass = "border-go/50 hover:border-go";
             }
         }
     }
@@ -273,7 +273,7 @@ const PackageCard = memo(({ pkg, onContextMenu, onSelect, onRate, onToggleFavori
     // Override with Highlight
     if (isHighlighted) {
         // Keep grayscale-0 but set border to base pink (animation modulated alpha)
-        statusClass = "border-pink-500 animate-neon-flash shadow-xl z-20 grayscale-0 scale-[1.05]";
+        statusClass = "border-heart animate-neon-flash shadow-xl z-20 grayscale-0 scale-[1.05]";
     }
 
     if (isListed) {
@@ -294,7 +294,7 @@ const PackageCard = memo(({ pkg, onContextMenu, onSelect, onRate, onToggleFavori
                     hidePackageNames={hidePackageNames}
                     hideCreatorNames={hideCreatorNames}
                     shimmering={isShimmerVisible}
-                    className={hasInteractionState ? statusClass : "border-gray-700"}
+                    className={hasInteractionState ? statusClass : "border-line"}
                 />
             </div>
         );
@@ -309,14 +309,14 @@ const PackageCard = memo(({ pkg, onContextMenu, onSelect, onRate, onToggleFavori
                 onClick={handleClick}
                 onContextMenu={(e) => onContextMenu(e, pkg)}
                 className={clsx(
-                    "relative group rounded-lg border overflow-hidden cursor-pointer bg-gray-900 transition-colors hover:bg-gray-800 flex items-center h-20 p-2 gap-3",
+                    "relative group rounded-lg border overflow-hidden cursor-pointer bg-canvas transition-colors hover:bg-surface flex items-center h-20 p-2 gap-3",
                     statusClass,
                     revealClassName
                 )}
                 {...longPressHandlers}
             >
                 {/* Small Thumbnail */}
-                <div className="h-16 w-16 bg-gray-800 rounded overflow-hidden shrink-0 relative">
+                <div className="h-16 w-16 bg-surface rounded overflow-hidden shrink-0 relative">
                     {pkg.hasThumbnail && thumbSrc && !pkg.isCorrupt ? (
                         <img
                             src={thumbSrc}
@@ -330,7 +330,7 @@ const PackageCard = memo(({ pkg, onContextMenu, onSelect, onRate, onToggleFavori
                             style={censorThumbnails ? { filter: `blur(${blurAmount}px)` } : undefined}
                         />
                     ) : (
-                        <div className={clsx("w-full h-full flex items-center justify-center border", pkg.isCorrupt ? "bg-red-900/40 border-red-500/30 text-red-500" : "text-gray-700 border-gray-700")}>
+                        <div className={clsx("w-full h-full flex items-center justify-center border", pkg.isCorrupt ? "bg-danger/15 border-danger/30 text-danger" : "text-muted border-line")}>
                             {pkg.isCorrupt ? (
                                 <span className="text-[10px] font-bold rotate-[-15deg]">ERROR</span>
                             ) : (
@@ -343,7 +343,7 @@ const PackageCard = memo(({ pkg, onContextMenu, onSelect, onRate, onToggleFavori
                 {/* Info */}
                 <div className="flex-1 min-w-0">
                     <div className="flex justify-between items-center mb-1">
-                        <h3 className={clsx("font-bold text-gray-200 text-sm truncate pr-2 transition-opacity", hidePackageNames && "opacity-0 select-none")} title={hidePackageNames ? "" : pkg.fileName}>
+                        <h3 className={clsx("font-bold text-content text-sm truncate pr-2 transition-opacity", hidePackageNames && "opacity-0 select-none")} title={hidePackageNames ? "" : pkg.fileName}>
                             {pkg.meta.packageName || pkg.fileName}
                         </h3>
                         <div className="flex items-center gap-1.5 shrink-0">
@@ -351,14 +351,14 @@ const PackageCard = memo(({ pkg, onContextMenu, onSelect, onRate, onToggleFavori
                             {statusIcon}
                             <button
                                 onClick={(e) => { e.stopPropagation(); onOpenActionSheet(pkg); }}
-                                className="md:hidden p-1.5 rounded-full bg-gray-900/80 backdrop-blur-sm border border-gray-700/50 text-gray-300"
+                                className="md:hidden p-1.5 rounded-full bg-canvas/80 backdrop-blur-sm border border-line/50 text-soft"
                                 title="Package actions"
                             >
                                 <MoreVertical size={14} />
                             </button>
                         </div>
                     </div>
-                    <div className="flex justify-between items-center text-xs text-gray-500">
+                    <div className="flex justify-between items-center text-xs text-muted">
                         <span className={clsx("truncate transition-opacity", hideCreatorNames && "opacity-0 select-none")}>
                             {pkg.meta.creator || "Unknown"}
                         </span>
@@ -381,7 +381,7 @@ const PackageCard = memo(({ pkg, onContextMenu, onSelect, onRate, onToggleFavori
             onClick={handleClick}
             onContextMenu={(e) => onContextMenu(e, pkg)}
             className={clsx(
-                "relative group rounded-xl border-2 overflow-hidden cursor-pointer bg-gray-900 aspect-square transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:z-10",
+                "relative group rounded-xl border-2 overflow-hidden cursor-pointer bg-canvas aspect-square transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:z-10",
                 statusClass,
                 revealClassName
             )}
@@ -402,13 +402,13 @@ const PackageCard = memo(({ pkg, onContextMenu, onSelect, onRate, onToggleFavori
                         style={censorThumbnails ? { filter: `blur(${blurAmount}px)` } : undefined}
                     />
                 ) : (
-                    <div className={clsx("w-full h-full flex items-center justify-center", pkg.isCorrupt ? "bg-red-900/40" : "bg-gradient-to-br from-gray-800 to-gray-900")}>
+                    <div className={clsx("w-full h-full flex items-center justify-center", pkg.isCorrupt ? "bg-danger/15" : "bg-gradient-to-br from-surface to-canvas")}>
                         {pkg.isCorrupt ? (
-                            <div className="flex flex-col items-center justify-center text-red-500 font-bold opacity-80 rotate-[-15deg] border-4 border-red-500/50 p-2 rounded-xl">
+                            <div className="flex flex-col items-center justify-center text-danger font-bold opacity-80 rotate-[-15deg] border-4 border-danger/50 p-2 rounded-xl">
                                 <span className="text-2xl tracking-widest">CORRUPT</span>
                             </div>
                         ) : (
-                            <span className="text-4xl font-bold text-gray-700 select-none opacity-50">{pkg.hasThumbnail ? "..." : "VAR"}</span>
+                            <span className="text-4xl font-bold text-muted select-none opacity-50">{pkg.hasThumbnail ? "..." : "VAR"}</span>
                         )}
                     </div>
                 )}
@@ -428,28 +428,28 @@ const PackageCard = memo(({ pkg, onContextMenu, onSelect, onRate, onToggleFavori
                 above) opens the same sheet without the visible affordance. */}
             <button
                 onClick={(e) => { e.stopPropagation(); onOpenActionSheet(pkg); }}
-                className="md:hidden absolute top-2 right-2 z-10 p-1.5 rounded-full bg-gray-900/80 backdrop-blur-sm border border-gray-700/50 text-gray-300"
+                className="md:hidden absolute top-2 right-2 z-10 p-1.5 rounded-full bg-canvas/80 backdrop-blur-sm border border-line/50 text-soft"
                 title="Package actions"
             >
                 <MoreVertical size={14} />
             </button>
 
             {/* Gradient Overlay for Text Readability */}
-            <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/40 to-transparent opacity-80 group-hover:opacity-90 transition-opacity" />
+            <div className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/40 to-transparent opacity-80 group-hover:opacity-90 transition-opacity" />
 
             {/* Content Overlay */}
             <div className="absolute inset-0 p-2.5 md:p-4 flex flex-col justify-end">
                 <div className="flex justify-between items-end gap-2 mb-1">
-                    <h3 className={clsx("min-w-0 font-bold text-white leading-tight line-clamp-2 [overflow-wrap:anywhere] drop-shadow-md text-sm sm:text-base transition-all", hidePackageNames && "opacity-0 select-none")}>
+                    <h3 className={clsx("min-w-0 font-bold text-content leading-tight line-clamp-2 [overflow-wrap:anywhere] drop-shadow-md text-sm sm:text-base transition-all", hidePackageNames && "opacity-0 select-none")}>
                         {pkg.meta.packageName || pkg.fileName}
                     </h3>
                     {/* Status Icon Indicator */}
-                    <div className="bg-gray-900/80 p-1.5 rounded-full backdrop-blur-sm border border-gray-700/50">
+                    <div className="bg-canvas/80 p-1.5 rounded-full backdrop-blur-sm border border-line/50">
                         {statusIcon}
                     </div>
                 </div>
 
-                <div className="flex justify-between items-center text-xs text-gray-400 drop-shadow-sm">
+                <div className="flex justify-between items-center text-xs text-soft drop-shadow-sm">
                     <span className={clsx("truncate max-w-[70%] transition-opacity", hideCreatorNames && "opacity-0 select-none")}>
                         {pkg.meta.creator || "Unknown"}
                     </span>
@@ -458,16 +458,16 @@ const PackageCard = memo(({ pkg, onContextMenu, onSelect, onRate, onToggleFavori
 
                 {/* Hover Details / Hint */}
                 <div className="h-0 group-hover:h-auto overflow-hidden transition-all duration-300">
-                    <div className="text-[10px] text-gray-400 mt-2 border-t border-gray-700/50 pt-2 flex justify-between">
+                    <div className="text-[10px] text-soft mt-2 border-t border-line/50 pt-2 flex justify-between">
                         <span>{formatBytes(pkg.size)}</span>
-                        {pkg.isEnabled && pkg.missingDeps && pkg.missingDeps.length > 0 && <span className="text-red-400 font-bold">{pkg.missingDeps.length} Missing</span>}
-                        {pkg.isEnabled && pkg.isExactDuplicate && <span className="text-purple-400 font-bold truncate" title={pkg.obsoletedBy || "Duplicate"}>Duplicate</span>}
-                        {pkg.isEnabled && !pkg.isExactDuplicate && pkg.isDuplicate && <span className="text-yellow-400 font-bold truncate" title={pkg.obsoletedBy || "Obsolete"}>Obsolete</span>}
+                        {pkg.isEnabled && pkg.missingDeps && pkg.missingDeps.length > 0 && <span className="text-danger font-bold">{pkg.missingDeps.length} Missing</span>}
+                        {pkg.isEnabled && pkg.isExactDuplicate && <span className="text-duplicate font-bold truncate" title={pkg.obsoletedBy || "Duplicate"}>Duplicate</span>}
+                        {pkg.isEnabled && !pkg.isExactDuplicate && pkg.isDuplicate && <span className="text-warning font-bold truncate" title={pkg.obsoletedBy || "Obsolete"}>Obsolete</span>}
                         {!pkg.isEnabled && <span>Disabled</span>}
                     </div>
                     {/* Explicit Reason Line */}
                     {(pkg.obsoletedBy) && (
-                        <div className="text-[9px] text-yellow-500/80 px-1 pb-1 truncate border-t border-gray-700/30 mt-1 select-text cursor-text" title={pkg.obsoletedBy}>
+                        <div className="text-[9px] text-warning/80 px-1 pb-1 truncate border-t border-line/30 mt-1 select-text cursor-text" title={pkg.obsoletedBy}>
                             {pkg.obsoletedBy}
                         </div>
                     )}

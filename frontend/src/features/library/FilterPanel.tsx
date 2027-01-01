@@ -16,13 +16,13 @@ const BULK_ACTION_GROUPS: Partial<Record<TokenField, PackageGroupType>> = { stat
 const chipShape = 'h-9 md:h-7 px-2.5 inline-flex items-center gap-1.5 rounded-md border text-sm md:text-xs font-medium transition-colors';
 
 const countTone = (tone: Facet['tone']) =>
-    tone === 'error' ? 'text-red-400' : tone === 'warning' ? 'text-yellow-400' : 'opacity-60';
+    tone === 'error' ? 'text-danger' : tone === 'warning' ? 'text-warning' : 'opacity-60';
 
 const Section = ({ title, fields, children }: { title: string; fields?: string; children: React.ReactNode }) => (
     <section aria-label={title} className="grid gap-2 md:grid-cols-[88px_minmax(0,1fr)] md:gap-3">
-        <h3 className="max-md:flex items-baseline gap-2 md:pt-1 text-sm font-medium text-gray-200">
+        <h3 className="max-md:flex items-baseline gap-2 md:pt-1 text-sm font-medium text-content">
             {title}
-            {fields && <code className="block text-[11px] leading-4 font-normal text-gray-500">{fields}</code>}
+            {fields && <code className="block text-[11px] leading-4 font-normal text-muted">{fields}</code>}
         </h3>
         <div className="flex flex-wrap items-center gap-1.5">{children}</div>
     </section>
@@ -58,7 +58,7 @@ export const FilterPanel = ({ foldedTerms, onFacetContextMenu, onTypeField }: Fi
                 title={`${exclusion ? '-' : ''}${field}:${value}`}
                 onClick={() => setSearchQuery(exclusion ? buildQueryString(tokens.filter(t => t !== exclusion)) : toggleToken(searchQuery, field, value))}
                 onContextMenu={groupType && count > 0 ? e => onFacetContextMenu(e, groupType, value) : undefined}
-                className={clsx(chipShape, isOn || exclusion ? termTone(!!exclusion) : 'bg-gray-700/60 border-transparent text-gray-300 hover:bg-gray-700 hover:text-white')}
+                className={clsx(chipShape, isOn || exclusion ? termTone(!!exclusion) : 'bg-raised/60 border-transparent text-soft hover:bg-raised hover:text-content')}
             >
                 {exclusion && '− '}{label}
                 <span className={clsx('tabular-nums', countTone(tone))}>{count.toLocaleString()}</span>
@@ -70,7 +70,7 @@ export const FilterPanel = ({ foldedTerms, onFacetContextMenu, onTypeField }: Fi
         <>
             {list.filter((facet, index) => index < COMMON_VALUES || hasToken(searchQuery, facet.field, facet.value)).map(renderChip)}
             {list.length > COMMON_VALUES && (
-                <button type="button" onClick={() => onTypeField(list[0].field)} className={clsx(chipShape, 'border-gray-600 text-blue-400 hover:bg-gray-700')}>
+                <button type="button" onClick={() => onTypeField(list[0].field)} className={clsx(chipShape, 'border-line-strong text-accent-text hover:bg-raised')}>
                     <Search size={12} /> Type one of {list.length.toLocaleString()}…
                 </button>
             )}

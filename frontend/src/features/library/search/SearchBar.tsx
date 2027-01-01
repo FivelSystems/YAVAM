@@ -45,7 +45,7 @@ const ResultCount = () => {
     const { filteredPkgs, searchQuery } = useFilterContext();
     const total = packages.length.toLocaleString();
     return (
-        <span aria-live="polite" className="hidden min-[900px]:inline shrink-0 text-xs text-gray-400 whitespace-nowrap tabular-nums">
+        <span aria-live="polite" className="hidden min-[900px]:inline shrink-0 text-xs text-soft whitespace-nowrap tabular-nums">
             {searchQuery.trim() ? `${filteredPkgs.length.toLocaleString()} of ${total}` : `${total} ${packages.length === 1 ? 'package' : 'packages'}`}
         </span>
     );
@@ -228,20 +228,20 @@ export const SearchBar = () => {
     );
     const foldedTerms = terms.slice(0, foldedCount);
     const placeholder = terms.length > 0 ? (isPhone ? '' : 'Add more') : isPhone ? 'Search' : 'Search packages, creators or tags';
-    const surfaceShape = 'z-50 bg-gray-800 border border-gray-700 rounded-lg shadow-xl max-md:fixed max-md:inset-x-3 md:absolute md:top-full md:mt-2 md:left-0 md:right-0 md:min-w-[480px]';
+    const surfaceShape = 'z-50 bg-surface border border-line rounded-lg shadow-xl max-md:fixed max-md:inset-x-3 md:absolute md:top-full md:mt-2 md:left-0 md:right-0 md:min-w-[480px]';
 
     return (
         <div ref={rootRef} className="relative min-w-0 flex-1 md:flex-[6_1_420px] md:max-w-[900px]">
-            {isPhone && isFiltersOpen && <div className="fixed inset-0 z-40 bg-black/60" onClick={() => setSurface('closed')} />}
-            <div className={clsx('flex items-center gap-2 h-11 md:h-10 pl-3 pr-1 bg-gray-700 rounded-lg ring-1', surface === 'closed' ? 'ring-transparent' : 'relative z-50 ring-blue-500/60')}>
-                <Search size={18} className={clsx('text-gray-400 shrink-0', terms.length > 0 && 'max-md:hidden')} />
+            {isPhone && isFiltersOpen && <div className="fixed inset-0 z-40 bg-shade/70 backdrop-blur-sm" onClick={() => setSurface('closed')} />}
+            <div className={clsx('flex items-center gap-2 h-11 md:h-10 pl-3 pr-1 bg-raised rounded-lg ring-1', surface === 'closed' ? 'ring-transparent' : 'relative z-50 ring-accent/60')}>
+                <Search size={18} className={clsx('text-soft shrink-0', terms.length > 0 && 'max-md:hidden')} />
                 <div ref={lineRef} className="flex items-center gap-1.5 flex-1 min-w-0 h-full overflow-hidden">
                     {foldedTerms.length > 0 && <FoldedTerms terms={foldedTerms} onOpen={() => setSurface('filters')} />}
                     {terms.slice(foldedCount).map(renderTerm)}
                     <input
                         id="search-input"
                         ref={inputRef}
-                        className="flex-1 min-w-[40px] h-full bg-transparent outline-none text-sm text-ellipsis placeholder-gray-500 text-gray-200"
+                        className="flex-1 min-w-[40px] h-full bg-transparent outline-none text-sm text-ellipsis placeholder-muted text-content"
                         placeholder={placeholder}
                         aria-label="Search packages"
                         value={draft}
@@ -256,7 +256,7 @@ export const SearchBar = () => {
                 </div>
                 {!isPhone && <ResultCount />}
                 {(terms.length > 0 || draft) && (
-                    <button type="button" onClick={clearAll} aria-label="Clear search" title="Clear search" className="p-1.5 rounded text-gray-400 hover:text-white transition-colors shrink-0">
+                    <button type="button" onClick={clearAll} aria-label="Clear search" title="Clear search" className="p-1.5 rounded text-soft hover:text-content transition-colors shrink-0">
                         <X size={15} />
                     </button>
                 )}
@@ -270,7 +270,7 @@ export const SearchBar = () => {
                     title="Filters. Right-click for actions on all packages."
                     className={clsx(
                         'h-9 md:h-8 px-2.5 shrink-0 inline-flex items-center gap-2 rounded-md text-sm font-medium transition-colors',
-                        isFiltersOpen ? 'bg-blue-600 text-white' : 'bg-gray-600/70 text-gray-200 hover:bg-gray-600 hover:text-white',
+                        isFiltersOpen ? 'bg-accent text-accent-ink' : 'bg-float/70 text-content hover:bg-float hover:text-content',
                     )}
                 >
                     <SlidersHorizontal size={16} />
@@ -291,12 +291,12 @@ export const SearchBar = () => {
                                 onMouseEnter={() => setHighlight(i)}
                                 className={clsx(
                                     'w-full min-h-[44px] md:min-h-[34px] flex items-center px-3 text-sm text-left transition-colors',
-                                    i === highlight ? 'bg-blue-600/20 text-blue-200' : 'text-gray-200 hover:bg-gray-700',
+                                    i === highlight ? 'bg-accent/20 text-accent-text' : 'text-content hover:bg-raised',
                                 )}
                             >
-                                <span className="text-gray-500 shrink-0">{s.field}:</span>
+                                <span className="text-muted shrink-0">{s.field}:</span>
                                 {s.kind === 'value' && <span className="truncate">{s.label}</span>}
-                                <span className="ml-auto pl-3 text-xs text-gray-500 shrink-0 tabular-nums">{s.total?.toLocaleString() ?? s.detail}</span>
+                                <span className="ml-auto pl-3 text-xs text-muted shrink-0 tabular-nums">{s.total?.toLocaleString() ?? s.detail}</span>
                             </button>
                         </li>
                     ))}
@@ -319,7 +319,7 @@ export const SearchBar = () => {
                     />
                     {/* Only a phone hides the packages behind the panel. Elsewhere they change beside it. */}
                     {isPhone && (
-                        <footer className="shrink-0 flex gap-2 p-3 border-t border-gray-700">
+                        <footer className="shrink-0 flex gap-2 p-3 border-t border-line">
                             <Button variant="secondary" onClick={clearAll} disabled={!searchQuery.trim()}>Clear</Button>
                             <Button variant="primary" onClick={() => setSurface('closed')} className="flex-1">
                                 Show {filteredPkgs.length.toLocaleString()} {filteredPkgs.length === 1 ? 'package' : 'packages'}

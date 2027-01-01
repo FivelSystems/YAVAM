@@ -37,9 +37,9 @@ export const DependencyGroup = ({ title, items, emptyMessage = 'No items.', priv
 
     return (
         <section aria-label={title} className="space-y-2">
-            <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-2">
+            <h3 className="text-xs font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
                 {title}
-                {items.length > 0 && <span className="text-gray-400">{items.length}</span>}
+                {items.length > 0 && <span className="text-soft">{items.length}</span>}
                 {totalSize > 0 && <span className="ml-auto font-normal normal-case tracking-normal">{formatBytes(totalSize)}</span>}
             </h3>
             {hasFilterField && (
@@ -48,11 +48,11 @@ export const DependencyGroup = ({ title, items, emptyMessage = 'No items.', priv
                     onChange={e => setFilter(e.target.value)}
                     placeholder={`Filter ${items.length} packages`}
                     aria-label={`Filter ${title}`}
-                    className="w-full h-11 md:h-9 px-3 rounded-lg bg-gray-800 border border-gray-700 text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:border-blue-500"
+                    className="w-full h-11 md:h-9 px-3 rounded-lg bg-surface border border-line text-sm text-content placeholder-muted focus:outline-none focus:border-accent"
                 />
             )}
-            {items.length === 0 && <p className="text-sm text-gray-500">{emptyMessage}</p>}
-            {items.length > 0 && shown.length === 0 && <p className="text-sm text-gray-500">No matches.</p>}
+            {items.length === 0 && <p className="text-sm text-muted">{emptyMessage}</p>}
+            {items.length > 0 && shown.length === 0 && <p className="text-sm text-muted">No matches.</p>}
             <div>
                 {shown.map(item => (
                     <DependencyRow
