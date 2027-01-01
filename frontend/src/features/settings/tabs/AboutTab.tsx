@@ -33,9 +33,7 @@ const AboutTab = ({ appVersion }: AboutTabProps) => {
                     variants={item}
                     className="bg-surface/50 border border-line/50 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-center gap-6 md:gap-8 shadow-2xl max-w-xl w-full"
                 >
-                    <div className="w-24 h-24 md:w-32 md:h-32 bg-gloss shadow-gloss rounded-2xl flex items-center justify-center shrink-0 overflow-hidden">
-                        <img src="/favicon.png" alt="YAVAM Logo" className="w-full h-full object-cover" />
-                    </div>
+                    <img src="/favicon.png" alt="YAVAM logo" className="w-24 h-24 md:w-32 md:h-32 shrink-0" />
                     <div className="flex-1 text-center md:text-left space-y-4 w-full">
                         <div>
                             <h2 className="text-3xl md:text-4xl font-bold text-content tracking-tight">YAVAM</h2>
