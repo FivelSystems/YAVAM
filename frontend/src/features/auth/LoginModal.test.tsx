@@ -36,6 +36,8 @@ function renderModal() {
 
 const OPEN: AuthStatus = { setupRequired: false, passwordLoginAllowed: true, pairingAvailable: true };
 
+const CODE = 'Code shown on your computer';
+
 describe('LoginModal', () => {
     beforeEach(() => {
         stubMemoryLocalStorage();
@@ -47,23 +49,26 @@ describe('LoginModal', () => {
         vi.unstubAllGlobals();
     });
 
-    it('shows the pairing code field before the password field', async () => {
+    it('asks for the pairing code first, and for the password once that is picked', async () => {
         mockServer(OPEN);
         renderModal();
 
-        const pairing = await screen.findByLabelText(/pairing code/i);
-        const password = screen.getByLabelText(/access password/i);
+        expect(await screen.findByLabelText(CODE)).toBeInTheDocument();
+        expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+        expect(screen.getByText(/Settings, Web server/)).toBeInTheDocument();
 
-        expect(pairing.compareDocumentPosition(password) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(screen.getByText(/Settings > Web server/)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Password' }));
+
+        expect(screen.getByLabelText('Password')).toBeInTheDocument();
+        expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
     });
 
-    it('hides the password form unless password sign-in is allowed', async () => {
+    it('offers no password unless password sign-in is allowed', async () => {
         mockServer({ ...OPEN, passwordLoginAllowed: false });
         renderModal();
 
-        await screen.findByLabelText(/pairing code/i);
-        expect(screen.queryByLabelText(/access password/i)).not.toBeInTheDocument();
+        await screen.findByLabelText(CODE);
+        expect(screen.queryByRole('button', { name: 'Password' })).not.toBeInTheDocument();
     });
 
     describe('password-unavailable hint', () => {
@@ -80,7 +85,7 @@ describe('LoginModal', () => {
             mockServer(OPEN);
             renderModal();
 
-            await screen.findByLabelText(/access password/i);
+            await screen.findByLabelText(CODE);
             expect(screen.queryByText(HINT)).not.toBeInTheDocument();
         });
 
@@ -114,9 +119,9 @@ describe('LoginModal', () => {
         mockServer({ setupRequired: true, passwordLoginAllowed: false, pairingAvailable: false });
         renderModal();
 
-        expect(await screen.findByText(/administrator password must be set from the desktop app first/i)).toBeInTheDocument();
-        expect(screen.queryByLabelText(/pairing code/i)).not.toBeInTheDocument();
-        expect(screen.queryByLabelText(/access password/i)).not.toBeInTheDocument();
+        expect(await screen.findByText(/must be set on the computer that runs YAVAM first/i)).toBeInTheDocument();
+        expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
         expect(document.querySelector('form')).toBeNull();
     });
 
@@ -134,33 +139,33 @@ describe('LoginModal', () => {
         mockServer(OPEN);
         renderModal();
 
-        const input = await screen.findByLabelText(/pairing code/i);
+        const input = await screen.findByLabelText(CODE);
         fireEvent.change(input, { target: { value: 'abcd23' } });
         expect(input).toHaveValue('ABCD-23');
-        expect(screen.getByRole('button', { name: /pair this device/i })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Sign in' })).toBeDisabled();
 
         fireEvent.change(input, { target: { value: 'abcd2345' } });
-        expect(screen.getByRole('button', { name: /pair this device/i })).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
     });
 
     it('shows a calm retry message and countdown on 429', async () => {
         mockServer(OPEN, jsonResponse(429, {}, { 'Retry-After': '12' }));
         renderModal();
 
-        fireEvent.change(await screen.findByLabelText(/pairing code/i), { target: { value: 'ABCD2345' } });
-        fireEvent.click(screen.getByRole('button', { name: /pair this device/i }));
+        fireEvent.change(await screen.findByLabelText(CODE), { target: { value: 'ABCD2345' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
         expect(await screen.findByText(/too many attempts/i)).toBeInTheDocument();
         await waitFor(() => expect(screen.getAllByText(/try again in 1[012]s/i).length).toBeGreaterThan(0));
-        expect(screen.getByLabelText(/pairing code/i)).toBeDisabled();
+        expect(screen.getByLabelText(CODE)).toBeDisabled();
     });
 
     it('shows the specific message for a rejected code', async () => {
         mockServer(OPEN, jsonResponse(401, { success: false, message: 'Invalid or expired code' }));
         renderModal();
 
-        fireEvent.change(await screen.findByLabelText(/pairing code/i), { target: { value: 'ABCD2345' } });
-        fireEvent.click(screen.getByRole('button', { name: /pair this device/i }));
+        fireEvent.change(await screen.findByLabelText(CODE), { target: { value: 'ABCD2345' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
         expect(await screen.findByText(/incorrect or has expired/i)).toBeInTheDocument();
     });
@@ -169,8 +174,8 @@ describe('LoginModal', () => {
         mockServer(OPEN, jsonResponse(200, { success: true, token: 'tok' }));
         const onClose = renderModal();
 
-        fireEvent.change(await screen.findByLabelText(/pairing code/i), { target: { value: 'ABCD2345' } });
-        fireEvent.click(screen.getByRole('button', { name: /pair this device/i }));
+        fireEvent.change(await screen.findByLabelText(CODE), { target: { value: 'ABCD2345' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
         await waitFor(() => expect(onClose).toHaveBeenCalledWith('tok'));
     });

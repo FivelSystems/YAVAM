@@ -1,4 +1,5 @@
 import { Button } from '../../components/ui/Button';
+import { ListX } from 'lucide-react';
 import Modal from '../../components/ui/Modal';
 import { useJobs } from '../../context/JobsContext';
 import { Job } from '../../services/jobs';
@@ -25,7 +26,7 @@ export const JobResultDialog = ({ privacy }: { privacy: NamePrivacy }) => {
         <Modal
             isOpen={job !== null}
             onClose={close}
-            title={job ? `Not ${doneWord(job)}` : ''}
+            title={job ? `Not ${doneWord(job)}` : ''} Icon={ListX} tone="warning"
             footer={job && (
                 <>
                     <Button variant="secondary" onClick={close}>Close</Button>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import Modal from '../../../components/ui/Modal';
 import { SegmentedControl } from '../../../components/ui/SegmentedControl';
@@ -106,7 +107,7 @@ export function UpdatesSection({ onShowWhatsNew }: { onShowWhatsNew: () => void 
             <Modal
                 isOpen={pending !== null}
                 onClose={() => setPending(null)}
-                title={toUnstable ? 'Switch to the Unstable channel?' : 'Switch to the Stable channel?'}
+                title={toUnstable ? 'Switch to the Unstable channel?' : 'Switch to the Stable channel?'} Icon={AlertTriangle} tone="warning"
                 size="md"
                 footer={
                     <>

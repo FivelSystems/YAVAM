@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Globe, Loader2 } from 'lucide-react';
+import { Check, Globe, Loader2, Unplug } from 'lucide-react';
 import clsx from 'clsx';
 import Modal from '../../components/ui/Modal';
 import { Button } from '../../components/ui/Button';
@@ -102,7 +102,7 @@ const Session = ({ pkg, privacy }: { pkg: VarPackage; privacy: CardPrivacy }) =>
         <Modal
             isOpen
             size="lg"
-            title={`Missing for ${shownName(pkg, privacy)}`}
+            title={`Missing for ${shownName(pkg, privacy)}`} Icon={Unplug} tone="danger"
             description="YAVAM looks in your other libraries first, so nothing is downloaded twice."
             onClose={close}
             footer={(

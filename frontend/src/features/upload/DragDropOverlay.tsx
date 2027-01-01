@@ -58,10 +58,10 @@ const DragDropOverlay = ({ onDrop, onWebUpload }: DragDropOverlayProps) => {
     if (!isDragging) return null;
 
     return (
-        <div className="absolute inset-0 z-[70] bg-shade/70 backdrop-blur-sm flex flex-col items-center justify-center border-4 border-accent border-dashed m-4 rounded-xl animate-in fade-in duration-200 pointer-events-none">
+        <div className="absolute inset-0 z-[70] bg-shade/70 backdrop-blur-sm flex flex-col items-center justify-center border-4 border-accent border-dashed m-4 rounded-3xl animate-in fade-in duration-200 pointer-events-none">
             <Upload size={64} className="text-accent-text mb-4 animate-bounce" />
-            <h2 className="text-3xl font-bold text-content mb-2">Drop Packages Here</h2>
-            <p className="text-soft">{isWeb ? "Upload to Server" : "Add .var files to your library"}</p>
+            <h2 className="text-3xl font-bold text-content mb-2">Drop to add</h2>
+            <p className="text-soft">You choose the library next.</p>
         </div>
     );
 };

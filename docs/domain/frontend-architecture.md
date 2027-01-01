@@ -86,8 +86,8 @@ When the Desktop App is minimized to the System Tray, it enters "Suspend Mode" t
 *   **Web Isolation:** Remote web clients are unaffected by this local state change.
 
 ### Setup Wizard (First-Time Onboarding)
-*   **Desktop only.** The `SetupWizard` component MUST NEVER render in a web/browser context.
-*   **Enforcement:** `EmptyState.tsx` guards the wizard behind `if (!window.go)` and shows a "Setup Required — complete on the host machine" message to web clients instead.
+*   **Desktop only.** The `SetupDialog` component MUST NEVER render in a web/browser context.
+*   **Enforcement:** `Dashboard.tsx` renders it only if `isHost()`. Until a library is shared, web clients see `NoLibraryPage` instead.
 *   **Completion:** `FinishSetup()` (Wails → `manager.FinishSetup()` → `config.FinishSetup()`) sets `setupDone: true` in `config.json`.
 *   **Migration:** Existing users with pre-configured libraries but `setupDone: false` are silently migrated on first load by `config.Load()` to prevent the wizard appearing unexpectedly after an update.
 

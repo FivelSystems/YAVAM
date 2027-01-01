@@ -1,4 +1,5 @@
 import { FormEvent, ReactNode, useId, useState } from 'react';
+import { LucideIcon } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import Modal from '../../../components/ui/Modal';
 import { describeBackendError } from '../../../utils/passwordRules';
@@ -6,6 +7,7 @@ import { SettingError } from '../../settings/components/SettingRow';
 
 interface FormDialogProps {
     title: string;
+    Icon: LucideIcon;
     confirmLabel: string;
     cancelLabel?: string;
     isReady?: boolean;
@@ -17,7 +19,7 @@ interface FormDialogProps {
 }
 
 /** A small window that asks something, does one thing and reports a failure in place. */
-export const FormDialog = ({ title, confirmLabel, cancelLabel = 'Cancel', isReady = true, isDangerous = false, onConfirm, onClose, children }: FormDialogProps) => {
+export const FormDialog = ({ title, Icon, confirmLabel, cancelLabel = 'Cancel', isReady = true, isDangerous = false, onConfirm, onClose, children }: FormDialogProps) => {
     const formId = useId();
     const [error, setError] = useState('');
     const [isBusy, setIsBusy] = useState(false);
@@ -42,6 +44,8 @@ export const FormDialog = ({ title, confirmLabel, cancelLabel = 'Cancel', isRead
             isOpen
             onClose={onClose}
             title={title}
+            Icon={Icon}
+            tone={isDangerous ? 'warning' : 'accent'}
             footer={
                 <>
                     <Button variant="secondary" onClick={onClose} autoFocus={isDangerous}>{cancelLabel}</Button>

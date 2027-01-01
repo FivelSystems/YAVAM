@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { MonitorSmartphone } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import Modal from '../../../components/ui/Modal';
 import { usePairingCode } from '../hooks/usePairingCode';
@@ -42,7 +43,7 @@ const PairDevice = ({ address, refresh }: Omit<PairDeviceDialogProps, 'onClose'>
 };
 
 export const PairDeviceDialog = ({ isOpen, onClose, ...pairing }: PairDeviceDialogProps & { isOpen: boolean }) => (
-    <Modal isOpen={isOpen} onClose={onClose} title="Pair a device" footer={<Button onClick={onClose}>Done</Button>}>
+    <Modal isOpen={isOpen} onClose={onClose} title="Pair a device" Icon={MonitorSmartphone} footer={<Button onClick={onClose}>Done</Button>}>
         <PairDevice {...pairing} />
     </Modal>
 );

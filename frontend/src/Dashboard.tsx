@@ -15,7 +15,9 @@ import { usePackageShortcuts } from './features/library/menu/usePackageShortcuts
 import { UploadModal } from './features/upload/UploadModal';
 import { ToastContainer } from './features/layout/ToastContainer';
 import { useScanNotices } from './features/layout/useScanNotices';
-import { EmptyState } from './features/layout/EmptyState';
+import { NoLibraryPage } from './features/library/NoLibraryPage';
+import { SetupDialog } from './features/setup/SetupDialog';
+import { isHost } from './services/host';
 import DragDropOverlay from './features/upload/DragDropOverlay';
 import { useToasts } from './context/ToastContext';
 
@@ -29,6 +31,7 @@ import { ScanOverlay } from './features/layout/ScanOverlay';
 import { JobResultDialog } from './features/jobs/JobResultDialog';
 import { JobsCard } from './features/jobs/JobsCard';
 import { LibraryWindows } from './features/library-manager/LibraryWindows';
+import { useLibraryWindow } from './features/library-manager/LibraryWindowContext';
 import { LockedLibraryPage } from './features/library-manager/LockedLibraryPage';
 import { useSelectionContext } from './context/SelectionContext';
 import { VarPackage } from './types';
@@ -121,7 +124,7 @@ const DashboardContent = () => {
         loading, isCancelling, packages, scanPackages
     } = usePackageContext();
     const {
-        libraries, activeLibraryPath, needsSetup, setNeedsSetup, addLibrary
+        libraries, activeLibraryPath, hostLibrariesLoaded, needsSetup, nameOf
     } = useLibraryContext();
     const {
         filteredPkgs, locatePackage, resolvedLocate
@@ -139,6 +142,13 @@ const DashboardContent = () => {
         isUploadModalOpen, setIsUploadModalOpen,
         uploadQueue, setUploadQueue, handleDrop, handleWebDrop
     } = useDragDrop(activeLibraryPath);
+
+    const { open: openLibraryWindow } = useLibraryWindow();
+    const hasLibrary = libraries.length > 0;
+    const addDroppedFiles = useCallback((paths: string[]) => {
+        if (hasLibrary) handleDrop(paths);
+        else if (isHost() && !needsSetup) openLibraryWindow('add');
+    }, [hasLibrary, needsSetup, handleDrop, openLibraryWindow]);
 
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const [highlightedRequest, setHighlightedRequest] = useState<{ id: string; ts: number } | null>(null);
@@ -184,18 +194,6 @@ const DashboardContent = () => {
         setIsDetailsPanelOpen(true);
     }, [filteredPkgs, setSelectedPackage, setIsDetailsPanelOpen]);
 
-    // -- Early Returns for Setup / Empty States --
-    if (needsSetup) {
-        return (
-            <EmptyState
-                needsSetup={needsSetup}
-                setNeedsSetup={setNeedsSetup}
-                addLibrary={addLibrary}
-                activeLibraryPath={activeLibraryPath}
-            />
-        );
-    }
-
     // -- Render --
     return (
         <div className="flex flex-col h-screen supports-[height:100dvh]:h-[100dvh] bg-canvas bg-glow text-content overflow-hidden font-sans selection:bg-accent/30"
@@ -207,7 +205,7 @@ const DashboardContent = () => {
 
             <div className="flex-1 min-h-0 flex flex-col-reverse md:flex-row overflow-hidden relative">
                 {/* Drag Overlay */}
-                <DragDropOverlay onDrop={handleDrop} />
+                <DragDropOverlay onDrop={addDroppedFiles} />
 
                 <NavigationRail />
 
@@ -216,6 +214,8 @@ const DashboardContent = () => {
                         <SettingsPage layout={layout} privacy={privacy} onShowWhatsNew={showWhatsNew} />
                     ) : screen === 'discover' ? (
                         <DiscoverScreen view={{ viewMode, setViewMode, gridSize, setGridSize }} privacy={shownPrivacy} />
+                    ) : hostLibrariesLoaded && !hasLibrary ? (
+                        <NoLibraryPage />
                     ) : isLocked(activeLibraryPath) ? (
                         <LockedLibraryPage />
                     ) : screen === 'cleanup' ? (
@@ -264,6 +264,7 @@ const DashboardContent = () => {
                 onAppendFiles={() => setUploadQueue([])}
                 libraries={libraries}
                 initialLibrary={activeLibraryPath}
+                nameOf={nameOf}
                 onSuccess={() => { clearSelection(); scanPackages(); }}
             />
 
@@ -275,6 +276,7 @@ const DashboardContent = () => {
                 />
             )}
 
+            {needsSetup && isHost() && <SetupDialog />}
             <LibraryWindows />
             <JobResultDialog privacy={shownPrivacy} />
             <ToastContainer><JobsCard privacy={shownPrivacy} /></ToastContainer>

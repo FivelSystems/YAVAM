@@ -15,6 +15,7 @@ export const SegmentedControl = <T extends string>({ options, value, onChange, a
         {options.map(option => (
             <button
                 key={option.value}
+                type="button"
                 onClick={() => onChange(option.value)}
                 aria-pressed={option.value === value}
                 className={clsx(

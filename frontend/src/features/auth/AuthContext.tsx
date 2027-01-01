@@ -69,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                     setIsAuthenticated(false);
                     setIsGuest(false);
                     // If we have a token but it failed, it might be revoked. Open modal.
-                    openLoginModal(true, "Your session has been revoked by the server.");
+                    openLoginModal(true, "This device was signed out. Your search is still here.");
                 } else {
                     // Server error, keep authenticated if token exists? Or risk it?
                     // Better to assume valid unless 401.

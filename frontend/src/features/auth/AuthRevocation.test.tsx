@@ -66,7 +66,7 @@ describe('AuthProvider session revocation', () => {
 
         await waitFor(() => expect(screen.getByTestId('modal').textContent).toBe('true'));
         expect(screen.getByTestId('authenticated').textContent).toBe('false');
-        expect(screen.getByTestId('message').textContent).toBe('Your session has been revoked by the server.');
+        expect(screen.getByTestId('message').textContent).toBe('This device was signed out. Your search is still here.');
         expect(store.has(TOKEN_KEY)).toBe(false);
         expect(logoutEvents).toBe(1);
     });

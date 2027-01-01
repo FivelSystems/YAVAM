@@ -15,7 +15,7 @@ const SWATCH_CLASS = 'w-4 h-4 rounded-full';
 
 /** The sample sets the theme's own variables, so the usual colour names show that theme inside it. */
 const ThemeTile = ({ theme, isActive, onPick }: ThemeTileProps) => (
-    <button onClick={onPick} aria-pressed={isActive} className="min-w-0 grid gap-1.5 text-sm font-semibold text-soft aria-pressed:text-content rounded-lg">
+    <button type="button" onClick={onPick} aria-pressed={isActive} className="min-w-0 grid gap-1.5 text-sm font-semibold text-soft aria-pressed:text-content rounded-lg">
         <span
             aria-hidden="true"
             style={themeVariables(theme) as CSSProperties}
@@ -34,11 +34,14 @@ const ThemeTile = ({ theme, isActive, onPick }: ThemeTileProps) => (
     </button>
 );
 
-export const ThemePicker = () => {
+const SHORT_LIST_LENGTH = 6;
+
+/** The short list holds only the first themes. */
+export const ThemePicker = ({ isShort = false }: { isShort?: boolean }) => {
     const { theme: active, themes, update } = useAppearance();
     return (
         <div role="group" aria-label="Theme" className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3 p-1">
-            {themes.map(theme => (
+            {(isShort ? themes.slice(0, SHORT_LIST_LENGTH) : themes).map(theme => (
                 <ThemeTile key={theme.id} theme={theme} isActive={theme.id === active.id} onPick={() => update({ themeId: theme.id })} />
             ))}
         </div>

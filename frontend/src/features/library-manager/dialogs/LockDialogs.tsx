@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { KeyRound, Lock } from 'lucide-react';
 import { Input } from '../../../components/ui/Input';
 import { useLibraryContext } from '../../../context/LibraryContext';
 import { useToasts } from '../../../context/ToastContext';
@@ -26,7 +27,7 @@ export const LibraryPasswordDialog = ({ path }: { path: string }) => {
         close();
     };
     return (
-        <FormDialog title={`Password for ${nameOf(path)}`} confirmLabel="Set password" isReady={Boolean(password) && !isTooShort && password === repeated} onConfirm={save} onClose={close}>
+        <FormDialog title={`Password for ${nameOf(path)}`} Icon={KeyRound} confirmLabel="Set password" isReady={Boolean(password) && !isTooShort && password === repeated} onConfirm={save} onClose={close}>
             <p>Other devices need it to open this library, on top of signing in. This computer never asks. Devices that have it open now have to type it too.</p>
             <Input aria-label="New password" placeholder="New password" type="password" autoComplete="new-password" autoFocus value={password} onChange={e => setPassword(e.target.value)} error={isTooShort ? `Use at least ${MIN_LIBRARY_PASSWORD_LENGTH} characters.` : undefined} />
             <Input aria-label="Repeat the password" placeholder="Repeat the password" type="password" autoComplete="new-password" value={repeated} onChange={e => setRepeated(e.target.value)} error={repeated && repeated !== password ? 'The passwords are different.' : undefined} />
@@ -56,7 +57,7 @@ export const UnlockLibraryDialog = ({ path }: { path: string }) => {
         closeAll();
     };
     return (
-        <FormDialog title={`${nameOf(path)} is locked`} confirmLabel="Open library" isReady={Boolean(typed)} onConfirm={unlock} onClose={close}>
+        <FormDialog title={`${nameOf(path)} is locked`} Icon={Lock} confirmLabel="Open library" isReady={Boolean(typed)} onConfirm={unlock} onClose={close}>
             {!hasOwnPassword && <p>Sign in once more to open this one.</p>}
             <label className="grid gap-2 font-semibold text-content">
                 {label}

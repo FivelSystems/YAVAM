@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { Upload } from 'lucide-react';
-import ConfirmationModal from '../../../components/common/ConfirmationModal';
 import { Button } from '../../../components/ui/Button';
 import { useToasts } from '../../../context/ToastContext';
 import { describeBackendError } from '../../../utils/passwordRules';
 import { ResetDialog } from '../components/ResetDialog';
+import { RestoreBackupDialog } from '../components/RestoreBackupDialog';
 import { SavedImagesSetting } from '../components/SavedImagesSetting';
 import { SettingRow, SettingSection } from '../components/SettingRow';
 
@@ -28,10 +27,6 @@ export const DataSection = () => {
         const path = await app.ExportSettings();
         if (path) addToast(`Backup saved to ${path}`, 'success');
     });
-    const restoreBackup = () => {
-        closeDialog();
-        return run('The backup was not restored', app => app.ImportSettings());
-    };
     const openFolder = () => run('The folder could not be opened', app => app.OpenAppDataFolder());
 
     return (
@@ -54,16 +49,7 @@ export const DataSection = () => {
             </SettingSection>
 
             <ResetDialog isOpen={dialog === 'reset'} onClose={closeDialog} />
-            <ConfirmationModal
-                isOpen={dialog === 'restore'}
-                onClose={closeDialog}
-                onConfirm={restoreBackup}
-                title="Restore a backup?"
-                message="Your current settings, libraries, ratings and favourites are replaced with the ones in the backup. YAVAM then restarts."
-                confirmText="Choose a file…"
-                confirmStyle="warning"
-                icon={Upload}
-            />
+            <RestoreBackupDialog isOpen={dialog === 'restore'} onClose={closeDialog} />
         </>
     );
 };

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Archive, Copy, FolderPlus, FolderSync, Unplug } from 'lucide-react';
 import { useLibraryContext } from '../../../context/LibraryContext';
 import { useLibrarySummaries } from '../../../hooks/useLibrarySummaries';
 import { hostApp } from '../../../services/host';
@@ -25,7 +26,7 @@ export const AddLibraryDialog = () => {
         if (await addLibrary(folder.trim(), name.trim())) closeAll();
     };
     return (
-        <FormDialog title="Add a library" confirmLabel="Add and scan" isReady={isNew} onConfirm={add} onClose={close}>
+        <FormDialog title="Add a library" Icon={FolderPlus} confirmLabel="Add and scan" isReady={isNew} onConfirm={add} onClose={close}>
             <FolderField value={folder} onChange={setFolder} />
             <NameField value={name} placeholder={folder ? libraryName(folder) : 'For example, Main'} onChange={setName} />
             <p>Adding a library does not move or copy any file. Other devices can look around in it; you decide about the rest in its settings.</p>
@@ -43,7 +44,7 @@ export const MoveLibraryDialog = ({ path }: LibraryDialogProps) => {
         closeAll();
     };
     return (
-        <FormDialog title={`New folder for ${nameOf(path)}`} confirmLabel="Use this folder" isReady={isNew} onConfirm={move} onClose={close}>
+        <FormDialog title={`New folder for ${nameOf(path)}`} Icon={FolderSync} confirmLabel="Use this folder" isReady={isNew} onConfirm={move} onClose={close}>
             <p>For when you moved the folder yourself. <b className="text-content">YAVAM does not move any file.</b> The name, sharing settings, ratings and favourites stay.</p>
             <div className="grid gap-2"><span className="font-semibold text-content">Now</span><Folder>{path}</Folder></div>
             <FolderField value={folder} onChange={setFolder} />
@@ -63,7 +64,7 @@ export const DuplicateLibraryDialog = ({ path }: LibraryDialogProps) => {
         closeAll();
     };
     return (
-        <FormDialog title={`Duplicate ${nameOf(path)}`} confirmLabel={summary ? `Copy ${formatBytes(summary.bytes, 1)}` : 'Copy'} isReady={isNew && Boolean(name.trim())} onConfirm={duplicate} onClose={close}>
+        <FormDialog title={`Duplicate ${nameOf(path)}`} Icon={Copy} confirmLabel={summary ? `Copy ${formatBytes(summary.bytes, 1)}` : 'Copy'} isReady={isNew && Boolean(name.trim())} onConfirm={duplicate} onClose={close}>
             <p>Copies {summary ? `all ${countOf(summary.count, 'package')}` : 'every package'} to an empty folder and adds it as a new library. The original stays as it is.</p>
             <FolderField value={folder} onChange={setFolder} />
             <NameField value={name} onChange={setName} />
@@ -80,7 +81,7 @@ export const ZipLibraryDialog = ({ path }: LibraryDialogProps) => {
         if (await hostApp().SaveLibraryAsZip(path)) closeAll();
     };
     return (
-        <FormDialog title={`Save ${nameOf(path)} as ZIP`} confirmLabel="Choose where to save…" onConfirm={save} onClose={close}>
+        <FormDialog title={`Save ${nameOf(path)} as ZIP`} Icon={Archive} confirmLabel="Choose where to save…" onConfirm={save} onClose={close}>
             <p>Puts {summary ? `all ${countOf(summary.count, 'package')}` : 'every package'} into one ZIP file{summary && <> of about <b className="text-content">{formatBytes(summary.bytes, 1)}</b></>}. Packages are already compressed, so it does not get smaller.</p>
             <p>This can take a while. You can keep using YAVAM and stop it at any time.</p>
         </FormDialog>
@@ -99,7 +100,7 @@ export const RemoveLibraryDialog = ({ path }: LibraryDialogProps) => {
         else close();
     };
     return (
-        <FormDialog title={`Remove ${name} from YAVAM?`} confirmLabel="Remove from YAVAM" cancelLabel="Keep it" isDangerous onConfirm={remove} onClose={close}>
+        <FormDialog title={`Remove ${name} from YAVAM?`} Icon={Unplug} confirmLabel="Remove from YAVAM" cancelLabel="Keep it" isDangerous onConfirm={remove} onClose={close}>
             <p><b className="text-content">No file is deleted.</b> {summary ? countOf(summary.count, 'package') : 'All packages'} stay in this folder, and VaM keeps loading them:</p>
             <Folder>{path}</Folder>
             <p>Ratings and favourites are kept, so they return if you add the folder again. Its name and sharing settings are forgotten.</p>

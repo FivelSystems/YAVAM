@@ -24,6 +24,7 @@ function renderModal(files: File[]) {
                 onAppendFiles={noop}
                 libraries={[LIBRARY]}
                 initialLibrary={LIBRARY}
+                nameOf={path => path}
                 onSuccess={noop}
             />
             <ToastContainer />
@@ -32,7 +33,7 @@ function renderModal(files: File[]) {
 }
 
 async function startUpload(fileCount: number) {
-    const installButton = await screen.findByRole('button', { name: `Install ${fileCount} Packages` });
+    const installButton = await screen.findByRole('button', { name: `Add ${fileCount} ${fileCount === 1 ? 'file' : 'files'}` });
     await waitFor(() => expect(installButton).toBeEnabled());
     fireEvent.click(installButton);
 }

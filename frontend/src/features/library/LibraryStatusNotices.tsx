@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, FolderPlus, Loader2 } from 'lucide-react';
+import { AlertTriangle, Loader2 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 
 interface ErrorBannerProps {
@@ -30,24 +30,3 @@ export const LibrariesLoadingNotice: React.FC = () => (
     </div>
 );
 
-interface NoLibrariesNoticeProps {
-    onAddLibrary?: () => void;
-}
-
-/** Shown when the host has no libraries; only the desktop app can add one. */
-export const NoLibrariesNotice: React.FC<NoLibrariesNoticeProps> = ({ onAddLibrary }) => (
-    <div className="h-full flex flex-col items-center justify-center gap-4 text-soft p-4 text-center">
-        <FolderPlus size={48} className="opacity-50" />
-        <p className="text-lg font-semibold text-soft">No libraries yet</p>
-        {onAddLibrary ? (
-            <>
-                <p className="text-sm max-w-md">Add the folder that holds your .var packages to get started.</p>
-                <Button variant="primary" size="lg" className="min-h-11 w-full sm:w-auto" onClick={onAddLibrary} icon={<FolderPlus size={18} />}>
-                    Add library
-                </Button>
-            </>
-        ) : (
-            <p className="text-sm max-w-md">Ask whoever runs YAVAM on the host computer to add a library.</p>
-        )}
-    </div>
-);

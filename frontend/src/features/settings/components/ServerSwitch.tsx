@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Unplug } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import Modal from '../../../components/ui/Modal';
 import { useServerContext } from '../../../context/ServerContext';
@@ -27,7 +28,7 @@ export const ServerSwitch = () => {
             <Modal
                 isOpen={cutOff !== null}
                 onClose={keepRunning}
-                title="Stop the web server?"
+                title="Stop the web server?" Icon={Unplug} tone="warning"
                 footer={
                     <>
                         <Button variant="secondary" onClick={keepRunning}>Keep it running</Button>

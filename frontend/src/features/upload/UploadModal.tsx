@@ -1,12 +1,14 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Upload, Trash2, File as FileIcon, RefreshCw, Folder, ChevronDown, CheckCircle, AlertOctagon } from 'lucide-react';
-import { CloseButton } from '../../components/ui/CloseButton';
-import { clsx } from 'clsx';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { Upload } from 'lucide-react';
+import { Button } from '../../components/ui/Button';
+import Modal from '../../components/ui/Modal';
 import { useToasts } from '../../context/ToastContext';
 import { InstallResultView } from '../packages/InstallResultView';
 import { fetchWithAuth } from '../../services/api';
+import { countOf } from '../../utils/countOf';
 import { formatBytes } from '../../utils/format';
+import { SettingError } from '../settings/components/SettingRow';
+import { DropHint, StagedFileRow, TargetChoice } from './UploadParts';
 import { UploadRejectedError, HTTP_UNAUTHORIZED, describeUploadFailure, readServerMessage } from './uploadFailure';
 
 interface UploadModalProps {
@@ -16,12 +18,13 @@ interface UploadModalProps {
     onAppendFiles: (files: (string | File)[]) => void;
     libraries: string[];
     initialLibrary: string; // Default lib
+    nameOf: (library: string) => string;
     onSuccess: () => void;
 }
 
 
 
-export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libraries, initialLibrary, onSuccess }: UploadModalProps) => {
+export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libraries, initialLibrary, nameOf, onSuccess }: UploadModalProps) => {
 
     interface StagedFile {
         id: string; // Unique ID
@@ -39,8 +42,6 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
 
     // Destination Picker
     const [selectedLib, setSelectedLib] = useState(initialLibrary);
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-    const dropdownRef = useRef<HTMLDivElement>(null);
 
     const [diskSpace, setDiskSpace] = useState<{ free: number, total: number } | null>(null);
     const [isCheckingSpace, setIsCheckingSpace] = useState(false);
@@ -98,17 +99,6 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
         });
 
     }, [queue]);
-
-    // Close Dropdown on Click Outside
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-                setIsDropdownOpen(false);
-            }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
 
     // Check Space & Collisions
     const checkContext = async () => {
@@ -372,219 +362,64 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
     const removeFile = (id: string) => {
         setQueue(prev => prev.filter(f => f.id !== id));
     };
+    const finish = () => {
+        onSuccess();
+        onClose();
+    };
+    const close = () => {
+        if (loading) return;
+        if (finishedResult) finish();
+        else onClose();
+    };
 
-    if (!isOpen) return null;
-
-    const getLibName = (path: string) => path.split(/[/\\]/).pop() || path;
+    const problem = validCount === 0 || isCheckingSpace ? ''
+        : isSpaceUnavailable ? 'This library cannot be reached right now.'
+            : isSpaceCritical ? `Not enough space: ${formatBytes(diskSpace.free)} free, ${formatBytes(totalSize)} needed.` : '';
+    const percent = installProgress ? Math.round((installProgress.current / installProgress.total) * 100) : 0;
+    const title = finishedResult ? 'Files added' : loading ? 'Adding files…' : queue.length > 0 ? `Add ${countOf(queue.length, 'file')}` : 'Add files';
 
     return (
-        <AnimatePresence>
-            <div className="fixed inset-0 z-modal flex items-center justify-center bg-shade/70 backdrop-blur-sm p-4">
-                <motion.div
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.95 }}
-                    className="bg-surface rounded-3xl shadow-floating w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh]"
-                    onClick={(e) => e.stopPropagation()}
-                >
-                    {/* Header */}
-                    <div className="p-4 flex justify-between items-center">
-                        <h2 className="text-lg font-bold text-content flex items-center gap-2">
-                            <Upload size={20} className="text-accent-text" />
-                            Upload to Library
-                        </h2>
-                        {!loading && !finishedResult && (
-                            <CloseButton onClick={onClose} />
-                        )}
+        <Modal
+            isOpen={isOpen}
+            onClose={close}
+            showCloseButton={!loading}
+            size="lg"
+            title={title}
+            Icon={Upload}
+            footer={finishedResult || loading ? undefined : (
+                <>
+                    <Button variant="secondary" onClick={onClose}>Cancel</Button>
+                    <Button onClick={handleInstall} disabled={!canInstall}>{validCount > 0 ? `Add ${countOf(validCount, 'file')}` : 'Nothing to add'}</Button>
+                </>
+            )}
+        >
+            {finishedResult ? (
+                <InstallResultView
+                    installed={finishedResult.installed}
+                    skipped={finishedResult.skipped}
+                    errors={finishedResult.errors}
+                    skippedDetails={finishedResult.skippedDetails}
+                    total={queue.length}
+                    onViewLibrary={finish}
+                    onClose={finish}
+                />
+            ) : loading ? (
+                <div className="grid gap-3 py-4 text-sm text-soft">
+                    <div role="progressbar" aria-label="Adding files" aria-valuenow={percent} className="h-2 rounded bg-raised overflow-hidden">
+                        <div className="h-full bg-accent transition-all duration-300 ease-out" style={{ width: `${percent}%` }} />
                     </div>
-
-                    {/* Content Switcher */}
-                    {finishedResult ? (
-                        <div className="flex-1 overflow-hidden p-6">
-                            <InstallResultView
-                                installed={finishedResult.installed}
-                                skipped={finishedResult.skipped}
-                                errors={finishedResult.errors}
-                                skippedDetails={finishedResult.skippedDetails}
-                                total={queue.length} // Total processed (valid + duplicate)
-                                onViewLibrary={() => {
-                                    onSuccess(); // Triggers refresh
-                                    // Could hypothetically navigate, but active lib is already selected lib usually
-                                    onClose();
-                                }}
-                                onClose={() => {
-                                    onSuccess(); // Triggers refresh
-                                    onClose();
-                                }}
-                            />
-                        </div>
-                    ) : (
-                        <div className="flex-1 overflow-hidden flex flex-col p-4 space-y-4">
-                            {/* Unified Location Control Bar */}
-                            <div className="flex bg-content/5 rounded-lg overflow-visible" ref={dropdownRef}>
-                                {/* Library Selector */}
-                                <div className="flex-1 min-w-0 border-r border-line relative">
-                                    <div
-                                        onClick={() => !loading && setIsDropdownOpen(!isDropdownOpen)}
-                                        className={clsx(
-                                            "w-full h-full p-3 flex items-center gap-3 cursor-pointer hover:bg-content/5 transition-colors relative",
-                                            loading && "opacity-50 cursor-not-allowed"
-                                        )}
-                                    >
-                                        <div className="p-2 bg-accent/20 text-accent-text rounded-lg shrink-0">
-                                            <Folder size={20} />
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex items-center gap-2">
-                                                <span className="font-medium text-content truncate">{getLibName(selectedLib)}</span>
-                                                <ChevronDown size={14} className={clsx("text-muted transition-transform", isDropdownOpen && "rotate-180")} />
-                                            </div>
-                                            <div className="text-xs text-muted truncate">{selectedLib}</div>
-                                        </div>
-                                    </div>
-
-                                    {/* Dropdown Menu */}
-                                    {isDropdownOpen && (
-                                        <div className="absolute top-full left-0 right-0 mt-1 bg-float rounded-lg shadow-floating z-20 max-h-48 overflow-y-auto custom-scrollbar">
-                                            {libraries.map(lib => (
-                                                <div
-                                                    key={lib}
-                                                    onClick={() => {
-                                                        setSelectedLib(lib);
-                                                        setIsDropdownOpen(false);
-                                                    }}
-                                                    className="p-3 hover:bg-raised cursor-pointer flex items-center gap-3"
-                                                >
-                                                    <Folder size={16} className={lib.replace(/\\/g, '/').toLowerCase() === selectedLib.replace(/\\/g, '/').toLowerCase() ? "text-accent-text" : "text-muted"} />
-                                                    <div className="min-w-0">
-                                                        <div className={clsx("text-sm font-medium", lib.replace(/\\/g, '/').toLowerCase() === selectedLib.replace(/\\/g, '/').toLowerCase() ? "text-content" : "text-soft")}>
-                                                            {getLibName(lib)}
-                                                        </div>
-                                                        <div className="text-xs text-muted truncate">{lib}</div>
-                                                    </div>
-                                                    {lib.replace(/\\/g, '/').toLowerCase() === selectedLib.replace(/\\/g, '/').toLowerCase() && <CheckCircle size={14} className="text-accent-text ml-auto" />}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* Space Info Section */}
-                                <div className="w-28 sm:w-40 shrink-0 p-3 flex flex-col justify-center bg-canvas/30">
-                                    <div className="flex items-center justify-between mb-1">
-                                        <span className="text-[10px] uppercase font-bold text-muted tracking-wider">Storage</span>
-                                        <button onClick={checkContext} disabled={loading} aria-label="Refresh free space" title="Refresh" className="p-1 -m-1 text-muted hover:text-content">
-                                            <RefreshCw size={12} className={isCheckingSpace ? "animate-spin" : ""} />
-                                        </button>
-                                    </div>
-                                    <div className={clsx(
-                                        "text-sm font-bold truncate flex items-center gap-2",
-                                        !diskSpace ? "text-danger" :
-                                            (diskSpace.free < totalSize) ? "text-danger" : "text-go"
-                                    )}>
-                                        {!diskSpace ? "Unavailable" : formatBytes(diskSpace.free)}
-                                    </div>
-                                    {isSpaceCritical && diskSpace && (
-                                        <div className="text-[10px] text-danger mt-1 leading-tight flex items-center gap-1">
-                                            <AlertOctagon size={10} /> Full
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-
-
-                            {/* Staging List */}
-                            <div className="flex-1 bg-content/5 rounded-lg overflow-y-auto custom-scrollbar p-2 space-y-1 relative">
-                                {queue.length === 0 ? (
-                                    <div className="h-full flex flex-col items-center justify-center text-muted border-2 border-dashed border-line rounded-lg m-2">
-                                        <Upload size={32} className="mb-2 opacity-50" />
-                                        <p>Drop more files here</p>
-                                    </div>
-                                ) : (
-                                    queue.map((f) => (
-                                        <div
-                                            key={f.id}
-                                            className={clsx(
-                                                "flex items-center justify-between p-2 rounded border transition-colors group",
-                                                f.isDuplicate ? "bg-warning/10 border-warning/30" : "bg-surface/50 border-line/50 hover:border-line-strong"
-                                            )}
-                                        >
-                                            <div className="flex items-center gap-3 overflow-hidden">
-                                                <FileIcon size={16} className={f.isDuplicate ? "text-warning" : "text-accent-text"} />
-                                                <div className="min-w-0">
-                                                    <p className={clsx("text-sm truncate", f.isDuplicate ? "text-warning/70" : "text-content")} title={f.name}>
-                                                        {f.name}
-                                                    </p>
-                                                    <div className="flex gap-2 text-[10px] text-muted">
-                                                        <span>{formatBytes(f.size)}</span>
-                                                        {f.isDuplicate && <span className="text-warning font-bold uppercase tracking-wider">Skip</span>}
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {!f.isDuplicate && (
-                                                <button
-                                                    onClick={() => removeFile(f.id)}
-                                                    aria-label={`Remove ${f.name}`}
-                                                    className="shrink-0 p-2 text-muted hover:text-danger md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
-                                                >
-                                                    <Trash2 size={14} />
-                                                </button>
-                                            )}
-                                        </div>
-                                    ))
-                                )}
-                            </div>
-
-                            {/* Queue Stats */}
-                            <div className="flex justify-between items-center text-xs text-muted px-1">
-                                <span>{validCount} files to install {duplicateCount > 0 && `(${duplicateCount} skipped)`}</span>
-                                <span>Total Size: {formatBytes(totalSize)}</span>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Footer Actions (Show if NOT finished) */}
-                    {!finishedResult && (
-                        loading ? (
-                            <div className="p-4 bg-canvas/80 border-t border-line">
-                                <div className="space-y-2">
-                                    <div className="flex justify-between text-xs text-soft uppercase font-bold tracking-wider">
-                                        <span>Installing...</span>
-                                        <span>{installProgress ? Math.round((installProgress.current / installProgress.total) * 100) : 0}%</span>
-                                    </div>
-                                    <div className="h-2 bg-raised rounded-full overflow-hidden">
-                                        <div
-                                            className="h-full bg-accent transition-all duration-300 ease-out"
-                                            style={{ width: `${installProgress ? (installProgress.current / installProgress.total) * 100 : 0}%` }}
-                                        />
-                                    </div>
-                                    <p className="text-center text-xs text-muted">
-                                        {installProgress?.current || 0} / {installProgress?.total || validCount} processed
-                                    </p>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="p-4 flex justify-end gap-3">
-                                <button
-                                    onClick={handleInstall}
-                                    disabled={!canInstall}
-                                    className={clsx(
-                                        "w-full py-3 rounded-lg font-bold text-shadow transition-all shadow-lg flex items-center justify-center gap-2",
-                                        !canInstall
-                                            ? "bg-raised text-muted cursor-not-allowed opacity-50"
-                                            : "bg-gloss hover:brightness-110 text-accent-ink shadow-gloss"
-                                    )}
-                                >
-                                    {isSpaceUnavailable ? "Library Unavailable" :
-                                        isSpaceCritical ? "Insufficient Disk Space" :
-                                            `Install ${validCount} Packages`}
-                                </button>
-                            </div>
-                        )
-                    )}
-                </motion.div>
-            </div>
-        </AnimatePresence>
+                    <p>{installProgress?.current ?? 0} of {countOf(installProgress?.total ?? validCount, 'file')}</p>
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 gap-4 text-sm text-soft">
+                    <DropHint onChoose={addFilesToQueue} />
+                    <TargetChoice libraries={libraries} selected={selectedLib} nameOf={nameOf} onChange={setSelectedLib} />
+                    <ul className="grid grid-cols-1 gap-1">
+                        {queue.map(file => <StagedFileRow key={file.id} name={file.name} size={file.size} isDuplicate={Boolean(file.isDuplicate)} onRemove={() => removeFile(file.id)} />)}
+                    </ul>
+                    {problem && <SettingError>{problem}</SettingError>}
+                </div>
+            )}
+        </Modal>
     );
 };

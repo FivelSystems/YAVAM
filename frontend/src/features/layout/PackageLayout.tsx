@@ -7,13 +7,11 @@ import { SelectionBar } from '../library/SelectionBar';
 import { Pagination } from '../../components/common/Pagination';
 import { PackageDetailsPanel } from '../library/details/PackageDetailsPanel';
 import { ScanHoldNotice, ScanPendingNotice } from '../library/ScanGridNotices';
-import { ErrorBanner, LibrariesLoadingNotice, NoLibrariesNotice } from '../library/LibraryStatusNotices';
+import { ErrorBanner, LibrariesLoadingNotice } from '../library/LibraryStatusNotices';
 import { usePackageContext } from '../../context/PackageContext';
 import { useFilterContext } from '../../context/FilterContext';
 import { useSelectionContext } from '../../context/SelectionContext';
 import { useLibraryContext } from '../../context/LibraryContext';
-import { isHost } from '../../services/host';
-import { useLibraryWindow } from '../library-manager/LibraryWindowContext';
 import { useActionContext } from '../../context/ActionContext';
 import { useToasts } from '../../context/ToastContext';
 import { useIsPhone } from '../../hooks/useIsPhone';
@@ -54,10 +52,9 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
         isSelecting, toggleSelected, handlePackageClick, handleContextMenu, handleLongPress, setSelectedIds, setContextMenu, navigate
     } = useSelectionContext();
     const {
-        activeLibraryPath, openLibrary, libraries, hostLibrariesLoaded,
+        activeLibraryPath, openLibrary, hostLibrariesLoaded,
         libraryLoadFailed, reloadHostLibraries, nameOf, libraryOf, isMixed
     } = useLibraryContext();
-    const { open: openLibraryWindow } = useLibraryWindow();
     const { setPackageRating, setPackageFavorite, togglePackage } = useActionContext();
     const { addToast } = useToasts();
 
@@ -253,7 +250,6 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
 
                 <div ref={scrollContainerRef} className="flex-1 overflow-auto custom-scrollbar [mask-image:linear-gradient(#000_calc(100%-28px),transparent)]">
                     {!hostLibrariesLoaded ? (libraryLoadFailed ? null : <LibrariesLoadingNotice />)
-                    : libraries.length === 0 ? <NoLibrariesNotice onAddLibrary={isHost() ? () => openLibraryWindow('add') : undefined} />
                     : scanSlots.phase === 'held' ? <ScanHoldNotice stages={scanStages} name={nameOf(activeLibraryPath)} onStop={() => void cancelScan()} /> : <CardGrid
                         packages={currentSlice}
                         currentPath={activeLibraryPath}
