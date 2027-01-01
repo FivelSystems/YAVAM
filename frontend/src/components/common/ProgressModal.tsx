@@ -18,7 +18,7 @@ export const ProgressModal: React.FC<ProgressModalProps> = ({ isOpen, current, t
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.95 }}
-                        className="bg-canvas border border-line rounded-lg p-6 shadow-xl w-80 flex flex-col items-center"
+                        className="bg-surface rounded-3xl p-6 shadow-floating w-80 flex flex-col items-center"
                     >
                         <Loader2 className="w-10 h-10 text-accent-text animate-spin mb-4" />
                         <h3 className="text-lg font-semibold text-content mb-2">{message}</h3>

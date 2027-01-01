@@ -40,7 +40,7 @@ const CleanupWorkspace = ({ libraryPath, privacy, onReview }: CleanupWorkspacePr
     return (
         <>
             <div className="flex-1 min-h-0 flex flex-col md:flex-row max-md:overflow-y-auto">
-                <aside className="shrink-0 md:w-72 md:overflow-y-auto custom-scrollbar p-3 md:p-4 grid content-start gap-4 md:border-r border-line">
+                <aside className="shrink-0 md:w-72 md:overflow-y-auto custom-scrollbar px-3 pb-3 md:pl-6 md:pr-3 md:pb-4 grid content-start gap-4">
                     <KindPicker selection={selection} active={kind} onPick={setChosenKind} />
                     {shown.length > 0 && (
                         <>
@@ -58,11 +58,11 @@ const CleanupWorkspace = ({ libraryPath, privacy, onReview }: CleanupWorkspacePr
                         <button onClick={clearIgnored} className="text-left text-xs text-accent-text hover:underline">{countOf(ignoredCount, 'package')} never suggested. Suggest again</button>
                     )}
                 </aside>
-                <div className="md:flex-1 min-w-0 md:overflow-y-auto custom-scrollbar p-3 md:p-4">
+                <div className="md:flex-1 min-w-0 md:overflow-y-auto custom-scrollbar px-3 pb-6 md:px-4 md:pr-6 md:pb-10 md:[mask-image:linear-gradient(#000_calc(100%-28px),transparent)]">
                     <FindingList key={kind} kind={kind} selection={selection} libraryPath={libraryPath} privacy={privacy} />
                 </div>
             </div>
-            <footer className="shrink-0 flex items-center gap-3 px-3 md:px-4 py-3 bg-surface border-t border-line">
+            <footer className="shrink-0 flex items-center gap-3 mx-3 md:mx-6 mb-1 md:mb-3.5 py-2 pl-5 pr-2 rounded-3xl bg-float shadow-floating">
                 <p aria-live="polite" className="flex-1 min-w-0 text-sm text-soft">
                     {picked.length === 0 ? 'Nothing picked' : `${countOf(picked.length, 'file')} to delete, ${formatBytes(pickedBytes, 1)}`}
                 </p>
@@ -113,13 +113,13 @@ export const CleanupScreen = ({ privacy }: { privacy: RowPrivacy }) => {
 
     return (
         <main aria-label="Cleanup" className="flex-1 min-h-0 flex flex-col">
-            <header className="shrink-0 flex items-center gap-3 px-3 md:px-4 py-3 bg-surface border-b border-line shadow-md">
+            <header className="shrink-0 flex items-center gap-3 px-3 md:px-6 py-2.5 md:py-3">
                 {isPhone && <LibrarySwitcher />}
                 <div className="min-w-0 flex-1">
-                    <h1 className="text-lg leading-6 font-semibold text-content">Cleanup</h1>
-                    <p className="truncate text-xs text-muted" title={activeLibraryPath}>{label} · {countOf(packages.length, 'package')}</p>
+                    <h1 className="text-2xl md:text-[30px] leading-9 font-semibold text-content">Cleanup</h1>
+                    <p className="truncate text-sm text-soft" title={activeLibraryPath}>{label} · {countOf(packages.length, 'package')}</p>
                 </div>
-                <button onClick={() => void scanPackages()} disabled={loading} aria-label="Scan again" title="Scan again" className="w-10 h-10 shrink-0 grid place-items-center rounded-lg text-soft hover:text-content hover:bg-raised disabled:opacity-40"><RefreshCw size={18} /></button>
+                <button onClick={() => void scanPackages()} disabled={loading} aria-label="Scan again" title="Scan again" className="w-10 h-10 shrink-0 grid place-items-center rounded-full text-soft hover:text-content hover:bg-content/10 disabled:opacity-40"><RefreshCw size={18} /></button>
             </header>
             {renderBody()}
             <CleanupReviewModal removals={removals} libraryPath={activeLibraryPath} libraryLabel={label} privacy={privacy} onConfirm={confirm} onClose={() => setRemovals(null)} />

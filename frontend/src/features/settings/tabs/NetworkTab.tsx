@@ -154,7 +154,7 @@ const NetworkTab = ({
                 {/* Manual Control (Start/Stop) - Custom Group */}
                 <motion.div
                     variants={item}
-                    className="bg-surface rounded-xl p-4 border border-line flex flex-col md:flex-row items-start md:items-center justify-between gap-4 md:gap-0"
+                    className="bg-content/5 rounded-xl p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 md:gap-0"
                 >
                     <div>
                         <div className="flex items-center gap-2 mb-1">
@@ -179,7 +179,7 @@ const NetworkTab = ({
                         ) : (
                             <button
                                 onClick={handleStop}
-                                className="px-4 py-2 bg-danger/15 hover:bg-danger/25 border border-danger/10 text-danger rounded-lg text-xs font-bold uppercase transition-colors flex items-center gap-2"
+                                className="px-4 py-2 bg-danger/15 hover:bg-danger/25 text-danger rounded-lg text-xs font-bold uppercase transition-colors flex items-center gap-2"
                             >
                                 <Square size={14} fill="currentColor" /> Stop Server
                             </button>
@@ -283,7 +283,7 @@ const NetworkTab = ({
                                 <p className="text-xs text-muted italic">No active sessions.</p>
                             ) : (
                                 sessions.map((session) => (
-                                    <div key={session.id} className="bg-surface border border-line rounded-lg p-3 flex items-center justify-between">
+                                    <div key={session.id} className="bg-content/5 rounded-lg p-3 flex items-center justify-between">
                                         <div className="flex items-center gap-3">
                                             <div className="w-8 h-8 rounded-full bg-accent/20 text-accent-text flex items-center justify-center">
                                                 <Network size={16} />

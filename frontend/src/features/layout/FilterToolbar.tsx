@@ -51,7 +51,7 @@ const AttentionButton = () => {
         >
             <AlertTriangle size={15} />
             <span className="tabular-nums">{total.toLocaleString()}</span>
-            <span className="hidden min-[1100px]:inline">need attention</span>
+            <span className="hidden min-[1280px]:inline">need attention</span>
         </button>
     );
 };
@@ -123,7 +123,7 @@ export const FilterToolbar = ({ viewMode, setViewMode, gridSize, setGridSize }: 
                                     onChange={e => setGridSize(Number(e.target.value))}
                                     aria-label="Image size"
                                     title="Image size"
-                                    className="hidden min-[1100px]:block w-24 cursor-pointer"
+                                    className="hidden min-[1280px]:block w-24 cursor-pointer"
                                 />
                             )}
                             <ScanControls />

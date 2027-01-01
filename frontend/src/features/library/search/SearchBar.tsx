@@ -274,7 +274,7 @@ export const SearchBar = () => {
                     )}
                 >
                     <SlidersHorizontal size={16} />
-                    <span className="hidden min-[1100px]:inline">Filters</span>
+                    <span className="hidden min-[1280px]:inline">Filters</span>
                 </button>
             </div>
             <TermRuler terms={terms} rulerRef={rulerRef} />

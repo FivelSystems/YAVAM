@@ -12,8 +12,8 @@ const MissingDepsModal = ({ isOpen, onClose, pkgName, missingDeps }: MissingDeps
 
     return (
         <div className="fixed inset-0 bg-shade/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-surface border border-line rounded-xl shadow-2xl max-w-lg w-full flex flex-col max-h-[80vh]">
-                <div className="p-4 border-b border-line flex justify-between items-center">
+            <div className="bg-surface rounded-3xl shadow-floating max-w-lg w-full flex flex-col max-h-[80vh]">
+                <div className="p-4 flex justify-between items-center">
                     <h2 className="text-lg font-bold text-content flex items-center gap-2">
                         <AlertCircle className="text-danger" size={20} />
                         Missing Dependencies
@@ -29,7 +29,7 @@ const MissingDepsModal = ({ isOpen, onClose, pkgName, missingDeps }: MissingDeps
                     </p>
                     <div className="space-y-2">
                         {missingDeps.map((dep, idx) => (
-                            <div key={idx} className="bg-canvas/50 p-2 rounded border border-line font-mono text-sm text-danger flex items-center gap-2">
+                            <div key={idx} className="bg-content/5 p-2 rounded font-mono text-sm text-danger flex items-center gap-2">
                                 <span className="w-1.5 h-1.5 rounded-full bg-danger"></span>
                                 {dep}
                             </div>
@@ -37,10 +37,10 @@ const MissingDepsModal = ({ isOpen, onClose, pkgName, missingDeps }: MissingDeps
                     </div>
                 </div>
 
-                <div className="p-4 border-t border-line flex justify-end">
+                <div className="p-4 flex justify-end">
                     <button
                         onClick={onClose}
-                        className="px-4 py-2 bg-raised hover:bg-float text-content rounded transition-colors"
+                        className="px-4 py-2 bg-content/10 hover:bg-content/15 text-content rounded-xl font-display transition-colors"
                     >
                         Close
                     </button>

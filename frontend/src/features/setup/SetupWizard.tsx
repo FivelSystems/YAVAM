@@ -99,7 +99,7 @@ const SetupWizard = ({ onComplete }: SetupWizardProps) => {
             <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-surface rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-line"
+                className="bg-surface rounded-3xl shadow-floating w-full max-w-lg overflow-hidden"
             >
                 {/* Header */}
                 <div className="bg-gloss p-6 text-center relative overflow-hidden">
@@ -135,12 +135,12 @@ const SetupWizard = ({ onComplete }: SetupWizardProps) => {
                                 <div className="space-y-2">
                                     <label className="text-xs font-bold text-muted uppercase">Library Folder</label>
                                     <div className="flex gap-2">
-                                        <div className="flex-1 bg-canvas border border-line rounded-lg px-4 py-3 text-sm text-soft font-mono truncate">
+                                        <div className="flex-1 bg-content/5 rounded-lg px-4 py-3 text-sm text-soft font-mono truncate">
                                             {libraryPath || "Select a folder..."}
                                         </div>
                                         <button
                                             onClick={handleSelectLibrary}
-                                            className="px-4 py-2 bg-raised hover:bg-float text-content rounded-lg transition-colors border border-line-strong"
+                                            className="px-4 py-2 bg-content/10 hover:bg-content/15 text-content rounded-lg transition-colors"
                                         >
                                             <Folder size={18} />
                                         </button>
@@ -294,7 +294,7 @@ const SetupWizard = ({ onComplete }: SetupWizardProps) => {
                                     </p>
                                 </div>
 
-                                <div className="bg-raised/30 rounded-xl p-4 border border-line/50">
+                                <div className="bg-content/5 rounded-xl p-4">
                                     <div className="flex items-center justify-between">
                                         <div>
                                             <h4 className="text-base font-medium text-content">Enable Web Server</h4>
@@ -326,7 +326,7 @@ const SetupWizard = ({ onComplete }: SetupWizardProps) => {
                                                     type="text"
                                                     value={serverPort}
                                                     onChange={(e) => setServerPort(e.target.value)}
-                                                    className="bg-canvas border border-line rounded-lg px-3 py-2 text-sm text-content w-24 text-center focus:outline-none focus:border-accent font-mono"
+                                                    className="bg-content/5 rounded-lg px-3 py-2 text-sm text-content w-24 text-center focus:outline-none focus:border-accent font-mono"
                                                 />
                                             </div>
 

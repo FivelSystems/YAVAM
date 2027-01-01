@@ -34,7 +34,7 @@ export const OptimizationProgressModal = ({
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.9 }}
-                className="bg-surface border border-line rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col"
+                className="bg-surface rounded-3xl shadow-floating w-full max-w-md overflow-hidden flex flex-col"
             >
                 <div className="p-6 flex flex-col items-center text-center">
                     {completed ? (
@@ -102,7 +102,7 @@ export const OptimizationProgressModal = ({
 
                     {/* Error Log */}
                     {errors.length > 0 && completed && (
-                        <div className="w-full bg-danger/5 border border-danger/20 rounded-lg p-3 text-left mb-6 max-h-32 overflow-y-auto">
+                        <div className="w-full bg-danger/5 rounded-lg p-3 text-left mb-6 max-h-32 overflow-y-auto">
                             <p className="text-xs font-bold text-danger mb-2">Error Log:</p>
                             {errors.map((e, i) => (
                                 <div key={i} className="text-xs text-danger font-mono truncate">{e}</div>
@@ -113,7 +113,7 @@ export const OptimizationProgressModal = ({
                     {completed && (
                         <button
                             onClick={onClose}
-                            className="w-full py-3 bg-gloss shadow-gloss hover:brightness-110 text-accent-ink rounded-lg font-medium transition-colors"
+                            className="w-full py-3 bg-gloss shadow-gloss hover:brightness-110 text-accent-ink rounded-xl font-display font-medium transition-colors"
                         >
                             Okay, Close
                         </button>

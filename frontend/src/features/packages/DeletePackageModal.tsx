@@ -123,10 +123,10 @@ export const DeletePackageModal = ({ isOpen, onClose, onConfirm, packagesToDelet
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-shade/70 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-            <div className="bg-canvas rounded-xl border border-line w-full max-w-2xl flex flex-col shadow-2xl relative overflow-hidden">
+            <div className="bg-surface rounded-3xl w-full max-w-2xl flex flex-col shadow-floating relative overflow-hidden">
 
                 {/* Header */}
-                <div className="p-5 border-b border-line flex items-start justify-between bg-canvas/50">
+                <div className="p-5 flex items-start justify-between">
                     <div className="flex gap-4">
                         <div className={clsx("p-3 rounded-xl flex items-center justify-center", mode === 'purge_all' ? "bg-danger/20 text-danger" : "bg-surface text-soft")}>
                             {mode === 'purge_all' ? <ShieldAlert size={28} /> : <Trash2 size={28} />}
@@ -151,7 +151,7 @@ export const DeletePackageModal = ({ isOpen, onClose, onConfirm, packagesToDelet
                         <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-2 block">Deletion Mode</label>
                         <button
                             onClick={() => setIsMenuOpen(!isMenuOpen)}
-                            className="w-full flex items-center justify-between p-4 bg-surface border border-line rounded-lg hover:border-line-strong transition-all text-left group"
+                            className="w-full flex items-center justify-between p-4 bg-content/5 rounded-lg hover:border-line-strong transition-all text-left group"
                         >
                             <div>
                                 <div className="font-bold text-content flex items-center gap-2">
@@ -176,7 +176,7 @@ export const DeletePackageModal = ({ isOpen, onClose, onConfirm, packagesToDelet
 
                         {/* Dropdown Menu */}
                         {isMenuOpen && (
-                            <div className="absolute top-full left-0 right-0 mt-2 bg-surface border border-line rounded-xl shadow-xl overflow-hidden animate-in fade-in slide-in-from-top-2">
+                            <div className="absolute top-full left-0 right-0 mt-2 bg-float rounded-xl shadow-floating overflow-hidden animate-in fade-in slide-in-from-top-2">
                                 {options.map(opt => (
                                     <button
                                         key={opt.id}
@@ -200,8 +200,8 @@ export const DeletePackageModal = ({ isOpen, onClose, onConfirm, packagesToDelet
                     </div>
 
                     {/* Stats & List */}
-                    <div className="bg-canvas/30 rounded-xl border border-line/50 flex flex-col h-48">
-                        <div className="p-3 border-b border-line flex items-center justify-between text-xs text-soft bg-canvas/30">
+                    <div className="bg-content/5 rounded-xl flex flex-col h-48">
+                        <div className="p-3 flex items-center justify-between text-xs text-soft">
                             <span>Packages to delete ({filesToDelete.length})</span>
                             <div className="flex items-center gap-2 text-soft">
                                 <HardDrive size={14} className="text-accent-text" />
@@ -232,7 +232,7 @@ export const DeletePackageModal = ({ isOpen, onClose, onConfirm, packagesToDelet
 
                     {/* Warning for Force Purge */}
                     {mode === 'purge_all' && (
-                        <div className="flex items-start gap-3 p-3 bg-danger/10 border border-danger/20 rounded-lg">
+                        <div className="flex items-start gap-3 p-3 bg-danger/10 rounded-lg">
                             <AlertTriangle className="text-danger shrink-0 mt-0.5" size={16} />
                             <p className="text-xs text-danger">
                                 <b>Warning:</b> You are about to delete packages that may be used by other scenes or presets. This will likely break content in your library.
@@ -243,7 +243,7 @@ export const DeletePackageModal = ({ isOpen, onClose, onConfirm, packagesToDelet
                 </div>
 
                 {/* Footer */}
-                <div className="p-5 border-t border-line bg-canvas flex justify-end gap-3">
+                <div className="p-5 flex justify-end gap-3">
                     <button
                         onClick={onClose}
                         className="px-5 py-2.5 rounded-lg text-sm font-medium text-soft hover:text-content hover:bg-surface transition-colors"

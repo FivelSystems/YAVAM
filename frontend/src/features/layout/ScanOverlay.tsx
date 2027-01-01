@@ -17,7 +17,7 @@ export const ScanOverlay: React.FC<ScanOverlayProps> = ({ isCancelling }) => {
                         initial={{ opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0 }}
-                        className="bg-surface border-2 border-line-strong rounded-xl p-8 flex flex-col items-center gap-4 shadow-2xl min-w-[320px]"
+                        className="bg-surface rounded-3xl p-8 flex flex-col items-center gap-4 shadow-floating min-w-[320px]"
                     >
                         <div className="animate-spin text-soft">
                             <RefreshCw size={48} />

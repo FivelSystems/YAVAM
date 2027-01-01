@@ -383,11 +383,11 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.95 }}
-                    className="bg-surface border border-line rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh]"
+                    className="bg-surface rounded-3xl shadow-floating w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh]"
                     onClick={(e) => e.stopPropagation()}
                 >
                     {/* Header */}
-                    <div className="p-4 border-b border-line flex justify-between items-center bg-canvas/50">
+                    <div className="p-4 flex justify-between items-center">
                         <h2 className="text-lg font-bold text-content flex items-center gap-2">
                             <Upload size={20} className="text-accent-text" />
                             Upload to Library
@@ -422,7 +422,7 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
                     ) : (
                         <div className="flex-1 overflow-hidden flex flex-col p-4 space-y-4">
                             {/* Unified Location Control Bar */}
-                            <div className="flex bg-canvas/50 border border-line rounded-lg overflow-visible" ref={dropdownRef}>
+                            <div className="flex bg-content/5 rounded-lg overflow-visible" ref={dropdownRef}>
                                 {/* Library Selector */}
                                 <div className="flex-1 border-r border-line relative">
                                     <div
@@ -446,7 +446,7 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
 
                                     {/* Dropdown Menu */}
                                     {isDropdownOpen && (
-                                        <div className="absolute top-full left-0 right-0 mt-1 bg-surface border border-line rounded-lg shadow-xl z-20 max-h-48 overflow-y-auto custom-scrollbar">
+                                        <div className="absolute top-full left-0 right-0 mt-1 bg-float rounded-lg shadow-floating z-20 max-h-48 overflow-y-auto custom-scrollbar">
                                             {libraries.map(lib => (
                                                 <div
                                                     key={lib}
@@ -495,7 +495,7 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
 
 
                             {/* Staging List */}
-                            <div className="flex-1 bg-canvas/50 rounded-lg border border-line overflow-y-auto custom-scrollbar p-2 space-y-1 relative">
+                            <div className="flex-1 bg-content/5 rounded-lg overflow-y-auto custom-scrollbar p-2 space-y-1 relative">
                                 {queue.length === 0 ? (
                                     <div className="h-full flex flex-col items-center justify-center text-muted border-2 border-dashed border-line rounded-lg m-2">
                                         <Upload size={32} className="mb-2 opacity-50" />
@@ -565,7 +565,7 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
                                 </div>
                             </div>
                         ) : (
-                            <div className="p-4 border-t border-line bg-canvas/50 flex justify-end gap-3">
+                            <div className="p-4 flex justify-end gap-3">
                                 <button
                                     onClick={handleInstall}
                                     disabled={!canInstall}

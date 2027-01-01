@@ -31,7 +31,7 @@ export const SortMenu = () => {
                 className="h-10 px-3.5 inline-flex items-center gap-2 rounded-xl font-display font-medium text-sm text-soft hover:text-content hover:bg-content/10 transition-colors"
             >
                 <ArrowUpDown size={17} />
-                <span className="hidden min-[1100px]:inline whitespace-nowrap">{current}</span>
+                <span className="hidden min-[1280px]:inline whitespace-nowrap">{current}</span>
             </button>
             <Popover isOpen={isOpen} title="Sort" onClose={() => setIsOpen(false)} triggerRef={triggerRef} align="right" className="w-52">
                 <div className="p-2 max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))]">

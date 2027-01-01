@@ -42,7 +42,7 @@ function FormErrorNotice({ error }: { error: FormError }) {
     return (
         <div
             role="alert"
-            className={`flex items-start gap-3 text-sm p-4 rounded-lg ${isRateLimit ? 'bg-warning/10 border border-warning/20 text-warning' : 'bg-danger/10 border border-danger/20 text-danger'}`}
+            className={`flex items-start gap-3 text-sm p-4 rounded-lg ${isRateLimit ? 'bg-warning/10 text-warning' : 'bg-danger/10 text-danger'}`}
         >
             {isRateLimit ? <Timer className="w-5 h-5 shrink-0" /> : <AlertCircle className="w-5 h-5 shrink-0" />}
             <div>

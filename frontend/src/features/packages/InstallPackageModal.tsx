@@ -189,10 +189,10 @@ export const InstallPackageModal = ({ isOpen, onClose, packages, allPackages, li
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.95 }}
-                    className="bg-surface border border-line rounded-xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]"
+                    className="bg-surface rounded-3xl shadow-floating w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]"
                 >
                     {/* Header */}
-                    <div className="p-4 border-b border-line flex justify-between items-center bg-canvas/50">
+                    <div className="p-4 flex justify-between items-center">
                         <h2 className="text-lg font-bold text-content flex items-center gap-2">
                             <Download size={20} className="text-accent-text" />
                             Install to {selectedLib ? selectedLib.split(/[/\\]/).pop() : "Library"}
@@ -249,7 +249,7 @@ export const InstallPackageModal = ({ isOpen, onClose, packages, allPackages, li
                                 </div>
 
                                 {/* Current File Status */}
-                                <div className="w-full max-w-xs bg-canvas/50 rounded-lg border border-line/50 p-3 flex items-center gap-3">
+                                <div className="w-full max-w-xs bg-content/5 rounded-lg p-3 flex items-center gap-3">
                                     <div className="shrink-0">
                                         <Loader2 className="text-accent-text animate-spin" size={16} />
                                     </div>
@@ -263,7 +263,7 @@ export const InstallPackageModal = ({ isOpen, onClose, packages, allPackages, li
                         ) : (
                             <div className="space-y-6 overflow-y-auto custom-scrollbar pr-2 pb-2">
                                 {/* Source Summary & Required Space */}
-                                <div className="bg-canvas/50 rounded-lg border border-line/50 p-4 flex items-center justify-between gap-4">
+                                <div className="bg-content/5 rounded-lg p-4 flex items-center justify-between gap-4">
                                     <div className="flex items-center gap-3">
                                         <div className="p-2 bg-accent/20 text-accent-text rounded-lg">
                                             <Library size={20} />
@@ -327,7 +327,7 @@ export const InstallPackageModal = ({ isOpen, onClose, packages, allPackages, li
                                     {isDestinationsOpen && (
                                         <div className="space-y-2 max-h-64 overflow-y-auto custom-scrollbar pr-1">
                                             {availableLibraries.length === 0 ? (
-                                                <div className="text-center p-4 text-muted italic bg-canvas/30 rounded border border-line border-dashed">
+                                                <div className="text-center p-4 text-muted italic bg-content/5 rounded">
                                                     No other libraries configured.
                                                 </div>
                                             ) : [...availableLibraries].sort((a, b) => {
@@ -427,7 +427,7 @@ export const InstallPackageModal = ({ isOpen, onClose, packages, allPackages, li
 
                     {/* Footer - HIDE when loading/installing OR when showing result */}
                     {!loading && !installResult && (
-                        <div className="p-4 border-t border-line bg-canvas/50 flex gap-3">
+                        <div className="p-4 flex gap-3">
                             <button
                                 onClick={handleInstall}
                                 disabled={!selectedLib || loading || hasInsufficientSpace}

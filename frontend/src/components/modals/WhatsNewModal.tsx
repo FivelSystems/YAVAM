@@ -31,9 +31,9 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({ isOpen, onClose, c
                         exit={{ opacity: 0, scale: 0.95, y: 20 }}
                         className="fixed inset-0 flex items-center justify-center z-[60] pointer-events-none p-4"
                     >
-                        <div className="bg-canvas border border-line/50 rounded-xl shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col pointer-events-auto overflow-hidden">
+                        <div className="bg-surface rounded-3xl shadow-floating w-full max-w-2xl max-h-[80vh] flex flex-col pointer-events-auto overflow-hidden">
                             {/* Header */}
-                            <div className="flex items-center justify-between p-6 border-b border-line bg-canvas/50 relative overflow-hidden">
+                            <div className="flex items-center justify-between p-6 relative overflow-hidden">
                                 {/* Decor */}
                                 <div className="absolute top-0 left-0 w-full h-1 bg-accent/50" />
 
@@ -61,10 +61,10 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({ isOpen, onClose, c
                             </div>
 
                             {/* Footer */}
-                            <div className="p-6 border-t border-line bg-canvas/50 flex justify-end">
+                            <div className="p-6 flex justify-end">
                                 <button
                                     onClick={onClose}
-                                    className="px-6 py-2.5 bg-raised hover:bg-float text-content rounded-lg font-medium transition-all active:scale-95"
+                                    className="px-6 py-2.5 bg-content/10 hover:bg-content/15 text-content rounded-xl font-display font-medium transition-all active:scale-95"
                                 >
                                     Close
                                 </button>

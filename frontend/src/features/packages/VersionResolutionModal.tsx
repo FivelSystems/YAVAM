@@ -54,7 +54,7 @@ const VersionResolutionModal = ({ isOpen, onClose, duplicates, onResolve, onMerg
     if (hasExactDuplicates) {
         return (
             <div className="fixed inset-0 bg-shade/70 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
-                <div className="bg-surface border border-duplicate/50 rounded-xl shadow-2xl max-w-md w-full flex flex-col p-6 text-center">
+                <div className="bg-surface rounded-3xl shadow-floating max-w-md w-full flex flex-col p-6 text-center">
                     <div className="mx-auto bg-duplicate/20 p-4 rounded-full mb-4">
                         <CheckCircle size={48} className="text-duplicate" />
                     </div>
@@ -82,8 +82,8 @@ const VersionResolutionModal = ({ isOpen, onClose, duplicates, onResolve, onMerg
 
     return (
         <div className="fixed inset-0 bg-shade/70 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
-            <div className="bg-surface border border-line rounded-xl shadow-2xl max-w-2xl w-full flex flex-col max-h-[80vh]">
-                <div className="p-4 border-b border-line flex justify-between items-center bg-warning/10">
+            <div className="bg-surface rounded-3xl shadow-floating max-w-2xl w-full flex flex-col max-h-[80vh]">
+                <div className="p-4 flex justify-between items-center">
                     <h2 className="text-lg font-bold text-warning flex items-center gap-2">
                         <AlertTriangle size={20} />
                         Resolve Multiple Versions
@@ -114,7 +114,7 @@ const VersionResolutionModal = ({ isOpen, onClose, duplicates, onResolve, onMerg
                                 <div
                                     key={pkg.filePath}
                                     onClick={() => onResolve(pkg)}
-                                    className="bg-canvas/50 p-3 rounded-lg border border-line hover:border-accent hover:bg-surface/80 transition-all cursor-pointer flex justify-between items-center group active:scale-[0.98]"
+                                    className="bg-content/5 p-3 rounded-lg hover:border-accent hover:bg-content/10 transition-all cursor-pointer flex justify-between items-center group active:scale-[0.98]"
                                 >
                                     <div className="min-w-0 pr-4">
                                         <div className="font-bold text-content truncate text-base flex items-center gap-2">
@@ -126,7 +126,7 @@ const VersionResolutionModal = ({ isOpen, onClose, duplicates, onResolve, onMerg
                                             )}
                                         </div>
                                         <div className="text-xs text-soft mt-0.5 flex items-center gap-2">
-                                            <span className="bg-surface px-1.5 py-0.5 rounded text-soft border border-line">
+                                            <span className="bg-content/5 px-1.5 py-0.5 rounded text-soft">
                                                 v{pkg.meta.version || '?'}
                                             </span>
                                             <span className="truncate">{pkg.meta.creator}</span>
@@ -146,7 +146,7 @@ const VersionResolutionModal = ({ isOpen, onClose, duplicates, onResolve, onMerg
                     </div>
                 </div>
 
-                <div className="p-4 border-t border-line flex justify-end">
+                <div className="p-4 flex justify-end">
                     <button
                         onClick={onClose}
                         className="px-4 py-2 text-soft hover:text-content transition-colors text-sm"

@@ -18,7 +18,7 @@ export function UpgradeModal({ open, version, onUpdate, onCancel, downloading }:
                         initial={{ opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.9 }}
-                        className="bg-surface border border-line rounded-xl shadow-2xl p-6 w-full max-w-md"
+                        className="bg-surface rounded-3xl shadow-floating p-6 w-full max-w-md"
                     >
                         {!downloading ? (
                             <>
@@ -37,7 +37,7 @@ export function UpgradeModal({ open, version, onUpdate, onCancel, downloading }:
                                 <div className="flex justify-end gap-3">
                                     <button
                                         onClick={onCancel}
-                                        className="px-4 py-2 rounded-lg bg-raised hover:bg-float text-soft transition-colors"
+                                        className="px-4 py-2 rounded-lg bg-content/10 hover:bg-content/15 text-soft transition-colors"
                                     >
                                         Skip
                                     </button>

@@ -77,7 +77,7 @@ export const OptimizationModal = ({ isOpen, onClose, onConfirm, mergePlan, resol
         if (resolveGroups.length === 0) return <p className="text-muted italic text-sm">No version conflicts found.</p>;
 
         return (
-            <div className="bg-canvas/50 rounded-lg border border-line max-h-40 overflow-y-auto custom-scrollbar p-2">
+            <div className="bg-content/5 rounded-lg max-h-40 overflow-y-auto custom-scrollbar p-2">
                 <p className="text-xs font-bold text-muted uppercase px-2 mb-1 sticky top-0 bg-canvas/90 backdrop-blur">
                     {resolutionStrategy === 'delete-older' ? "Versions to be sent to the Recycle Bin:" : "Versions to be DISABLED:"}
                 </p>
@@ -107,10 +107,10 @@ export const OptimizationModal = ({ isOpen, onClose, onConfirm, mergePlan, resol
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-surface border border-line rounded-xl shadow-2xl w-full max-w-2xl flex flex-col max-h-[90vh] overflow-hidden"
+                className="bg-surface rounded-3xl shadow-floating w-full max-w-2xl flex flex-col max-h-[90vh] overflow-hidden"
             >
                 {/* Context Banner */}
-                <div className="bg-accent/15 border-b border-line p-3 px-6 flex items-center justify-between">
+                <div className="p-3 px-6 flex items-center justify-between">
                     <div className="flex items-center gap-2 text-sm font-medium text-accent-text">
                         <Sparkles size={16} />
                         <span className="uppercase tracking-wide text-xs opacity-70">Optimization Context:</span>
@@ -160,7 +160,7 @@ export const OptimizationModal = ({ isOpen, onClose, onConfirm, mergePlan, resol
                                                 <p className="text-sm text-soft">{mergeCount} duplicate files defined in {mergePlan.length} groups will be moved to the Recycle Bin. One copy of each will be preserved in the root.</p>
                                             </div>
                                         </div>
-                                        <div className="bg-surface rounded-lg border border-line max-h-40 overflow-y-auto custom-scrollbar p-2">
+                                        <div className="bg-content/5 rounded-lg max-h-40 overflow-y-auto custom-scrollbar p-2">
                                             <p className="text-xs font-bold text-muted uppercase px-2 mb-1 sticky top-0 bg-surface">Packages affected:</p>
                                             {mergePlan.map((group, idx) => (
                                                 <div key={idx} className="text-xs text-soft px-2 py-1 border-b border-line/50 last:border-0 truncate">
@@ -196,7 +196,7 @@ export const OptimizationModal = ({ isOpen, onClose, onConfirm, mergePlan, resol
                                         <option value="none">Do Nothing</option>
                                     </select>
                                 </div>
-                                <div className="bg-duplicate/10 border border-duplicate/20 rounded-lg p-3 mb-4">
+                                <div className="bg-duplicate/10 rounded-lg p-3 mb-4">
                                     <div className="flex gap-2 text-sm text-soft">
                                         <AlertTriangle size={16} className="text-duplicate shrink-0 mt-0.5" />
                                         <div>
@@ -212,7 +212,7 @@ export const OptimizationModal = ({ isOpen, onClose, onConfirm, mergePlan, resol
                                 {(resolutionStrategy === 'latest' || resolutionStrategy === 'delete-older') && renderVersionPreview()}
 
                                 {resolutionStrategy === 'manual' && resolveCount > 0 && (
-                                    <div className="divide-y divide-line max-h-60 overflow-y-auto custom-scrollbar border border-line rounded-lg bg-surface">
+                                    <div className="divide-y divide-line max-h-60 overflow-y-auto custom-scrollbar rounded-lg bg-content/5">
                                         {resolveGroups.map(group => {
                                             const sorted = [...group.packages].sort((a, b) => (parseInt(b.meta.version) || 0) - (parseInt(a.meta.version) || 0));
                                             const selection = manualSelections[group.id] || "none";
@@ -250,11 +250,11 @@ export const OptimizationModal = ({ isOpen, onClose, onConfirm, mergePlan, resol
                             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="border-t border-line p-4 bg-canvas/50">
                                 <div className="space-y-4">
                                     <div className="grid grid-cols-2 gap-4">
-                                        <div className="bg-surface p-3 rounded-lg border border-line text-center">
+                                        <div className="bg-content/5 p-3 rounded-lg text-center">
                                             <div className="text-2xl font-bold text-content">{enableMerge ? mergeCount : 0}</div>
                                             <div className="text-xs text-soft uppercase">Files to Merge</div>
                                         </div>
-                                        <div className="bg-surface p-3 rounded-lg border border-line text-center">
+                                        <div className="bg-content/5 p-3 rounded-lg text-center">
                                             <div className="text-2xl font-bold text-content">{resolutionStrategy !== 'none' ? resolveCount : 0}</div>
                                             <div className="text-xs text-soft uppercase">Conflicts Resolved</div>
                                         </div>
@@ -284,7 +284,7 @@ export const OptimizationModal = ({ isOpen, onClose, onConfirm, mergePlan, resol
                 </div>
 
                 <div className="p-6 border-t border-line bg-surface flex justify-between gap-3 shrink-0 rounded-b-xl">
-                    <button onClick={onClose} className="px-4 py-2 rounded-lg bg-raised hover:bg-float text-content font-medium">Cancel</button>
+                    <button onClick={onClose} className="px-4 py-2 rounded-lg bg-content/10 hover:bg-content/15 text-content font-medium">Cancel</button>
                     {activeTab !== 'review' && (
                         <button onClick={() => setActiveTab('review')} className="px-6 py-2 rounded-lg bg-gloss shadow-gloss hover:brightness-110 text-accent-ink font-bold">
                             Review Changes

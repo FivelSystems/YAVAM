@@ -9,7 +9,7 @@ import { MAIN_FOLDER_LABEL } from './KeepRulePicker';
 import { shownFileName } from './shownName';
 
 const Warning = ({ children }: { children: React.ReactNode }) => (
-    <p className="flex items-start gap-2.5 p-3 rounded-lg bg-warning/10 border border-warning/20 text-sm text-warning">
+    <p className="flex items-start gap-2.5 p-3 rounded-lg bg-warning/15 text-sm text-warning">
         <AlertTriangle size={16} className="shrink-0 mt-0.5 text-warning" /><span>{children}</span>
     </p>
 );
@@ -44,7 +44,7 @@ export const CleanupReviewModal = ({ removals, libraryPath, libraryLabel, privac
             size="lg"
             title={`Delete ${countOf(planned.length, 'file')}?`}
             description={`From ${libraryLabel}, ${formatBytes(bytes, 1)}`}
-            footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="danger" onClick={onConfirm}>Delete {countOf(planned.length, 'file')}</Button></>}
+            footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="dangerFill" onClick={onConfirm}>Delete {countOf(planned.length, 'file')}</Button></>}
         >
             <div className="grid gap-4">
                 <p className="text-sm text-soft">They go to the Recycle Bin. The space is free once you empty it. Each file is checked again first, and left alone if it changed.</p>
@@ -56,7 +56,7 @@ export const CleanupReviewModal = ({ removals, libraryPath, libraryLabel, privac
                     return ofKind.length > 0 && (
                         <section key={id} aria-label={label} className="grid gap-1">
                             <h3 className="text-sm font-semibold text-content">{label} <span className="font-normal text-muted">{ofKind.length.toLocaleString()}</span></h3>
-                            <ul className="max-h-48 overflow-y-auto custom-scrollbar rounded-lg bg-canvas/50 divide-y divide-line/50">
+                            <ul className="max-h-48 overflow-y-auto custom-scrollbar rounded-lg bg-content/5">
                                 {ofKind.map(removal => (
                                     <li key={removal.finding.pkg.filePath} className="px-3 py-2 text-xs">
                                         <span className="block text-content [overflow-wrap:anywhere]">{shownFileName(removal.finding.pkg.fileName, privacy)}</span>

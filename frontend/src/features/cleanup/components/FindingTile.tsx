@@ -27,9 +27,9 @@ export const FindingTile = ({ finding: { pkg, kind, note, isSuggested }, isPicke
                 aria-label={`Delete ${name}. ${reason}`}
                 title={privacy.hidePackageNames || privacy.hideCreatorNames ? undefined : pkg.filePath}
                 onClick={onToggle}
-                className="w-full grid gap-1.5 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="w-full grid gap-1.5 text-left rounded-xl"
             >
-                <span className={clsx('relative block aspect-square rounded-lg border-2 overflow-hidden', isPicked ? 'border-danger' : 'border-line')}>
+                <span className={clsx('relative block aspect-square rounded-pill border-[3px] overflow-hidden', isPicked ? 'border-danger' : 'border-transparent')}>
                     <PackageThumbnail
                         pkg={pkg.isCorrupt ? undefined : pkg}
                         privacy={privacy}
@@ -40,7 +40,7 @@ export const FindingTile = ({ finding: { pkg, kind, note, isSuggested }, isPicke
                         {isPicked && <Check size={14} strokeWidth={3} />}
                     </span>
                 </span>
-                <span className="truncate text-sm text-content">{name}</span>
+                <span className="truncate font-display text-[15px] text-content">{name}</span>
                 <span className={clsx('text-xs', kind === 'obsolete' && !isSuggested ? 'text-warning' : 'text-muted')}>{reason}</span>
                 <span className="text-[11px] text-muted">{formatBytes(pkg.size, 1)}{!pkg.isEnabled && ' · disabled'}</span>
             </button>
