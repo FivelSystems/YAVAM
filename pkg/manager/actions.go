@@ -49,7 +49,7 @@ func (m *Manager) catalogFor(viewer Viewer) (*actions.Catalog, error) {
 		if viewer.ClosedFoldersIn != nil {
 			closed = viewer.ClosedFoldersIn(library.Path)
 		}
-		packages, err := m.library.IndexedPackages(library.Path, closed...)
+		packages, err := m.indexedPackages(library.Path, closed)
 		if err != nil {
 			return nil, err
 		}

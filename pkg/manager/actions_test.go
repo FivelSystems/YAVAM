@@ -52,6 +52,19 @@ func twoLibraries(t *testing.T) (m *Manager, first, second string) {
 	return m, first, second
 }
 
+func TestPlanSeesEveryChangeOfTheIndex(t *testing.T) {
+	m, first, _ := twoLibraries(t)
+	look := filepath.Join(first, "A.Look.1.var")
+	request := actions.Request{Mode: actions.Disable, Paths: []string{look}, Targets: []string{first}}
+	if keys := confirmedKeys(t, m, request); len(keys) != 1 {
+		t.Fatalf("expected the look to be disabled, got %v", keys)
+	}
+	run(t, m, request)
+	if keys := confirmedKeys(t, m, request); len(keys) != 0 {
+		t.Fatalf("the plan still uses what was read before: %v", keys)
+	}
+}
+
 func confirmedKeys(t *testing.T, m *Manager, request actions.Request) []string {
 	t.Helper()
 	plan, err := m.PlanAction(m.HostViewer(), request)
