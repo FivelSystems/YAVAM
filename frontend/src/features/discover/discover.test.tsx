@@ -9,7 +9,7 @@ import { VarPackage } from '../../types';
 import { offerKey } from '../pocket/pocketContent';
 import { readTyped } from './components/OnlineSearchBar';
 import { markOf } from './describeListing';
-import { DiscoverProvider, useDiscover } from './DiscoverContext';
+import { DiscoverProvider, useDiscover, useOnlineCategories } from './DiscoverContext';
 import { DiscoverScreen } from './DiscoverScreen';
 import { FindMissingDialog } from './FindMissingDialog';
 
@@ -121,6 +121,25 @@ describe('DiscoverScreen', () => {
     });
 });
 
+describe('categories', () => {
+    const Shortcuts = () => { const { pick } = useOnlineCategories(); return <>{['Look', 'Scene'].map(type => <button key={type} onClick={e => pick(type, e)}>{type}</button>)}</>; };
+    const press = (name: string, ctrlKey = false) => fireEvent.click(screen.getByRole('button', { name }), { ctrlKey });
+
+    it('picks one, or several with Ctrl, as in the library', async () => {
+        render(<><Shortcuts /><DiscoverScreen view={view} privacy={privacy} /></>, { wrapper });
+        await screen.findByText('A.Look.1');
+        press('Look');
+        press('Scene', true);
+        await waitFor(() => expect(lastQuery()).toMatchObject({ types: ['Look', 'Scene'] }));
+        fireEvent.click(screen.getByRole('button', { name: 'Remove type:Look' }));
+        await waitFor(() => expect(lastQuery()).toMatchObject({ types: ['Scene'] }));
+        press('Look');
+        await waitFor(() => expect(lastQuery()).toMatchObject({ types: ['Look'] }));
+        press('Look');
+        await waitFor(() => expect(lastQuery()).toMatchObject({ types: [] }));
+    });
+});
+
 describe('describing', () => {
     it('says the one thing that matters most', () => {
         const label = (extra: Partial<OnlineListing>, isDownloading = false) => markOf(listing('A.B.1', extra), isDownloading)?.label ?? '';
@@ -133,7 +152,7 @@ describe('describing', () => {
     });
 
     it('reads categories the way they are written in the library', () => {
-        expect(readTyped('type:look tag:"long hair" blue')).toEqual({ text: 'blue', type: 'Look', tag: 'long hair' });
+        expect(readTyped('type:look tag:"long hair" blue')).toEqual({ text: 'blue', types: ['Look'], tag: 'long hair' });
         expect(readTyped('just words')).toEqual({ text: 'just words' });
     });
 });

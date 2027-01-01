@@ -106,6 +106,16 @@ func HubType(ownType string) string {
 	return ownType
 }
 
+// HubTypes writes several categories the way the Hub takes them. It matches nothing
+// when there is a space after the comma.
+func HubTypes(ownTypes []string) string {
+	names := make([]string, len(ownTypes))
+	for i, ownType := range ownTypes {
+		names[i] = HubType(ownType)
+	}
+	return strings.Join(names, ",")
+}
+
 // Sorts are the orders the Hub knows, by the names YAVAM uses.
 var Sorts = map[string]string{
 	"newest": "Latest Update", "hot": "Hot Picks", "trending": "Trending Downloads",

@@ -41,12 +41,13 @@ const (
 // Query is what someone is looking for.
 type Query struct {
 	// Library is the open one, which everything is compared with.
-	Library string    `json:"library"`
-	List    List      `json:"list"`
-	Text    string    `json:"text"`
-	Creator string    `json:"creator"`
-	Tag     string    `json:"tag"`
-	Type    string    `json:"type"`
+	Library string `json:"library"`
+	List    List   `json:"list"`
+	Text    string `json:"text"`
+	Creator string `json:"creator"`
+	Tag     string `json:"tag"`
+	// Types are categories, any of which may match.
+	Types   []string  `json:"types"`
 	Price   hub.Price `json:"price"`
 	Sort    string    `json:"sort"`
 	Page    int       `json:"page"`
@@ -139,7 +140,7 @@ func (s *Service) Browse(ctx context.Context, catalog *actions.Catalog, query Qu
 		sort = hub.Sorts["newest"]
 	}
 	found, err := s.hub.Search(ctx, hub.Query{
-		Text: query.Text, Creator: query.Creator, Tag: query.Tag, Type: hub.HubType(query.Type),
+		Text: query.Text, Creator: query.Creator, Tag: query.Tag, Type: hub.HubTypes(query.Types),
 		Category: hub.CategoryOf(query.Price), Sort: sort, Page: query.Page, PerPage: query.PerPage,
 	})
 	if err != nil {

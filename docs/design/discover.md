@@ -35,8 +35,9 @@ Requests carry a generic user agent and nothing that identifies YAVAM or the use
 | `pkg/manager/online.go` | Consent, the viewer's rights, and download jobs. |
 | `frontend/src/features/discover` | Screen, side panel, *Find missing*. |
 
-The Hub answers one category, price, creator and tag at a time, so a search holds one
-value of each. `creator:`, `tag:` and `type:` can be typed and become removable terms.
+A search holds one price, creator and tag, and any number of categories. The Hub takes
+those as one list with commas and no spaces. **Ctrl+click** on a category in the menu adds
+or removes it, as in the library. `creator:`, `tag:` and `type:` can be typed and become removable terms.
 Words are sent after a pause in typing, or with Enter.
 
 Answers are kept in memory: the package list for a day, lookups and pages for an hour,

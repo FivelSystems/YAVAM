@@ -15,7 +15,8 @@ export interface OnlineQuery {
     text: string;
     creator: string;
     tag: string;
-    type: string;
+    /** Categories, any of which may match. */
+    types: string[];
     price: Price | '';
     sort: OnlineSort;
     page: number;

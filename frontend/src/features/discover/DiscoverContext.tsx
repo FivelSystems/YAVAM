@@ -11,7 +11,7 @@ import { CategoryShortcuts } from '../library/categories';
 /** What is looked for. The library and the page size come from elsewhere. */
 export type Search = Omit<OnlineQuery, 'library' | 'perPage'>;
 
-const EVERYTHING: Search = { list: '', text: '', creator: '', tag: '', type: '', price: '', sort: 'newest', page: FIRST_PAGE };
+const EVERYTHING: Search = { list: '', text: '', creator: '', tag: '', types: [], price: '', sort: 'newest', page: FIRST_PAGE };
 
 interface DiscoverContextType {
     /** Whether YAVAM may contact the VaM Hub. Null until that is known. */
@@ -33,8 +33,8 @@ const DiscoverContext = createContext<DiscoverContextType | undefined>(undefined
 /** The VaM Hub does not know categories, prices or tags for the two lists made on this computer. */
 const merge = (previous: Search, patch: Partial<Search>): Search => {
     const next = { ...previous, page: FIRST_PAGE, ...patch };
-    if (patch.list) return { ...next, type: '', tag: '', price: '' };
-    return patch.type || patch.tag || patch.price ? { ...next, list: '' } : next;
+    if (patch.list) return { ...next, types: [], tag: '', price: '' };
+    return patch.types?.length || patch.tag || patch.price ? { ...next, list: '' } : next;
 };
 
 /** What Discover shows, kept while another screen is open. */
@@ -78,13 +78,18 @@ export const useDiscover = () => {
     return context;
 };
 
-/** The same shortcuts as in the library, for what is online. The VaM Hub takes one category at a time. */
+/** The same shortcuts as in the library, for what is online. */
 export const useOnlineCategories = (): CategoryShortcuts => {
-    const { search, change } = useDiscover();
+    const { search: { types, list }, change } = useDiscover();
+    const isActive = (type: string) => types.includes(type);
+    const without = (type: string) => types.filter(other => other !== type);
     return {
-        isActive: type => search.type === type,
-        isShowingAll: !search.type && !search.list,
-        showAll: () => change({ type: '', list: '' }),
-        pick: type => change({ type: search.type === type ? '' : type }),
+        isActive,
+        isShowingAll: types.length === 0 && !list,
+        showAll: () => change({ types: [], list: '' }),
+        pick: (type, e) => {
+            if (e.ctrlKey || e.metaKey) return change({ types: isActive(type) ? without(type) : [...types, type] });
+            change({ types: isActive(type) && types.length === 1 ? [] : [type] });
+        },
     };
 };
