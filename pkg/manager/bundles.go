@@ -213,7 +213,7 @@ func (m *Manager) DuplicateLibrary(path, target, label string) (string, error) {
 				if err := os.MkdirAll(filepath.Dir(copied), 0o755); err != nil {
 					return err
 				}
-				return copyPackage(ctx, pkg.FilePath, copied, progress)
+				return jobs.CopyFile(ctx, pkg.FilePath, copied, progress)
 			},
 		})
 	}

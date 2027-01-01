@@ -1,0 +1,110 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+
+	"yavam/pkg/hub"
+	"yavam/pkg/manager"
+	"yavam/pkg/services/discover"
+	"yavam/pkg/services/jobs"
+	"yavam/pkg/utils"
+)
+
+// OnlineChangedEvent says that the person at the computer turned looking online
+// on or off. Its data is whether it is on.
+const OnlineChangedEvent = "online:changed"
+
+const (
+	codeOnlineOff = "online-off"
+	codeHubDown   = "hub-down"
+)
+
+// OnlineChanged passes the switch on to every device.
+func (s *Server) OnlineChanged(isEnabled bool) { s.Broadcast(OnlineChangedEvent, isEnabled) }
+
+// handleOnlineStatus lets a device know whether it can look online. Only the
+// computer itself can change that.
+func (s *Server) handleOnlineStatus(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		s.writeError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	s.writeJSON(w, map[string]bool{"isOnline": s.manager.IsOnline()})
+}
+
+// onlineHandler answers a question about online packages for a signed-in device.
+// Guests are refused, so that strangers cannot send requests through this computer.
+func onlineHandler[Question, Answer any](s *Server, ask func(ctx context.Context, viewer manager.Viewer, question Question) (Answer, error)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			s.writeError(w, "Method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		user := userOf(r)
+		if user == nil || user.ID == jobs.Host {
+			s.writeError(w, "Unauthorized", http.StatusUnauthorized)
+			return
+		}
+		var question Question
+		if !s.decodeJSONBody(w, r, &question) {
+			return
+		}
+		answer, err := ask(r.Context(), s.viewerFor(user), question)
+		if err != nil {
+			s.writeOnlineError(w, err)
+			return
+		}
+		s.writeJSON(w, answer)
+	}
+}
+
+type libraryQuestion struct {
+	Library string `json:"library"`
+}
+
+type packageQuestion struct {
+	Library string `json:"library"`
+	ID      string `json:"id"`
+}
+
+type missingQuestion struct {
+	FilePath string `json:"filePath"`
+	IsOnline bool   `json:"isOnline"`
+}
+
+func (s *Server) handleOnlineCount() http.HandlerFunc {
+	return onlineHandler(s, func(ctx context.Context, viewer manager.Viewer, asked libraryQuestion) (discover.Counts, error) {
+		return s.manager.CountOnline(ctx, viewer, asked.Library)
+	})
+}
+
+func (s *Server) handleOnlineDetail() http.HandlerFunc {
+	return onlineHandler(s, func(ctx context.Context, viewer manager.Viewer, asked packageQuestion) (discover.Detail, error) {
+		return s.manager.DescribeOnline(ctx, viewer, asked.Library, asked.ID)
+	})
+}
+
+func (s *Server) handleFindMissing() http.HandlerFunc {
+	return onlineHandler(s, func(ctx context.Context, viewer manager.Viewer, asked missingQuestion) ([]discover.Needed, error) {
+		return s.manager.FindMissing(ctx, viewer, asked.FilePath, asked.IsOnline)
+	})
+}
+
+func (s *Server) writeOnlineError(w http.ResponseWriter, err error) {
+	refusal := &accessRefusal{status: http.StatusInternalServerError, message: "This did not work"}
+	switch {
+	case errors.Is(err, manager.ErrOnlineOff):
+		refusal = &accessRefusal{status: http.StatusConflict, code: codeOnlineOff, message: err.Error()}
+	case errors.Is(err, hub.ErrUnreachable):
+		refusal = &accessRefusal{status: http.StatusBadGateway, code: codeHubDown, message: hub.ErrUnreachable.Error()}
+	case errors.Is(err, discover.ErrUnknownPackage):
+		refusal = &accessRefusal{status: http.StatusNotFound, message: discover.ErrUnknownPackage.Error()}
+	case errors.Is(err, context.Canceled):
+		return
+	}
+	s.log(fmt.Sprintf("Looking online failed: %s", utils.SanitizeForLog(err.Error())))
+	s.writeRefusal(w, refusal)
+}

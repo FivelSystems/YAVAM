@@ -55,8 +55,8 @@ var ErrUnknownMode = errors.New("unknown action")
 // Request is what the user has chosen so far.
 type Request struct {
 	Mode Mode `json:"mode"`
-	// Paths are the files the user picked. Offers are the resource ids of packages
-	// picked in Discover.
+	// Paths are the files the user picked. Offers are the ids of packages picked in
+	// Discover, see Offer.ID.
 	Paths  []string `json:"paths"`
 	Offers []string `json:"offers"`
 	// Targets are the libraries the action works in.
@@ -84,6 +84,9 @@ type Copy struct {
 	UserCount int     `json:"userCount"`
 	// HasTwin is true if the library holds the same file in another folder.
 	HasTwin bool `json:"hasTwin"`
+	// Replaces is the unreadable file whose place the new one takes, if any.
+	Replaces     string `json:"replaces"`
+	ReplacesSize int64  `json:"-"`
 
 	pkg *Package
 }
@@ -143,10 +146,8 @@ func (c *Catalog) Build(request Request) (*Plan, error) {
 		}
 	}
 	for _, id := range request.Offers {
-		for _, offer := range c.offers {
-			if offer.Online.ResourceID == id {
-				p.pick(offer)
-			}
+		if pkg := c.offered(id); pkg != nil {
+			p.pick(pkg)
 		}
 	}
 

@@ -168,13 +168,13 @@ func TestInstallBringsDependenciesThatAreMissingThere(t *testing.T) {
 
 func TestInstallFromOnlinePrefersWhatIsAlreadyHere(t *testing.T) {
 	offers := []Package{
-		Package{FileName: "A.Look.3.var", Creator: "A", Name: "Look", Version: "3", Online: &Offer{ResourceID: "1", CanDownload: true}}.WithDependencies([]string{"A.Skin.latest", "B.Hat.1", "C.Shop.1"}),
-		{FileName: "A.Skin.9.var", Creator: "A", Name: "Skin", Version: "9", Online: &Offer{ResourceID: "2", CanDownload: true}},
-		{FileName: "B.Hat.1.var", Creator: "B", Name: "Hat", Version: "1", Online: &Offer{ResourceID: "3", CanDownload: true}},
-		{FileName: "C.Shop.1.var", Creator: "C", Name: "Shop", Version: "1", Online: &Offer{ResourceID: "4"}},
+		Package{FileName: "A.Look.3.var", Creator: "A", Name: "Look", Version: "3", Online: &Offer{ID: "A.Look.3", CanDownload: true}}.WithDependencies([]string{"A.Skin.latest", "B.Hat.1", "C.Shop.1"}),
+		{FileName: "A.Skin.9.var", Creator: "A", Name: "Skin", Version: "9", Online: &Offer{ID: "A.Skin.9", CanDownload: true}},
+		{FileName: "B.Hat.1.var", Creator: "B", Name: "Hat", Version: "1", Online: &Offer{ID: "B.Hat.1", CanDownload: true}},
+		{FileName: "C.Shop.1.var", Creator: "C", Name: "Shop", Version: "1", Online: &Offer{ID: "C.Shop.1"}},
 	}
 	catalog := NewCatalog([]Library{libraryOf(mainLibrary), libraryOf(archive, file{name: "A.Skin.2"})}, offers)
-	plan := build(t, catalog, Request{Mode: Install, Offers: []string{"1"}, Targets: []string{mainLibrary}, IncludeDependencies: true})
+	plan := build(t, catalog, Request{Mode: Install, Offers: []string{"a.look.3"}, Targets: []string{mainLibrary}, IncludeDependencies: true})
 	expect(t, plan, "Main/Look.3:run", "Main/Skin.2:run", "Main/Hat.1:run", "Main/Shop.1:locked:from-creator")
 }
 
