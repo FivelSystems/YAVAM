@@ -33,7 +33,7 @@ const SimpleList = ({ summaries, onOpen, onSetUp }: SimpleListProps) => {
     const { isLocked, needsOwnPassword } = useLibraryAccess();
     const { open } = useLibraryWindow();
     return (
-        <ul className="grid gap-1.5">
+        <ul className="grid grid-cols-1 gap-1.5">
             {librarySettings.map(({ path }) => {
                 const isClosed = isLocked(path);
                 const isOpenNow = path === activeLibraryPath && !isMixed && !isClosed;
@@ -95,7 +95,7 @@ export const LibraryManager = ({ isOpen, initialPath }: ManagerProps) => {
         };
         return (
             <Modal isOpen={isOpen} onClose={closeAll} title="Libraries">
-                <div className="grid gap-3">
+                <div className="grid grid-cols-1 gap-3">
                     <AllLibrariesRow summaries={summaries} onOpened={closeAll} />
                     <SimpleList summaries={summaries} onOpen={openAndClose} onSetUp={isManageable ? setUp : undefined} />
                     {isManageable && addButton}
@@ -109,7 +109,7 @@ export const LibraryManager = ({ isOpen, initialPath }: ManagerProps) => {
                 <div className="w-[280px] lg:w-[340px] shrink-0 flex flex-col gap-3 overflow-y-auto custom-scrollbar rounded-3xl bg-content/5 p-3.5">
                     <AllLibrariesRow summaries={summaries} onOpened={closeAll} />
                     {libraries.length > 1 && <p className="ml-2 text-[13px] text-soft">Tick the ones you want to see together.</p>}
-                    <Reorder.Group axis="y" values={libraries} onReorder={order => { void reorderLibraries(order); }} className="grid gap-1.5" layoutScroll>
+                    <Reorder.Group axis="y" values={libraries} onReorder={order => { void reorderLibraries(order); }} className="grid grid-cols-1 gap-1.5" layoutScroll>
                         {librarySettings.map(library => (
                             <LibraryRow
                                 key={library.path}

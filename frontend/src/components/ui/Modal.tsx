@@ -121,7 +121,7 @@ const Modal = ({
 
                         {/* Footer */}
                         {footer && (
-                            <div className="px-5 sm:px-7 py-4 border-t border-line/60 shrink-0 flex items-center justify-end gap-3">
+                            <div className="px-5 sm:px-7 py-4 border-t border-line/60 shrink-0 flex flex-wrap items-center justify-end gap-3">
                                 {footer}
                             </div>
                         )}

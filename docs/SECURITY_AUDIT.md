@@ -140,3 +140,16 @@ The Cleanup screen adds `App.CleanUpPackage` and `POST /api/cleanup`, which dele
 -   The file and the one that stays instead must both resolve inside the same configured library (`Manager.CleanUpPackage`).
 -   The suggestion is verified on disk right before deleting (`library.VerifyCleanup`): size, regular package file, byte-for-byte equality for duplicates, a readable higher version for old versions, and an unreadable archive for corrupt files.
 -   Files go to the Recycle Bin only, one at a time, and only the exact file named (`DeleteExactToTrash`), so overlapping requests cannot remove every copy. The drive check also follows folder links.
+
+### 10. Library permissions and bulk jobs: reviewed before release (Jan 2027) -> **HARDENING**
+**Description:**
+Each library can now be hidden, locked or limited for other devices, and bulk work runs as background jobs. Both decide what a signed-in device can reach, so the checks have to be in the web server and not in the interface.
+
+**Measures Applied:**
+-   Every route that takes a path resolves it to one configured library and asks for one permission (`pkg/server/library_access.go`). A hidden library is answered like a folder that is not a library.
+-   Library passwords are stored as bcrypt hashes. Wrong attempts are slowed down per library, recorded in the activity list without what was typed, and never end the session.
+-   An unlocked library stays open only for that session. A new password, or locking it again, closes it everywhere.
+-   Jobs belong to the session that started them. Signing a device out stops its jobs.
+-   A bulk action is planned again by the backend when it starts, so a client cannot add files to a plan it was shown. Each file is checked once more right before it changes.
+-   Downloads of many packages use a random ticket that only a signed-in device can ask for. It works once and expires after a minute.
+-   Files are deleted to the Recycle Bin only.

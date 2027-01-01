@@ -1,25 +1,32 @@
 # Advanced library management
 
-> **Status:** 📋 Todo · **Horizon:** Next · **Targets:** 2.0 · **Risk:** security-sensitive · **Depends on:** [SQLite foundation](sqlite-foundation.md).
-> [Roadmap index](../ROADMAP.md).
+> **Status:** 🔨 Building · **Horizon:** Now · **Targets:** 1.4 · **Risk:** security-sensitive · **Depends on:** [SQLite foundation](sqlite-foundation.md).
+> [Roadmap index](../ROADMAP.md) · [Technical design](../design/library-management.md).
 
-Full control over configured libraries from the UI, plus a per-library permission
-model so a host can expose some libraries to web clients and lock down others.
+Full control over every library from one window, and a decision per library about
+what other devices may do with it.
 
 ## Delivers
 
-- Settings → Libraries panel to add, edit, delete, and rename libraries.
-- Per-library properties: label, path, password, public toggle, and
-  view/write/download/bulk-download permissions.
-- Per-library bundle limits: max packages per bundle (default 50), whether deps
-  count toward it (default on), whether it is enforced (default on).
-- bcrypt-hashed passwords. Desktop is always master (never prompted); web clients
-  are prompted when switching to a protected library.
+- **One window for all libraries.** Open, reorder, name, add and remove them. A
+  library can be scanned without opening it first.
+- **Shown together.** Several libraries can share one grid. It is only a way of
+  looking: every package stays in its folder, keeps the status it has in its own
+  library, and names the library it is in.
+- **The whole library at once.** Duplicate it to another folder, save it as one ZIP
+  file, or point YAVAM at its new place after moving the folder by hand.
+- **Rules for other devices.** A library can be hidden, locked behind its own
+  password, or opened for looking, downloading, downloading many at once, and making
+  changes, each on its own. A sentence sums up what the switches add up to.
+- **Running work stays visible.** Long copies, installs and deletions run in the
+  background with one card that shows how far they are, and say afterwards what was
+  left out and why.
 
-## Security stance
+## Principles
 
-Requires a security review before merge. **Every permission is enforced
-backend-side on every relevant endpoint** — `allow_view` on
-scan/thumbnail/contents, `allow_write` on toggle/delete/upload/install,
-`allow_download` on single-file routes, `allow_bulk_dl` on bundle routes. Frontend
-checks (greying out controls) are UX only, never the enforcement layer.
+- The computer that runs YAVAM is never asked for a password and never limited.
+- A new library can be looked at and downloaded from by signed-in devices, but not
+  changed, until its owner says so. Libraries from earlier versions keep what devices
+  could do before.
+- Removing a library from YAVAM never deletes a file.
+- Whoever types a wrong library password stays signed in.
