@@ -1,5 +1,7 @@
 # Design: Library optimization flow (copy, previews, review)
 
+> **Superseded parts:** the optimization windows described here were removed in 1.4. [Cleanup](cleanup.md) and the [pocket window](pocket-system.md) took their place; this page remains as the record of the problems they had to solve.
+>
 > **Status:** Draft — open questions listed at the end; runs in parallel with an
 > `architect` review of the same files for backend correctness (issue #86).
 

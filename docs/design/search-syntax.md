@@ -30,6 +30,8 @@ favorite:true
 size:>500mb        size:10mb..100mb
 ```
 
+- `library:` matches the shown name of a library and is useful when several are shown
+  together.
 - `tag:` is available through search only; there is no dedicated tag sidebar
   section.
 - `size:` supports a single bound (`size:>100mb`) or a range (`size:10mb..500mb`).

@@ -1,112 +1,81 @@
-# Design: Pocket system + unified action modal
+# Design: Pocket and the action window
 
-> **Status:** Design — not yet implemented.
-> **Roadmap:** [Pocket system](../roadmap/pockets.md),
-> with the cleanup feeder from [Hub integration + cleanup](../roadmap/hub-cleanup.md).
+> **Status:** Built for 1.4.
+> **Roadmap:** [Pocket](../roadmap/pockets.md).
 
-A pocket is a curated set of packages (plus optional dependencies) that a bulk
-operation runs against. Every bulk action funnels through one modal so execution is
-reviewed in a single place.
+The pocket is a set of packages collected while browsing. Every bulk action runs
+through one window, which shows exactly what would happen and needs one press to
+start. The same window serves the pocket, a selection, a filter group and a single
+package.
 
-## Storage — SQLite-backed, session-keyed
+## The pocket
 
-Pocket items live in `pocket_items` (see
-[database-schema.md](database-schema.md)), not in memory: whole libraries can be
-added — thousands of packages — so an in-memory pocket would be too heavy. React
-renders only visible rows via virtual scrolling; backend queries are paginated.
+- Kept per device in `localStorage` (key `pocket`), as a list of file paths and, for
+  packages found online, offer keys (`hub:<id>`). A pocket is a per-device working set,
+  like a selection, so it is neither host configuration nor package data. The
+  `pockets` and `pocket_items` tables of an early migration are unused; migrations are
+  append-only, so they stay.
+- A file and its `.disabled` name count as the same entry, so a package stays in the
+  pocket when it is enabled or disabled. Copies of one package in two libraries are two
+  entries, counted once in the badge.
+- An entry that cannot be found is never dropped automatically: a library on an
+  unplugged drive would empty the pocket. The window says how many are missing and
+  offers to take them out.
+- Dropping something from the pocket can be undone from the notification.
+- A finished action takes out what succeeded and keeps what failed or was stopped.
 
-Each authenticated session owns its own pocket row, keyed by
-`session_id = SHA256(auth_token)`. The desktop client uses a fixed
-`session_id = "desktop"`. Concurrent web clients cannot read or write each other's
-pocket.
+## One planner
 
-Lifecycle:
-- **Session create:** `INSERT INTO pockets (session_id, created_at)` — no-op if it
-  exists.
-- **Session revoke:** `DELETE FROM pockets WHERE session_id = ?` — cascades to
-  `pocket_items`.
-- **Desktop app close:** clears the `"desktop"` pocket for a clean next launch.
+The plan is made by `pkg/services/actions` on the host, never in the interface:
 
-## Deduplication rule
+1. The interface sends a request: action, picked files, target libraries, and the
+   choices made (dependencies, used packages, single copies turned on or off).
+2. The planner resolves it against the in-memory index and returns one row per package
+   and one *copy* per file it would touch, each with a state (`run`, `skip`, `done`,
+   `blocked`) and the reason.
+3. Starting sends the same request together with the copies the window showed. The plan
+   is made again, and **nothing outside the confirmed list runs**. A change on disk in
+   between can therefore only make an action smaller.
 
-`package_id` (`Creator.PackageName.Version`) is the primary key per session, so a
-package appears at most once per pocket. Adding the same package from a **different
-library** updates `library_path` and fires a toast:
-_"Package already in pocket from [old library] — replaced with [new library]."_
+Dependencies follow the family rule used everywhere else: an exact version if it is
+there, otherwise the newest copy, looked up in the same library first. Rights of the
+asking device are checked per library while planning and again when starting.
 
-## Frontend context
+The accepted plan becomes a job. Jobs run one at a time per drive lane, can be stopped
+and continued, and check each file again right before touching it.
 
-`PocketContext` (context level 4) wraps `pocket_items` filtered by the current
-session's `session_id`.
+## The window
 
-## Unified action modal
+| Part | Content |
+|---|---|
+| Actions | Download, Enable, Disable, Install, Delete. Each says what it would do, and is off when it would do nothing or the device may not do it. |
+| Libraries | Where the action applies, or where to install. Each says how many of the packages it already holds. |
+| Choices | *Include dependencies*, with single packages to leave out; *Even if other packages depend on them* for disabling and deleting. |
+| Wall of tiles | One tile per package, dependencies folded under the package that brings them. Pressing a tile leaves it out or back in. |
+| Footer | The effect in one sentence, count and size, and the button. |
 
-### Left panel
+- Leaving out a package also leaves out the dependencies only it needs.
+- Deleting asks a second time. That step names packages without another copy, paid
+  packages, packages that would miss something, and what other packages keep.
+- Deleted files go to the Recycle Bin.
+- Opened for specific packages while others are in the pocket, the window works on
+  those alone and offers to include the pocket.
+- After starting, the window can be closed; the work continues in the jobs card.
 
-- Mode dropdown: `Enable | Disable | Delete | Install | Uninstall | Download`.
-  - `Download` is **web-client only** (hidden when `window.go` is present).
-  - `Download` is greyed out (tooltip: _"Bulk downloads not allowed for this
-    library"_) when the active library's `allow_bulk_dl = false`.
-- `[x] Include dependencies` — base toggle, applies to every mode. Dependency
-  subtrees are resolved from existing scan metadata; no additional scan runs.
-- Mode-specific options:
-  - **Enable:** `On collision: Ignore / Overwrite`.
-  - **Disable:** `If used by others outside pocket: Ignore / Include`.
-  - **Delete / Uninstall:** `If used by others outside pocket: Ignore / Include`
-    (Uninstall defaults to Include).
-  - **Install:** `On collision: Ignore / Overwrite` · target-library dropdown ·
-    `[Scan target for deps]`.
-  - **Download** *(web only):* editable bundle-name field (default
-    `yavam-bundle-YYYY-MM-DD.zip`); live counter
-    `"N selected + M deps = T total (limit: L)"` that turns red and disables submit
-    when `T > L` (shown only when `bundle_limit_enabled = true`); submit posts to
-    `/api/bundle` and the browser downloads the ZIP. The include-dependencies toggle
-    controls both whether deps are bundled and whether they count toward the limit.
+## Downloading
 
-### Right panel — preview list
+On the computer, a download is saved as one ZIP through the system's save dialog, as a
+job. A browser asks for a one-time link that is valid for one minute, and the ZIP is
+streamed without a copy on the host. The limits of each library are checked on the host;
+the window shows them as meters.
 
-- One `<PackageCard layout="dependency">` per row.
-- Colour coding: 🟢 enable · ⚫ disable · 🔴 delete · 🔵 install · 🟡 skip.
-- Dependency subtree (indented) shows only when Include dependencies is ON.
-- Per-row toggle; Shift+click toggles all children recursively.
-- Stats footer: package count, size delta (± GB); contextual tip bar.
+## Ways in
 
-### Hotkeys (registered in KeybindContext, all remappable)
+| From | What happens |
+|---|---|
+| Menu of a card, the selection bar, a filter group, the details panel | The window opens with the action chosen. Disabling a single package stays immediate. |
+| `A` / `Shift+A` | Add to / take out of the pocket. |
+| `I`, `Shift+I`, `T` | Install, delete with dependencies, enable or disable. |
+| Pocket button in the menu | The window asks what to do. |
 
-`T` toggle · `I` install (opens modal in Install mode) · `Shift+I` uninstall ·
-`A` add to pocket · `Shift+A` remove from pocket.
-
-### Context-menu bridge
-
-Right-click actions remain but become "quick-configure + open the pocket modal"
-shortcuts. They never execute directly — the modal is always the confirmation step.
-
-## Cleanup feeder (Hub integration + cleanup)
-
-The Library Cleanup view is a **pocket feeder**: it analyses a library and produces
-a plan, then loads that plan into the active pocket. It never executes directly, so
-all execution stays in the one modal above.
-
-```
-[🧹 icon] → [Cleanup view: configure] → [Analyze Library]
-         → [Unified result list: review/toggle] → [Load into Pocket] → [Pocket modal]
-```
-
-Analysis categories (each a collapsible section with an enable toggle):
-
-| Section | Default | Options |
-|---|---|---|
-| Merge Duplicates | on | Auto-pick enabled · Auto-pick largest · Manual per group |
-| Fix Obsoletes | on | Keep latest only · Delete all old · Pick per-package |
-| Clear Available Online | on | Hub connection required; always delete |
-| Clean Corrupt | on | Delete · Disable · Ignore (Hide, file untouched) |
-
-Result rows carry a reason label (`"Exact duplicate of X"`, `"Older than v15"`,
-`"Available on Hub"`, `"Corrupt archive"`) and a proposed-action badge. A stats bar
-updates live as rows are toggled. `VersionResolutionModal.tsx` logic is reused
-(extended to batch) for Merge Duplicates rendering.
-
-**Clear Available Online safety gate — enforced backend-side regardless of frontend
-state:** packages with `license_type IN ('PC', 'PC EA')` are never included, and
-`hubDownloadable = false` packages are shown as "Open in Browser" only, never
-deletable.
+All shortcuts can be changed in the settings, and none fires while a window is open.
