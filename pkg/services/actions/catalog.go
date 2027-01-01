@@ -31,6 +31,7 @@ type Package struct {
 	family       string // "creator.name", lower-cased
 	version      int
 	dependencies []string
+	fileDate     string // RFC 3339
 }
 
 // Offer is where a package can be downloaded.
@@ -117,7 +118,7 @@ func fromFile(file models.VarPackage, libraryPath string) *Package {
 		Path: file.FilePath, Library: libraryPath, FileName: enabledName(file.FileName),
 		Creator: file.Meta.Creator, Name: file.Meta.PackageName, Version: file.Meta.Version,
 		Type: file.Type, LicenseType: file.LicenseType, Size: file.Size,
-		IsEnabled: file.IsEnabled, IsCorrupt: file.IsCorrupt,
+		IsEnabled: file.IsEnabled, IsCorrupt: file.IsCorrupt, fileDate: file.CreationDate,
 	}
 	declared := make([]string, 0, len(file.Meta.Dependencies))
 	for id := range file.Meta.Dependencies {

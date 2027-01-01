@@ -7,6 +7,8 @@ const (
 	CleanupDuplicate CleanupKind = "duplicate"
 	CleanupObsolete  CleanupKind = "obsolete"
 	CleanupCorrupt   CleanupKind = "corrupt"
+	// CleanupOnline are healthy packages that can be downloaded again for free.
+	CleanupOnline CleanupKind = "online"
 )
 
 // CleanupItem is one file the user confirmed for removal, with what the
@@ -17,6 +19,6 @@ type CleanupItem struct {
 	// Size is the file size the suggestion was based on.
 	Size int64 `json:"size"`
 	// KeeperPath is the identical copy or newer version that stays. Empty when
-	// the user chose to keep none; unused for corrupt files.
+	// the user chose to keep none; unused for the other kinds.
 	KeeperPath string `json:"keeperPath"`
 }

@@ -81,7 +81,7 @@ func (p *planner) describeRemoval() *Removal {
 			removal.LastCopies = append(removal.LastCopies, row.Key)
 			if IsPaid(row.Package.LicenseType) {
 				removal.Paid = append(removal.Paid, row.Key)
-			} else if p.isOfferedAgain(row.Package) {
+			} else if p.isFreeAgain(row.Package) {
 				removal.Again = append(removal.Again, row.Key)
 			}
 		}
@@ -100,10 +100,4 @@ func (r *Removal) addBroken(c *Copy, seen map[string]bool) {
 			r.Broken = append(r.Broken, user)
 		}
 	}
-}
-
-func (p *planner) isOfferedAgain(pkg *Package) bool {
-	return slices.ContainsFunc(p.offers[pkg.family], func(offer *Package) bool {
-		return offer.Online.CanDownload && offer.key == pkg.key
-	})
 }

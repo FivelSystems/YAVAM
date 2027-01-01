@@ -101,7 +101,7 @@ func (s *Server) writeActionError(w http.ResponseWriter, err error) {
 	case errors.Is(err, manager.ErrOverLimit):
 		s.writeError(w, err.Error(), http.StatusForbidden)
 	case errors.Is(err, manager.ErrOnlineOff) || errors.Is(err, hub.ErrUnreachable):
-		s.writeOnlineError(w, err)
+		s.writeQuestionError(w, err)
 	case errors.Is(err, actions.ErrUnknownMode):
 		s.writeError(w, err.Error(), http.StatusBadRequest)
 	default:

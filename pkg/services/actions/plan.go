@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"yavam/pkg/models"
 	"yavam/pkg/utils"
 )
 
@@ -46,6 +47,8 @@ const (
 	StillUsed       Reason = "used" // others depend on it; see Users
 	NotPermitted    Reason = "not-permitted"
 	OnlyFromCreator Reason = "from-creator"
+	// NotOffered means that the Hub does not hand out this very file for free (any more).
+	NotOffered Reason = "not-offered"
 )
 
 const maxUsersNamed = 50
@@ -69,6 +72,9 @@ type Request struct {
 	IncludeUsed bool `json:"includeUsed"`
 	// Overrides are single copies the user switched on or off, by Copy.Key.
 	Overrides map[string]bool `json:"overrides"`
+	// Cleanup says why Cleanup suggested deleting some of the paths. The reason is
+	// verified again right before the file goes.
+	Cleanup map[string]models.CleanupKind `json:"cleanup"`
 }
 
 // Copy is one file the action could reach. For Install it is the file to be made.
@@ -87,6 +93,9 @@ type Copy struct {
 	// Replaces is the unreadable file whose place the new one takes, if any.
 	Replaces     string `json:"replaces"`
 	ReplacesSize int64  `json:"-"`
+	// Cleanup is why Cleanup suggested the file, and Keeper what stays instead of it.
+	Cleanup models.CleanupKind `json:"-"`
+	Keeper  string             `json:"-"`
 
 	pkg *Package
 }
@@ -135,6 +144,7 @@ type planner struct {
 	picked   []*Package
 	isPicked map[*Package]bool
 	roots    map[string]bool // keys of picked packages
+	kinds    map[*Package]models.CleanupKind
 }
 
 // Build works out the plan for a request. Files that are gone are left out.
@@ -155,8 +165,12 @@ func (c *Catalog) Build(request Request) (*Plan, error) {
 	switch request.Mode {
 	case Look:
 		p.planLook()
-	case Enable, Disable, Delete:
+	case Enable, Disable:
 		p.planInPlace()
+	case Delete:
+		p.noteKinds()
+		p.planInPlace()
+		p.nameKeepers()
 	case Install:
 		p.planInstall()
 	case Download:
@@ -286,6 +300,10 @@ func (p *planner) lockInPlace(pkg *Package, library *library) Reason {
 		return AlreadyEnabled
 	case p.Mode == Disable && !pkg.IsEnabled:
 		return AlreadyDisabled
+	case p.kinds[pkg] == models.CleanupOnline && !p.isFreeAgain(pkg):
+		return NotOffered
+	case p.kinds[pkg] == models.CleanupOnline && p.isNeeded(pkg):
+		return StillUsed
 	}
 	return ""
 }
@@ -430,7 +448,7 @@ func (c *Copy) describeUsers(users []*Package) {
 	}
 	c.Reason, c.UserCount = StillUsed, len(users)
 	for _, user := range users[:min(len(users), maxUsersNamed)] {
-		c.Users = append(c.Users, &User{Path: user.Path, Creator: user.Creator, Name: user.Name, Version: user.Version})
+		c.Users = append(c.Users, userOf(user))
 	}
 }
 

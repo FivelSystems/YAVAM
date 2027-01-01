@@ -1,44 +1,65 @@
 package manager
 
 import (
+	"context"
 	"errors"
-	"fmt"
-	"io/fs"
-	"path/filepath"
 
-	yavamfs "yavam/pkg/fs"
 	"yavam/pkg/models"
+	"yavam/pkg/services/actions"
+	"yavam/pkg/services/discover"
+	"yavam/pkg/services/jobs"
 	"yavam/pkg/services/library"
-	"yavam/pkg/utils"
 )
 
-// CleanUpPackage sends one file that Cleanup suggested to the recycle bin, after
-// verifying on disk that the suggestion still holds. The file and the one kept
-// instead must both be in libraryPath, which must be a configured library.
-//
-// Only the exact file is deleted: the enabled or disabled twin that DeleteToTrash
-// falls back to may be the copy to keep.
-func (m *Manager) CleanUpPackage(libraryPath string, item models.CleanupItem) error {
-	if !m.IsConfiguredLibrary(libraryPath) {
-		return ErrPathNotAllowed
-	}
-	paths := []string{item.FilePath}
-	if item.KeeperPath != "" {
-		paths = append(paths, item.KeeperPath)
-	}
-	for _, path := range paths {
-		if holder, ok := m.ResolveLibrary(path); !ok || utils.CanonPath(holder) != utils.CanonPath(libraryPath) {
-			return ErrPathNotAllowed
-		}
-	}
+// CleanupResult is what could go from a library.
+type CleanupResult struct {
+	// IsScanned is false if the library was never read to the end. Nothing is
+	// suggested then, because packages could look unused.
+	IsScanned bool              `json:"isScanned"`
+	Findings  []actions.Finding `json:"findings"`
+}
 
+// FindCleanup suggests what could go from a library the viewer may change.
+func (m *Manager) FindCleanup(_ context.Context, viewer Viewer, query actions.CleanupQuery) (CleanupResult, error) {
+	catalog, err := m.catalogFor(viewer)
+	if err != nil {
+		return CleanupResult{}, err
+	}
+	if !catalog.MayChange(query.Library) {
+		return CleanupResult{}, ErrPathNotAllowed
+	}
+	if !catalog.IsScanned(query.Library) {
+		return CleanupResult{Findings: []actions.Finding{}}, nil
+	}
+	return CleanupResult{IsScanned: true, Findings: catalog.FindCleanup(query)}, nil
+}
+
+// FindFreeAgain asks the Hub which packages of a library it hands out for free.
+func (m *Manager) FindFreeAgain(ctx context.Context, viewer Viewer, libraryPath string) (discover.FreeAgain, error) {
+	catalog, err := m.onlineCatalogFor(viewer)
+	if err != nil {
+		return discover.FreeAgain{}, err
+	}
+	if !catalog.MayChange(libraryPath) {
+		return discover.FreeAgain{}, ErrPathNotAllowed
+	}
+	return m.online.service.FindFreeAgain(ctx, catalog, libraryPath)
+}
+
+// deleteVerified deletes a file Cleanup suggested, if the reason still holds.
+func (m *Manager) deleteVerified(item models.CleanupItem) error {
+	// Two cleanups must not each delete the copy the other one keeps.
 	m.cleanupMu.Lock()
 	defer m.cleanupMu.Unlock()
 	if err := library.VerifyCleanup(item); err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return fmt.Errorf("%w: %s", yavamfs.ErrFileNotFound, filepath.Base(item.FilePath))
+		trouble := jobs.TroubleOf(err)
+		switch {
+		case errors.Is(err, library.ErrCopiesDiffer):
+			trouble = jobs.Differs
+		case trouble == jobs.Unlisted:
+			trouble = jobs.Changed
 		}
-		return err
+		return jobs.Because(trouble, err)
 	}
-	return m.system.DeleteExactToTrash(item.FilePath)
+	return m.trashExactly(item.FilePath)
 }

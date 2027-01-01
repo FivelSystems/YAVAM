@@ -38,7 +38,7 @@ type Manager struct {
 	OnJobsChanged    func(owner string)
 	OnLibraryChanged func(libraryPath string)
 
-	// cleanupMu keeps two cleanups from each deleting the copy the other keeps.
+	// cleanupMu is held while a suggestion of Cleanup is verified and carried out.
 	cleanupMu sync.Mutex
 }
 

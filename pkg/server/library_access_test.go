@@ -108,7 +108,7 @@ func routesOf(libraryDir, file string) map[permission][]routeCase {
 			{"scan", http.MethodGet, "/api/packages?path=" + quotedLibrary, nil},
 			{"toggle", http.MethodPost, "/api/toggle", map[string]interface{}{"filePath": file, "enable": false, "libraryPath": libraryDir}},
 			{"delete", http.MethodPost, "/api/delete", map[string]string{"filePath": file, "libraryPath": libraryDir}},
-			{"cleanup", http.MethodPost, "/api/cleanup", map[string]interface{}{"libraryPath": libraryDir, "item": models.CleanupItem{FilePath: file, Kind: models.CleanupCorrupt}}},
+			{"cleanup", http.MethodPost, "/api/cleanup/find", map[string]string{"library": libraryDir}},
 			{"install", http.MethodPost, "/api/install", map[string]interface{}{"filePaths": []string{file}, "destLib": libraryDir}},
 		},
 	}

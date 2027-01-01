@@ -183,13 +183,6 @@ func (a *App) DeleteFileToRecycleBin(path string) error {
 	return a.manager.DeleteToTrash(path)
 }
 
-// CleanUpPackage sends one file suggested by Cleanup to the recycle bin if the
-// suggestion still holds on disk. Errors are those of DeleteFileToRecycleBin,
-// plus library.ErrCleanupRefused with the reason the file was left alone.
-func (a *App) CleanUpPackage(libraryPath string, item models.CleanupItem) error {
-	return a.manager.CleanUpPackage(libraryPath, item)
-}
-
 // BulkDeleteFilesToRecycleBin deletes multiple files to the recycle bin.
 // Every file is attempted regardless of prior failures.
 // Returns one BulkDeleteResult per input path so the UI can report per-file

@@ -18,6 +18,7 @@ const (
 	NoBin    Trouble = "no-bin"   // the drive has no Recycle Bin
 	Denied   Trouble = "denied"   // no permission
 	Changed  Trouble = "changed"  // not what it was when the user decided
+	Differs  Trouble = "differs"  // not the same as the copy that would stay
 	Damaged  Trouble = "damaged"  // what was downloaded is not a complete package
 	Unlisted Trouble = "unlisted" // anything else
 )

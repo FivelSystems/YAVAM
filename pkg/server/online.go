@@ -35,9 +35,10 @@ func (s *Server) handleOnlineStatus(w http.ResponseWriter, r *http.Request) {
 	s.writeJSON(w, map[string]bool{"isOnline": s.manager.IsOnline()})
 }
 
-// onlineHandler answers a question about online packages for a signed-in device.
-// Guests are refused, so that strangers cannot send requests through this computer.
-func onlineHandler[Question, Answer any](s *Server, ask func(ctx context.Context, viewer manager.Viewer, question Question) (Answer, error)) http.HandlerFunc {
+// questionHandler answers a question about packages here and online for a signed-in
+// device. Guests are refused, so that strangers cannot send requests through this
+// computer.
+func questionHandler[Question, Answer any](s *Server, ask func(ctx context.Context, viewer manager.Viewer, question Question) (Answer, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			s.writeError(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -54,7 +55,7 @@ func onlineHandler[Question, Answer any](s *Server, ask func(ctx context.Context
 		}
 		answer, err := ask(r.Context(), s.viewerFor(user), question)
 		if err != nil {
-			s.writeOnlineError(w, err)
+			s.writeQuestionError(w, err)
 			return
 		}
 		s.writeJSON(w, answer)
@@ -76,24 +77,30 @@ type missingQuestion struct {
 }
 
 func (s *Server) handleOnlineCount() http.HandlerFunc {
-	return onlineHandler(s, func(ctx context.Context, viewer manager.Viewer, asked libraryQuestion) (discover.Counts, error) {
+	return questionHandler(s, func(ctx context.Context, viewer manager.Viewer, asked libraryQuestion) (discover.Counts, error) {
 		return s.manager.CountOnline(ctx, viewer, asked.Library)
 	})
 }
 
 func (s *Server) handleOnlineDetail() http.HandlerFunc {
-	return onlineHandler(s, func(ctx context.Context, viewer manager.Viewer, asked packageQuestion) (discover.Detail, error) {
+	return questionHandler(s, func(ctx context.Context, viewer manager.Viewer, asked packageQuestion) (discover.Detail, error) {
 		return s.manager.DescribeOnline(ctx, viewer, asked.Library, asked.ID)
 	})
 }
 
 func (s *Server) handleFindMissing() http.HandlerFunc {
-	return onlineHandler(s, func(ctx context.Context, viewer manager.Viewer, asked missingQuestion) ([]discover.Needed, error) {
+	return questionHandler(s, func(ctx context.Context, viewer manager.Viewer, asked missingQuestion) ([]discover.Needed, error) {
 		return s.manager.FindMissing(ctx, viewer, asked.FilePath, asked.IsOnline)
 	})
 }
 
-func (s *Server) writeOnlineError(w http.ResponseWriter, err error) {
+func (s *Server) handleFindFreeAgain() http.HandlerFunc {
+	return questionHandler(s, func(ctx context.Context, viewer manager.Viewer, asked libraryQuestion) (discover.FreeAgain, error) {
+		return s.manager.FindFreeAgain(ctx, viewer, asked.Library)
+	})
+}
+
+func (s *Server) writeQuestionError(w http.ResponseWriter, err error) {
 	refusal := &accessRefusal{status: http.StatusInternalServerError, message: "This did not work"}
 	switch {
 	case errors.Is(err, manager.ErrOnlineOff):
@@ -102,9 +109,11 @@ func (s *Server) writeOnlineError(w http.ResponseWriter, err error) {
 		refusal = &accessRefusal{status: http.StatusBadGateway, code: codeHubDown, message: hub.ErrUnreachable.Error()}
 	case errors.Is(err, discover.ErrUnknownPackage):
 		refusal = &accessRefusal{status: http.StatusNotFound, message: discover.ErrUnknownPackage.Error()}
+	case errors.Is(err, manager.ErrPathNotAllowed):
+		refusal = &accessRefusal{status: http.StatusForbidden, message: err.Error()}
 	case errors.Is(err, context.Canceled):
 		return
 	}
-	s.log(fmt.Sprintf("Looking online failed: %s", utils.SanitizeForLog(err.Error())))
+	s.log(fmt.Sprintf("A question could not be answered: %s", utils.SanitizeForLog(err.Error())))
 	s.writeRefusal(w, refusal)
 }

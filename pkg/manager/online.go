@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"yavam/pkg/hub"
+	"yavam/pkg/models"
 	"yavam/pkg/services/actions"
 	"yavam/pkg/services/config"
 	"yavam/pkg/services/discover"
@@ -109,14 +110,15 @@ func (m *Manager) addOffers(catalog *actions.Catalog, request actions.Request) e
 		}
 		return nil
 	}
+	ctx, cancel := context.WithTimeout(context.Background(), onlinePlanLimit)
+	defer cancel()
 	if request.Mode == actions.Delete {
+		m.checkFreeAgain(ctx, catalog, request)
 		catalog.AddOffers(m.online.service.KnownOffers(catalog.IDsAt(request.Paths)))
 	}
 	if len(request.Offers) == 0 {
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), onlinePlanLimit)
-	defer cancel()
 	isInstalling := request.Mode == actions.Install
 	offers, err := m.online.service.Offers(ctx, catalog, request.Offers, isInstalling && request.IncludeDependencies)
 	if err != nil {
@@ -127,6 +129,23 @@ func (m *Manager) addOffers(catalog *actions.Catalog, request actions.Request) e
 	}
 	catalog.AddOffers(offers)
 	return nil
+}
+
+// checkFreeAgain asks the Hub about packages that are to go because it offers them,
+// unless it answered a short while ago. Without an answer the planner keeps them.
+func (m *Manager) checkFreeAgain(ctx context.Context, catalog *actions.Catalog, request actions.Request) {
+	var paths []string
+	for path, kind := range request.Cleanup {
+		if kind == models.CleanupOnline {
+			paths = append(paths, path)
+		}
+	}
+	if len(paths) == 0 {
+		return
+	}
+	if _, err := m.online.service.Offers(ctx, catalog, catalog.IDsAt(paths), false); err != nil {
+		log.Printf("[Manager] Could not check what the Hub offers: %v", err)
+	}
 }
 
 // downloadItem gets a package from the Hub.
