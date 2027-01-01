@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 	"yavam/pkg/manager"
+	"yavam/pkg/services/auth"
 )
 
 type sseMessage struct {
@@ -29,7 +30,7 @@ func startEventTestServer(t *testing.T, libraryDir string) (*Server, chan string
 
 	client := make(chan string, 256)
 	s.clientsMu.Lock()
-	s.clients[client] = true
+	s.clients[client] = &auth.User{}
 	s.clientsMu.Unlock()
 	return s, client
 }
@@ -52,10 +53,10 @@ func drainMessages(t *testing.T, client chan string) []sseMessage {
 	}
 }
 
-func TestBroadcastScanEvent_WrapsPayloadWithLibraryPath(t *testing.T) {
+func TestScanEventsWrapThePayloadWithTheLibraryPath(t *testing.T) {
 	s, client := startEventTestServer(t, t.TempDir())
 
-	s.BroadcastScanEvent("D:/Library", "scan:complete", true)
+	s.sendScanEvent(&auth.User{}, "D:/Library", "scan:complete", true)
 
 	messages := drainMessages(t, client)
 	if len(messages) != 1 {

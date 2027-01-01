@@ -241,6 +241,15 @@ func (s *SimpleTokenAuthService) HasCustomPassword() bool {
 	return s.hasCustomPassword
 }
 
+// VerifyPassword reports whether password is the admin password, without opening
+// a session. The seeded default never counts.
+func (s *SimpleTokenAuthService) VerifyPassword(password string) bool {
+	s.mu.RLock()
+	hash, isCustom := s.adminHash, s.hasCustomPassword
+	s.mu.RUnlock()
+	return isCustom && bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
+}
+
 // InitiateLogin is deprecated/noop in bcrypt flow but kept for interface/api compatibility if strictly needed,
 // but we will likely remove calls to it.
 func (s *SimpleTokenAuthService) InitiateLogin(username string) (string, error) {

@@ -55,8 +55,7 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := s.manager.ValidatePath(targetPath); err != nil {
-		s.writeError(w, "Access denied: Invalid library path", http.StatusForbidden)
+	if !s.permits(w, r, changePackages, targetPath) {
 		return
 	}
 
@@ -74,7 +73,7 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 	libraryPath, _ := s.manager.ResolveLibrary(targetPath)
 	created := make([]string, 0, len(items))
 	for i, item := range items {
-		s.BroadcastScanEvent(libraryPath, "scan:progress", map[string]int{"current": i + 1, "total": len(items)})
+		s.sendScanEvent(userOf(r), libraryPath, "scan:progress", map[string]int{"current": i + 1, "total": len(items)})
 
 		destination := filepath.Join(targetPath, item.fileName)
 		err := saveUploadFile(destination, item.header)
@@ -161,7 +160,7 @@ func checkUploadExtension(fileName string) (identity string, err error) {
 // enabled or disabled form. It searches recursively, matching how libraries are
 // scanned.
 func libraryIdentities(libraryPath string) (map[string]bool, error) {
-	existing, err := scanner.NewScanner().ScanForPackages(libraryPath)
+	existing, _, err := scanner.NewScanner().ScanForPackages(libraryPath, scanner.Options{})
 	if err != nil {
 		return nil, err
 	}

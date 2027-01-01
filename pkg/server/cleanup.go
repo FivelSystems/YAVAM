@@ -29,6 +29,9 @@ func (s *Server) handleCleanup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !s.permits(w, r, changePackages, req.Item.FilePath) {
+		return
+	}
 	s.writeDeleteResult(w, r, req.Item.FilePath, s.manager.CleanUpPackage(req.LibraryPath, req.Item))
 }
 

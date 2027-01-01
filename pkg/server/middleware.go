@@ -65,7 +65,7 @@ func (s *Server) authenticate(next http.Handler, validateToken func(token string
 		if token != "" {
 			if user, err := validateToken(token); err == nil {
 				// Token Valid -> Admin Access
-				next.ServeHTTP(w, withDeviceName(r, user))
+				next.ServeHTTP(w, withUser(r, user))
 				return
 			}
 			// Strict Mode: If a token is provided but invalid, Fail immediately.
@@ -96,7 +96,7 @@ func (s *Server) isGuestAllowed(r *http.Request) bool {
 	// 1. Safe GET Requests
 	if r.Method == "GET" {
 		switch path {
-		case "/api/packages",
+		case "/api/library/packages",
 			"/api/disk-space",
 			"/api/config",
 			"/api/thumbnail":
