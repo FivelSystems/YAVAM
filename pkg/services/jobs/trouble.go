@@ -10,17 +10,19 @@ import (
 type Trouble string
 
 const (
-	Busy     Trouble = "busy"     // another program has the file open
-	Gone     Trouble = "gone"     // the file is not there any more
-	Full     Trouble = "full"     // no space left
-	Offline  Trouble = "offline"  // no connection
-	Taken    Trouble = "taken"    // another file already has this name
-	NoBin    Trouble = "no-bin"   // the drive has no Recycle Bin
-	Denied   Trouble = "denied"   // no permission
-	Changed  Trouble = "changed"  // not what it was when the user decided
-	Differs  Trouble = "differs"  // not the same as the copy that would stay
-	Damaged  Trouble = "damaged"  // what was downloaded is not a complete package
-	Unlisted Trouble = "unlisted" // anything else
+	Busy    Trouble = "busy"    // another program has the file open
+	Gone    Trouble = "gone"    // the file is not there any more
+	Full    Trouble = "full"    // no space left
+	Offline Trouble = "offline" // no connection
+	Taken   Trouble = "taken"   // another file already has this name
+	NoBin   Trouble = "no-bin"  // the drive has no Recycle Bin
+	Denied  Trouble = "denied"  // no permission
+	Changed Trouble = "changed" // not what it was when the user decided
+	Differs Trouble = "differs" // not the same as the copy that would stay
+	// Unobtainable files were to go because they can be downloaded again, and cannot.
+	Unobtainable Trouble = "unobtainable"
+	Damaged      Trouble = "damaged"  // what was downloaded is not a complete package
+	Unlisted     Trouble = "unlisted" // anything else
 )
 
 // Error gives an error a trouble that its own type does not tell.

@@ -174,9 +174,9 @@ func toggleItem(row *actions.Row, c *actions.Copy) jobs.Item {
 
 func (m *Manager) deleteItem(row *actions.Row, c *actions.Copy) jobs.Item {
 	item := itemOf(row, c)
-	item.Run = func(context.Context, func(int64)) error {
+	item.Run = func(ctx context.Context, _ func(int64)) error {
 		if c.Cleanup != "" {
-			return m.deleteVerified(models.CleanupItem{FilePath: c.Path, Kind: c.Cleanup, Size: c.Size, KeeperPath: c.Keeper})
+			return m.deleteVerified(ctx, models.CleanupItem{FilePath: c.Path, Kind: c.Cleanup, Size: c.Size, KeeperPath: c.Keeper})
 		}
 		return m.deleteUnchanged(c.Path, c.Size)
 	}

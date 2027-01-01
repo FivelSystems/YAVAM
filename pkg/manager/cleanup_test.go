@@ -80,7 +80,7 @@ func TestOverlappingCleanupsNeverRemoveEveryCopy(t *testing.T) {
 			requests.Add(1)
 			go func() {
 				defer requests.Done()
-				_ = m.deleteVerified(item)
+				_ = m.deleteVerified(context.Background(), item)
 			}()
 		}
 	}
@@ -94,7 +94,7 @@ func TestAMissingFileIsNotReplacedByItsTwin(t *testing.T) {
 	m, sys, libraryDir, _ := newManagerWithLibrary(t)
 	keeper := filepath.Join(libraryDir, "A.B.1.var.disabled")
 	writeFile(t, keeper, "same")
-	err := m.deleteVerified(duplicateOf(filepath.Join(libraryDir, "A.B.1.var"), keeper, 4))
+	err := m.deleteVerified(context.Background(), duplicateOf(filepath.Join(libraryDir, "A.B.1.var"), keeper, 4))
 	if jobs.TroubleOf(err) != jobs.Gone || len(sys.trashed) != 0 {
 		t.Fatalf("got %v, trashed %v", err, sys.trashed)
 	}
@@ -152,6 +152,27 @@ func TestOnlyWhatTheHubOffersRightNowGoes(t *testing.T) {
 		t.Errorf("taken down meanwhile: %v", keys)
 	}
 	source.Resources = offered
+
+	paid := hubtest.File("D.Skin.1", int(info.Size()))
+	paid.License = "PC"
+	for name, test := range map[string]struct {
+		change func()
+		want   jobs.Trouble
+	}{
+		"taken down after the confirmation": {func() { source.Resources = offered[:1] }, jobs.Unobtainable},
+		"replaced by another file":          {func() { source.IsChanged = true }, jobs.Unobtainable},
+		"sold since": {func() {
+			source.Resources = append(slices.Clone(offered[:1]), hub.Resource{ID: 9, Files: []hub.File{paid}})
+		}, jobs.Unobtainable},
+		"no answer": {func() { source.IsDown = true }, jobs.Offline},
+	} {
+		test.change()
+		err := m.deleteVerified(context.Background(), models.CleanupItem{FilePath: skin, Kind: models.CleanupOnline, Size: info.Size()})
+		if jobs.TroubleOf(err) != test.want || len(trash.trashed) != 0 {
+			t.Errorf("%s: %v, trashed %v", name, err, trash.trashed)
+		}
+		source.Resources, source.IsChanged, source.IsDown = offered, false, false
+	}
 	if status := run(t, m, request); status.Finished != 1 || !slices.Equal(trash.trashed, []string{skin}) {
 		t.Errorf("%+v, trashed %v", status, trash.trashed)
 	}

@@ -61,41 +61,17 @@ func (c *Catalogue) Download(ctx context.Context, id string, part *os.File, prog
 }
 
 func (d *downloader) fetch(ctx context.Context, file File, part *os.File, progress func(received int64)) error {
-	address, err := url.Parse(file.URL)
-	if err != nil {
-		return fmt.Errorf("%w: unreadable address", ErrNotOffered)
-	}
-	if err := d.checkURL(address); err != nil {
-		return err
-	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	stall := time.AfterFunc(stallLimit, cancel)
 	defer stall.Stop()
 
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address.String(), nil)
+	response, err := d.request(ctx, file, "")
 	if err != nil {
-		return fmt.Errorf("create download request: %w", err)
-	}
-	request.Header.Set("User-Agent", genericUserAgent)
-	request.AddCookie(&http.Cookie{Name: consentCookie, Value: "yes"})
-
-	client := *d.client
-	client.CheckRedirect = func(next *http.Request, previous []*http.Request) error {
-		if len(previous) >= maxDownloadHops {
-			return errors.New("too many redirects")
-		}
-		return d.checkURL(next.URL)
-	}
-	response, err := client.Do(request)
-	if err != nil {
-		return fmt.Errorf("%w: %w", ErrUnreachable, err)
+		return err
 	}
 	defer response.Body.Close()
-	switch {
-	case response.StatusCode == http.StatusNotFound || response.StatusCode == http.StatusForbidden || response.StatusCode == http.StatusGone:
-		return fmt.Errorf("%s: %w", file.Name, ErrNotOffered)
-	case response.StatusCode != http.StatusOK:
+	if response.StatusCode != http.StatusOK {
 		return fmt.Errorf("%w: HTTP status %d", ErrUnreachable, response.StatusCode)
 	}
 
@@ -116,6 +92,48 @@ func (d *downloader) fetch(ctx context.Context, file File, part *os.File, progre
 		return fmt.Errorf("%w: received %d of %d bytes", ErrDamaged, written, expected)
 	}
 	return checkIsPackage(part, written)
+}
+
+// request asks for a file, or for a part of it. The caller closes the body, and
+// judges any status that does not say that the file is gone or the server is down.
+func (d *downloader) request(ctx context.Context, file File, byteRange string) (*http.Response, error) {
+	address, err := url.Parse(file.URL)
+	if err != nil {
+		return nil, fmt.Errorf("%w: unreadable address", ErrNotOffered)
+	}
+	if err := d.checkURL(address); err != nil {
+		return nil, err
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address.String(), nil)
+	if err != nil {
+		return nil, fmt.Errorf("create download request: %w", err)
+	}
+	request.Header.Set("User-Agent", genericUserAgent)
+	request.AddCookie(&http.Cookie{Name: consentCookie, Value: "yes"})
+	if byteRange != "" {
+		request.Header.Set("Range", byteRange)
+	}
+
+	client := *d.client
+	client.CheckRedirect = func(next *http.Request, previous []*http.Request) error {
+		if len(previous) >= maxDownloadHops {
+			return errors.New("too many redirects")
+		}
+		return d.checkURL(next.URL)
+	}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrUnreachable, err)
+	}
+	switch status := response.StatusCode; {
+	case status == http.StatusNotFound || status == http.StatusForbidden || status == http.StatusGone:
+		response.Body.Close()
+		return nil, fmt.Errorf("%s: %w", file.Name, ErrNotOffered)
+	case status >= http.StatusInternalServerError || status == http.StatusTooManyRequests:
+		response.Body.Close()
+		return nil, fmt.Errorf("%w: HTTP status %d", ErrUnreachable, status)
+	}
+	return response, nil
 }
 
 // watchedReader reports progress, and keeps what went wrong with the connection

@@ -78,6 +78,7 @@ Guests, and devices that may not change the library, see no suggestions.
    | All | The exact file exists, is a regular package file, and has the same size |
    | Duplicate | The copy that stays exists, is a different file, and is identical byte for byte |
    | Old version | The one that stays is readable, is the same package, and has a higher version |
+   | Available online | The Hub hands out the very same file, for free, at this moment (see below) |
    | Corrupt | The archive still cannot be read, and not merely because it is in use |
 
 4. A file that fails a check is left alone and reported with the reason. The others go to
@@ -85,6 +86,23 @@ Guests, and devices that may not change the library, see no suggestions.
 
 A duplicate without a copy that stays means the user chose to keep none, which both
 windows warn about.
+
+### Only what can be had again
+
+This rule has no override. A file that goes because it is available online is deleted only
+with proof, made right before (`hub.ConfirmSame`):
+
+- The Hub is asked anew. What it said earlier does not count, and neither does its package
+  list, which can name files that were taken down.
+- The end of the file is loaded from the address a download would use. Its full size and the
+  archive's list of contents, with a checksum for every entry, must equal the local file.
+  The size in the Hub's own records is not proof, because it can be outdated.
+- The Hub does not mark it as paid.
+
+If the Hub does not answer, looking online was turned off, or anything differs, the file
+stays. Dependencies and copies in other libraries that come along must pass too. Nothing can
+prove that a creator will not take a package down later, so the files still go to the
+Recycle Bin and the confirmation says so.
 
 ## Package menu
 

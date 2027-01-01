@@ -145,6 +145,9 @@ type planner struct {
 	isPicked map[*Package]bool
 	roots    map[string]bool // keys of picked packages
 	kinds    map[*Package]models.CleanupKind
+	// onlyObtainable is set when files go because they can be downloaded again. Then
+	// nothing that comes along may be lost either.
+	onlyObtainable bool
 }
 
 // Build works out the plan for a request. Files that are gone are left out.
@@ -300,7 +303,7 @@ func (p *planner) lockInPlace(pkg *Package, library *library) Reason {
 		return AlreadyEnabled
 	case p.Mode == Disable && !pkg.IsEnabled:
 		return AlreadyDisabled
-	case p.kinds[pkg] == models.CleanupOnline && !p.isFreeAgain(pkg):
+	case p.kindOf(pkg) == models.CleanupOnline && !p.isFreeAgain(pkg):
 		return NotOffered
 	case p.kinds[pkg] == models.CleanupOnline && p.isNeeded(pkg):
 		return StillUsed

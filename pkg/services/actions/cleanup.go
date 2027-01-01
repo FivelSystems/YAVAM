@@ -314,8 +314,19 @@ func (p *planner) noteKinds() {
 	for path, kind := range p.Cleanup {
 		if pkg := p.at(path); pkg != nil {
 			p.kinds[pkg] = kind
+			p.onlyObtainable = p.onlyObtainable || kind == models.CleanupOnline
 		}
 	}
+}
+
+// kindOf is why a file may go. Dependencies and further copies that come along with
+// files that can be downloaded again have to meet the same condition.
+func (p *planner) kindOf(pkg *Package) models.CleanupKind {
+	kind := p.kinds[pkg]
+	if kind == "" && p.onlyObtainable {
+		return models.CleanupOnline
+	}
+	return kind
 }
 
 // nameKeepers pairs every file Cleanup suggested with the one that stays instead,
@@ -329,7 +340,7 @@ func (p *planner) nameKeepers() {
 	}
 	for _, row := range p.order {
 		for _, c := range row.Copies {
-			c.Cleanup = p.kinds[c.pkg]
+			c.Cleanup = p.kindOf(c.pkg)
 			if keeper := p.keeperFor(c, going); keeper != nil {
 				c.Keeper = keeper.Path
 			}

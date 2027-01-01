@@ -47,7 +47,12 @@ func (m *Manager) FindFreeAgain(ctx context.Context, viewer Viewer, libraryPath 
 }
 
 // deleteVerified deletes a file Cleanup suggested, if the reason still holds.
-func (m *Manager) deleteVerified(item models.CleanupItem) error {
+func (m *Manager) deleteVerified(ctx context.Context, item models.CleanupItem) error {
+	if item.Kind == models.CleanupOnline {
+		if err := m.confirmObtainable(ctx, item.FilePath); err != nil {
+			return err
+		}
+	}
 	// Two cleanups must not each delete the copy the other one keeps.
 	m.cleanupMu.Lock()
 	defer m.cleanupMu.Unlock()

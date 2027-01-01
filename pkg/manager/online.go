@@ -3,9 +3,13 @@ package manager
 import (
 	"context"
 	"errors"
+	"io"
 	"log"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"time"
 
 	"yavam/pkg/hub"
@@ -28,6 +32,7 @@ var ErrOnlineOff = errors.New("looking online is turned off")
 type packageSource interface {
 	discover.Hub
 	Download(ctx context.Context, id string, part *os.File, progress func(received int64)) error
+	ConfirmSame(ctx context.Context, id string, local io.ReaderAt, size int64) (hub.FoundPackage, error)
 	TryAgain()
 }
 
@@ -113,8 +118,11 @@ func (m *Manager) addOffers(catalog *actions.Catalog, request actions.Request) e
 	ctx, cancel := context.WithTimeout(context.Background(), onlinePlanLimit)
 	defer cancel()
 	if request.Mode == actions.Delete {
-		m.checkFreeAgain(ctx, catalog, request)
-		catalog.AddOffers(m.online.service.KnownOffers(catalog.IDsAt(request.Paths)))
+		ids, err := m.idsToOffer(ctx, catalog, request)
+		if err != nil {
+			return err
+		}
+		catalog.AddOffers(m.online.service.KnownOffers(ids))
 	}
 	if len(request.Offers) == 0 {
 		return nil
@@ -131,21 +139,57 @@ func (m *Manager) addOffers(catalog *actions.Catalog, request actions.Request) e
 	return nil
 }
 
-// checkFreeAgain asks the Hub about packages that are to go because it offers them,
+// idsToOffer names the packages a deletion is about. If some go because they can be
+// downloaded again, the Hub is asked about those and everything that comes along,
 // unless it answered a short while ago. Without an answer the planner keeps them.
-func (m *Manager) checkFreeAgain(ctx context.Context, catalog *actions.Catalog, request actions.Request) {
-	var paths []string
-	for path, kind := range request.Cleanup {
-		if kind == models.CleanupOnline {
-			paths = append(paths, path)
-		}
+func (m *Manager) idsToOffer(ctx context.Context, catalog *actions.Catalog, request actions.Request) ([]string, error) {
+	ids := catalog.IDsAt(request.Paths)
+	isOnline := func(kind models.CleanupKind) bool { return kind == models.CleanupOnline }
+	if !slices.ContainsFunc(slices.Collect(maps.Values(request.Cleanup)), isOnline) {
+		return ids, nil
 	}
-	if len(paths) == 0 {
-		return
+	reached, err := catalog.Build(request)
+	if err != nil {
+		return nil, err
 	}
-	if _, err := m.online.service.Offers(ctx, catalog, catalog.IDsAt(paths), false); err != nil {
+	for _, row := range reached.Rows {
+		ids = append(ids, actions.OfferID(row.Package.FileName))
+	}
+	if err := m.online.service.LookUp(ctx, ids); err != nil {
 		log.Printf("[Manager] Could not check what the Hub offers: %v", err)
 	}
+	return ids, nil
+}
+
+// confirmObtainable is the last word before a file goes because it can be downloaded
+// again: the Hub has to hand out the very same file, for free, at this moment.
+func (m *Manager) confirmObtainable(ctx context.Context, path string) error {
+	if !m.IsOnline() {
+		return jobs.Because(jobs.Offline, ErrOnlineOff)
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return err
+	}
+	name := filepath.Base(path)
+	if strings.HasSuffix(strings.ToLower(name), utils.DisabledPackageSuffix) {
+		name = utils.ToggledPackagePath(name)
+	}
+	found, err := m.online.source.ConfirmSame(ctx, actions.OfferID(name), file, info.Size())
+	switch {
+	case errors.Is(err, hub.ErrNotOffered) || errors.Is(err, hub.ErrNotSame):
+		return jobs.Because(jobs.Unobtainable, err)
+	case err != nil:
+		return hubTrouble(ctx, err)
+	case actions.IsPaid(found.License):
+		return jobs.Because(jobs.Unobtainable, errors.New("the Hub asks money for it now"))
+	}
+	return nil
 }
 
 // downloadItem gets a package from the Hub.

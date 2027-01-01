@@ -191,3 +191,22 @@ func TestKeepersAreNeverOnTheirWayOut(t *testing.T) {
 		t.Errorf("every copy: %v", all)
 	}
 }
+
+func TestWhatComesAlongMustBeObtainableToo(t *testing.T) {
+	offer := func(id string) Package {
+		offered := NewOffer(id+".var", 1, "", true)
+		offered.Size = 10
+		return offered
+	}
+	libraries := []Library{libraryOf(mainLibrary,
+		file{name: "A.Look.1", needs: []string{"A.Skin.1", "A.Hat.1"}}, file{name: "A.Skin.1"}, file{name: "A.Hat.1"})}
+	request := removalOf(models.CleanupOnline, in(mainLibrary, "A.Look.1.var")...)
+	request.IncludeDependencies, request.IncludeUsed = true, true
+	plan := build(t, NewCatalog(libraries, []Package{offer("A.Look.1"), offer("A.Skin.1")}), request)
+	expect(t, plan, "Main/Look.1:run", "Main/Skin.1:run", "Main/Hat.1:locked:not-offered")
+	for _, row := range plan.Rows {
+		if row.Copies[0].Cleanup != models.CleanupOnline {
+			t.Errorf("%s would go without being checked", row.Package.Name)
+		}
+	}
+}

@@ -450,6 +450,17 @@ func (s *Service) Offers(ctx context.Context, catalog *actions.Catalog, ids []st
 	return append(offers, offersOf(dependencies)...), nil
 }
 
+// LookUp asks the Hub about those of the packages that it lists, so that KnownOffers
+// has them. The names of others are not sent.
+func (s *Service) LookUp(ctx context.Context, ids []string) error {
+	index, err := s.hub.Index(ctx)
+	if err != nil {
+		return err
+	}
+	_, err = s.hub.Files(ctx, slices.DeleteFunc(slices.Clone(ids), func(id string) bool { return !hub.IsID(id) || !index.Holds(id) }))
+	return err
+}
+
 // KnownOffers are the offers that are known without asking the Hub.
 func (s *Service) KnownOffers(ids []string) []actions.Package { return offersOf(s.hub.KnownFiles(ids)) }
 
