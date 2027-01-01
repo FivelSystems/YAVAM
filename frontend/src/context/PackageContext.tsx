@@ -74,9 +74,10 @@ export const PackageProvider: React.FC<{ children: React.ReactNode }> = ({ child
         if (!loading && canScan) refresh();
     }, [refresh, loading, canScan]);
 
+    // Right after signing in, a device can learn what it may do later than which library is open.
     useEffect(() => {
         void scanPackages('opened');
-    }, [readablePath]);
+    }, [readablePath, canScan]);
 
     return (
         <PackageContext.Provider value={{ ...open, ...backgroundScans, packages, libraryPackages: open.packages, setPackages, refresh, scanLibrary, stopScanOf }}>
