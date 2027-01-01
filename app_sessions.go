@@ -22,6 +22,9 @@ func (a *App) RevokeSession(id string) error {
 	if err := a.auth.RevokeSession(id); err != nil {
 		return err
 	}
+	if a.server != nil {
+		a.server.SessionEnded(id)
+	}
 	for _, session := range sessions {
 		if session.ID == id {
 			a.activity.Record(activity.Entry{Kind: activity.Disconnected, Device: session.DeviceName})

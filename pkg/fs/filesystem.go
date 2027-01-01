@@ -143,7 +143,7 @@ func (w *WindowsFileSystem) DeleteExactToTrash(path string) error {
 		if ret == 2 || ret == 3 {
 			return fmt.Errorf("%w: %s", ErrFileNotFound, absPath)
 		}
-		return fmt.Errorf("SHFileOperationW failed with error code: %d", ret)
+		return fmt.Errorf("SHFileOperationW failed with error code %d: %w", ret, syscall.Errno(ret))
 	}
 
 	return nil

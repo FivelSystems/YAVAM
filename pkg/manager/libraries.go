@@ -145,6 +145,9 @@ func (m *Manager) MoveLibrary(from, to string) error {
 	if m.db == nil {
 		return errNoDatabase
 	}
+	if m.Jobs.Uses(from) {
+		return ErrLibraryBusy
+	}
 	if err := requireFolder(to); err != nil {
 		return err
 	}
@@ -184,17 +187,24 @@ func (m *Manager) FamiliesIn(libraries []models.Library) (map[string]bool, error
 	return m.db.FamiliesInLibraries(ids)
 }
 
-// PackageFilesChanged updates the index after an action changed these files.
-func (m *Manager) PackageFilesChanged(paths []string) error {
-	byLibrary := make(map[string][]string)
-	for _, path := range paths {
-		if library, ok := m.ResolveLibrary(path); ok {
-			byLibrary[library] = append(byLibrary[library], path)
-		}
+// reindex updates the index for single files. If that fails, the index no longer
+// counts as complete, and the next scan puts it right.
+func (m *Manager) reindex(libraryPath string, paths []string) {
+	if err := m.library.Reindex(libraryPath, paths); err != nil {
+		log.Printf("[Manager] Could not update the index after a change: %v", err)
+		m.distrustIndex(libraryPath)
 	}
-	var failures []error
-	for library, changed := range byLibrary {
-		failures = append(failures, m.library.Reindex(library, changed))
+}
+
+func (m *Manager) distrustIndex(libraryPath string) {
+	if m.db == nil {
+		return
 	}
-	return errors.Join(failures...)
+	id, found, err := m.db.LibraryID(libraryPath)
+	if err == nil && found {
+		err = m.db.MarkLibraryScanned(id, 0)
+	}
+	if err != nil {
+		log.Printf("[Manager] Could not mark the library as not scanned: %v", err)
+	}
 }

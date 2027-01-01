@@ -13,6 +13,7 @@ import (
 	"yavam/pkg/database"
 	"yavam/pkg/models"
 	"yavam/pkg/services/config"
+	"yavam/pkg/services/jobs"
 	"yavam/pkg/services/library"
 	"yavam/pkg/services/system"
 	"yavam/pkg/utils"
@@ -28,6 +29,12 @@ type Manager struct {
 	config   config.ConfigService
 	scans    scanRegistry
 
+	// Jobs is all long work on packages.
+	Jobs *jobs.Queue
+	// OnJobsChanged and OnLibraryChanged tell the interface. Set them before use.
+	OnJobsChanged    func(owner string)
+	OnLibraryChanged func(libraryPath string)
+
 	// cleanupMu keeps two cleanups from each deleting the copy the other keeps.
 	cleanupMu sync.Mutex
 }
@@ -42,6 +49,7 @@ func (m *Manager) UpdateConfig(fn func(*config.Config)) error {
 
 // Close cleans up resources including the database connection.
 func (m *Manager) Close() error {
+	m.Jobs.Close()
 	if m.db != nil {
 		if err := m.db.Close(); err != nil {
 			log.Printf("[Manager] DB close error: %v", err)
@@ -78,6 +86,7 @@ func NewManager(sys system.SystemService, lib library.LibraryService, cfg config
 		config:   cfg,
 		DataPath: dataPath,
 	}
+	m.Jobs = m.newJobQueue()
 
 	// Imports the library list left in config.json by builds that predate the
 	// database; the DB is the only home of the list from then on.
@@ -94,6 +103,14 @@ func NewManager(sys system.SystemService, lib library.LibraryService, cfg config
 	}
 
 	return m
+}
+
+func (m *Manager) newJobQueue() *jobs.Queue {
+	return jobs.NewQueue(func(owner string) {
+		if m.OnJobsChanged != nil {
+			m.OnJobsChanged(owner)
+		}
+	})
 }
 
 // ScanFull runs the three-phase scan and delegates to LibraryService.

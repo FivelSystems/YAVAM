@@ -47,6 +47,13 @@ type LibraryService interface {
 	// Packages inside excludedFolders are left out, and nothing is compared with them.
 	GetCachedPackages(libraryPath string, excludedFolders ...string) ([]models.VarPackage, error)
 
+	// IndexedPackages is GetCachedPackages without the analysis of every package.
+	IndexedPackages(libraryPath string, excludedFolders ...string) ([]models.VarPackage, error)
+
+	// ListFiles lists the package files of a library from the disk. isComplete is
+	// false if a part of it could not be read.
+	ListFiles(libraryPath string) (files []models.VarPackage, isComplete bool, err error)
+
 	// Reindex updates the index for single files after an action changed them, so
 	// that no full scan is needed. Paths may name files that appeared, changed,
 	// were enabled or disabled, or are gone.

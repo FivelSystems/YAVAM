@@ -47,6 +47,7 @@ type Server struct {
 
 	opened  openedLibraries
 	unlocks unlockThrottles
+	bundles bundleTickets
 
 	tickets                *eventTicketStore
 	ticketsInit            sync.Once
@@ -406,6 +407,7 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 		}
 
 		// Broadcast revoked event to force clients to logout immediately
+		s.SessionEnded(req.ID)
 		s.Broadcast("auth:revoked", map[string]string{"id": req.ID})
 
 		json.NewEncoder(w).Encode(map[string]bool{"success": true})
@@ -413,6 +415,11 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 
 	mux.Handle("/api/packages", s.AuthMiddleware(http.HandlerFunc(s.handleScan)))
 	mux.Handle("/api/library/packages", s.AuthMiddleware(http.HandlerFunc(s.handleLibraryPackages)))
+	mux.Handle("/api/actions/plan", s.AuthMiddleware(http.HandlerFunc(s.handleActionPlan)))
+	mux.Handle("/api/actions/start", s.AuthMiddleware(http.HandlerFunc(s.handleActionStart)))
+	mux.Handle("/api/actions/download", s.AuthMiddleware(http.HandlerFunc(s.handleActionDownload)))
+	mux.HandleFunc("/api/bundle", s.handleBundle)
+	mux.Handle("/api/jobs", s.AuthMiddleware(http.HandlerFunc(s.handleJobs)))
 	mux.Handle("/api/library/unlock", s.AuthMiddleware(http.HandlerFunc(s.handleLibraryUnlock)))
 
 	// Disk Space Endpoint

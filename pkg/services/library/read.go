@@ -178,6 +178,35 @@ func (s *defaultLibraryService) GetThumbnail(pkgPath string) ([]byte, error) {
 // scanned analysis (duplicates, orphans, missing deps) are identical. Returns
 // (nil, nil) when persistence is unavailable or the library is unscanned.
 func (s *defaultLibraryService) GetCachedPackages(libraryPath string, excludedFolders ...string) ([]models.VarPackage, error) {
+	pkgs, err := s.IndexedPackages(libraryPath, excludedFolders...)
+	if err != nil || len(pkgs) == 0 {
+		return pkgs, err
+	}
+	analyses := AnalyzePackages(pkgs, s.db)
+	byPath := make(map[string]PackageAnalysis, len(analyses))
+	for _, a := range analyses {
+		byPath[a.FilePath] = a
+	}
+	for i := range pkgs {
+		if a, ok := byPath[pkgs[i].FilePath]; ok {
+			pkgs[i].MissingDeps = a.MissingDeps
+			pkgs[i].IsDuplicate = a.IsDuplicate
+			pkgs[i].IsExactDuplicate = a.IsExactDuplicate
+			pkgs[i].IsRemovable = a.IsRemovable
+			pkgs[i].ReferencedBy = a.ReferencedBy
+			pkgs[i].ObsoletedBy = a.ObsoletedBy
+		}
+	}
+	return pkgs, nil
+}
+
+func (s *defaultLibraryService) ListFiles(libraryPath string) ([]models.VarPackage, bool, error) {
+	return s.scanner.ScanForPackages(libraryPath, s.scanOptions(libraryPath))
+}
+
+// IndexedPackages reads packages, what they depend on and the user's ratings from
+// the index.
+func (s *defaultLibraryService) IndexedPackages(libraryPath string, excludedFolders ...string) ([]models.VarPackage, error) {
 	if s.db == nil || libraryPath == "" {
 		return nil, nil
 	}
@@ -220,22 +249,6 @@ func (s *defaultLibraryService) GetCachedPackages(libraryPath string, excludedFo
 			p.IsFavorite = um.IsFavorite
 		}
 		pkgs = append(pkgs, p)
-	}
-
-	analyses := AnalyzePackages(pkgs, s.db)
-	byPath := make(map[string]PackageAnalysis, len(analyses))
-	for _, a := range analyses {
-		byPath[a.FilePath] = a
-	}
-	for i := range pkgs {
-		if a, ok := byPath[pkgs[i].FilePath]; ok {
-			pkgs[i].MissingDeps = a.MissingDeps
-			pkgs[i].IsDuplicate = a.IsDuplicate
-			pkgs[i].IsExactDuplicate = a.IsExactDuplicate
-			pkgs[i].IsRemovable = a.IsRemovable
-			pkgs[i].ReferencedBy = a.ReferencedBy
-			pkgs[i].ObsoletedBy = a.ObsoletedBy
-		}
 	}
 	return pkgs, nil
 }
