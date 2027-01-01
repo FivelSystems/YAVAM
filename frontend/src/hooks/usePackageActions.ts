@@ -175,60 +175,51 @@ export const usePackageActions = (
     }, [addToast, applyToggle]);
 
 
-    const handleBulkToggle = useCallback(async (pkg: VarPackage) => {
-        // If multiple items selected and the clicked package is part of the selection, operate on all
-        if (selectedIds.has(pkg.filePath) && selectedIds.size > 1) {
-            const targets = Array.from(selectedIds)
-                .map(id => packages.find(pk => pk.filePath === id))
-                .filter(Boolean) as VarPackage[];
+    /** Enables the disabled ones and disables the enabled ones. */
+    const togglePackages = useCallback(async (targets: VarPackage[]) => {
+        const results = await Promise.allSettled(
+            targets.map(async (p) => {
+                const targetEnabled = !p.isEnabled;
+                const newPath = await requestToggle(p.filePath, targetEnabled, activeLibraryPath, false);
+                return { pkg: p, newPath, targetEnabled };
+            })
+        );
 
-            // Fire all requests in parallel — flipping the switch per package (core design)
-            const results = await Promise.allSettled(
-                targets.map(async (p) => {
-                    const targetEnabled = !p.isEnabled;
-
-                    // Skip packages already in the target state
-                    if (p.isEnabled === targetEnabled) return { pkg: p, newPath: p.filePath, targetEnabled };
-
-                    const newPath = await requestToggle(p.filePath, targetEnabled, activeLibraryPath, false);
-                    return { pkg: p, newPath, targetEnabled };
-                })
-            );
-
-            // Count outcomes
-            const succeeded: { pkg: VarPackage; newPath: string; targetEnabled: boolean }[] = [];
-            const failed: string[] = [];
-            for (const result of results) {
-                if (result.status === 'fulfilled') {
-                    succeeded.push(result.value);
-                } else {
-                    failed.push(describeBackendError(result.reason));
-                }
-            }
-
-            // Single batched state update for all successful toggles
-            if (succeeded.length > 0) {
-                const updateMap = new Map(succeeded.map(s => [s.pkg.filePath, { newPath: s.newPath, targetEnabled: s.targetEnabled }]));
-                setPackages(prev => {
-                    const updated = prev.map(p => {
-                        if (updateMap.has(p.filePath)) {
-                            const data = updateMap.get(p.filePath)!;
-                            return { ...p, isEnabled: data.targetEnabled, filePath: data.newPath };
-                        }
-                        return p;
-                    });
-                    return recalculateDuplicates(updated);
-                });
-                followRenames(new Map(succeeded.map(s => [s.pkg.filePath, { newPath: s.newPath, isEnabled: s.targetEnabled }])));
-                addToast(`Toggled ${succeeded.length} package(s)${failed.length > 0 ? ` (${failed.length} failed)` : ''}`, 'success');
-                if (failed.length > 0) addToast(`Not toggled: ${uniqueReasons(failed)}`, 'warning');
+        const succeeded: { pkg: VarPackage; newPath: string; targetEnabled: boolean }[] = [];
+        const failed: string[] = [];
+        for (const result of results) {
+            if (result.status === 'fulfilled') {
+                succeeded.push(result.value);
             } else {
-                addToast(`All toggles failed: ${uniqueReasons(failed)}`, 'error');
+                failed.push(describeBackendError(result.reason));
             }
-        } else {
-            togglePackage(pkg);
         }
-    }, [selectedIds, packages, activeLibraryPath, togglePackage, addToast, followRenames, setPackages, recalculateDuplicates]);
+
+        if (succeeded.length > 0) {
+            const updateMap = new Map(succeeded.map(s => [s.pkg.filePath, { newPath: s.newPath, targetEnabled: s.targetEnabled }]));
+            setPackages(prev => {
+                const updated = prev.map(p => {
+                    if (updateMap.has(p.filePath)) {
+                        const data = updateMap.get(p.filePath)!;
+                        return { ...p, isEnabled: data.targetEnabled, filePath: data.newPath };
+                    }
+                    return p;
+                });
+                return recalculateDuplicates(updated);
+            });
+            followRenames(new Map(succeeded.map(s => [s.pkg.filePath, { newPath: s.newPath, isEnabled: s.targetEnabled }])));
+            addToast(`Toggled ${succeeded.length} package(s)${failed.length > 0 ? ` (${failed.length} failed)` : ''}`, 'success');
+            if (failed.length > 0) addToast(`Not toggled: ${uniqueReasons(failed)}`, 'warning');
+        } else {
+            addToast(`All toggles failed: ${uniqueReasons(failed)}`, 'error');
+        }
+    }, [activeLibraryPath, addToast, followRenames, setPackages, recalculateDuplicates]);
+
+    /** Acts on the whole selection when the package is part of it. */
+    const handleBulkToggle = useCallback(async (pkg: VarPackage) => {
+        if (!selectedIds.has(pkg.filePath) || selectedIds.size <= 1) return togglePackage(pkg);
+        await togglePackages(packages.filter(candidate => selectedIds.has(candidate.filePath)));
+    }, [selectedIds, packages, togglePackage, togglePackages]);
 
 
     const handleConfirmCollision = useCallback(() => {
@@ -861,6 +852,7 @@ export const usePackageActions = (
         // Actions
         togglePackage,
         handleBulkToggle,
+        togglePackages,
         handleSidebarAction,
         handleGetDependencyStatus,
         handleInstantMerge,

@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { motion } from 'framer-motion';
-import { Box, ChevronLeft, ChevronRight, Copy, LocateFixed, MoreHorizontal, Power, X } from 'lucide-react';
+import { Box, ChevronLeft, ChevronRight, Copy, LocateFixed, MoreHorizontal, PocketKnife, Power, X } from 'lucide-react';
 import { VarPackage } from '../../../types';
 import { usePackageContext } from '../../../context/PackageContext';
 import { useActionContext } from '../../../context/ActionContext';
 import { useThumbnail } from '../../../hooks/useThumbnail';
 import { useLiveRatingFavorite } from '../../../hooks/useLiveRatingFavorite';
+import { Button } from '../../../components/ui/Button';
 import { RatingFavoriteControl } from '../../../components/ui/RatingFavoriteControl';
 import { formatBytes } from '../../../utils/format';
 import { DependencyGroup } from '../components/DependencyGroup';
@@ -41,14 +42,12 @@ interface PackageDetailsPanelProps {
 }
 
 const HIDDEN_TEXT = 'opacity-0 select-none';
-const ICON_BUTTON = 'w-11 h-11 md:w-9 md:h-9 place-items-center rounded-lg text-soft hover:text-content hover:bg-surface disabled:opacity-30 disabled:pointer-events-none transition-colors';
-const ACTION_BUTTON = 'h-11 md:h-10 rounded-lg text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-50 transition-colors';
-const NEUTRAL_ACTION = 'bg-surface text-content hover:bg-raised';
-const PRIMARY_ACTION = 'bg-accent text-accent-ink hover:bg-accent-hi';
-const DANGER_ACTION = 'bg-danger text-status-ink hover:bg-danger/85';
+const ICON_BUTTON = 'w-11 h-11 md:w-9 md:h-9 place-items-center rounded-full text-soft hover:text-content hover:bg-content/10 disabled:opacity-30 disabled:pointer-events-none transition duration-200 ease-spring playful:hover:scale-110';
+const ACTION_SIZE = 'h-12 rounded-pill text-base';
+const SQUARE_ACTION = 'w-12 px-0 shrink-0';
 
 const PanelHeader = ({ pkg, isOffScreen, onPrevious, onNext, onLocate, onClose }: PackageDetailsPanelProps) => (
-    <header className="shrink-0 h-12 px-2 flex items-center gap-1">
+    <header className="relative shrink-0 h-[54px] px-3 flex items-center gap-1">
         <button className={clsx(ICON_BUTTON, 'grid')} aria-label="Previous package" title="Previous package" disabled={!onPrevious} onClick={onPrevious}><ChevronLeft size={18} /></button>
         <button className={clsx(ICON_BUTTON, 'grid')} aria-label="Next package" title="Next package" disabled={!onNext} onClick={onNext}><ChevronRight size={18} /></button>
         <span className="flex-1" />
@@ -62,6 +61,11 @@ const PanelHeader = ({ pkg, isOffScreen, onPrevious, onNext, onLocate, onClose }
         </button>
         <button className={clsx(ICON_BUTTON, 'grid')} aria-label="Close details" title="Close details" onClick={onClose}><X size={18} /></button>
     </header>
+);
+
+/** The open image lights the panel from behind. Blurred small and scaled up, which is far cheaper to draw than a large blur. */
+const AmbientLight = ({ source }: { source: string }) => (
+    <img src={source} alt="" aria-hidden="true" className="absolute -z-10 -top-5 left-1/2 w-[110px] h-[130px] -ml-[55px] object-cover origin-top scale-[5] blur-[14px] saturate-150 opacity-40 pointer-events-none" />
 );
 
 const ContentsWithoutPreview = ({ items, isNameHidden }: { items: PackageContent[]; isNameHidden: boolean }) => {
@@ -95,30 +99,35 @@ const PackageActions = ({ pkg, onShowMenu }: Pick<PackageDetailsPanelProps, 'pkg
         setIsToggling(false);
     };
 
-    const solutionFor = () => {
+    const solutionFor = (): { label: string; variant: 'primary' | 'dangerFill'; run: () => void } | null => {
         switch (problem?.kind) {
-            case 'corrupt': return { label: 'Delete…', className: DANGER_ACTION, run: () => handleDeleteClick(pkg, [pkg]) };
+            case 'corrupt': return { label: 'Delete…', variant: 'dangerFill', run: () => handleDeleteClick(pkg, [pkg]) };
             case 'duplicate':
-            case 'obsolete': return { label: 'Choose which to keep…', className: PRIMARY_ACTION, run: () => handleSingleResolve(pkg) };
+            case 'obsolete': return { label: 'Choose which to keep…', variant: 'primary', run: () => handleSingleResolve(pkg) };
             default: return null;
         }
     };
     const solution = solutionFor();
 
     return (
-        <div className="flex gap-2">
-            {solution && <button className={clsx(ACTION_BUTTON, 'flex-1', solution.className)} onClick={solution.run}>{solution.label}</button>}
-            <button
-                className={clsx(ACTION_BUTTON, solution ? 'w-11 md:w-10' : 'flex-1', pkg.isEnabled || solution ? NEUTRAL_ACTION : PRIMARY_ACTION)}
+        <div className="flex items-center gap-2.5">
+            {solution && <Button variant={solution.variant} className={clsx(ACTION_SIZE, 'flex-1')} onClick={solution.run}>{solution.label}</Button>}
+            <Button
+                variant={pkg.isEnabled || solution ? 'secondary' : 'primary'}
+                className={clsx(ACTION_SIZE, solution ? SQUARE_ACTION : 'flex-1')}
                 aria-label={toggleLabel}
                 title={toggleLabel}
                 disabled={isToggling}
                 onClick={toggle}
             >
-                <Power size={17} />{!solution && toggleLabel}
-            </button>
-            <button
-                className={clsx(ACTION_BUTTON, NEUTRAL_ACTION, 'w-11 md:w-10')}
+                <Power size={18} />{!solution && toggleLabel}
+            </Button>
+            <Button variant="secondary" aria-disabled="true" aria-label="Add to pocket, coming soon" title="Pocket: coming soon" className={clsx(ACTION_SIZE, SQUARE_ACTION, 'opacity-40 cursor-not-allowed')}>
+                <PocketKnife size={19} />
+            </Button>
+            <Button
+                variant="secondary"
+                className={clsx(ACTION_SIZE, SQUARE_ACTION)}
                 aria-label="More actions"
                 title="More actions"
                 onClick={e => {
@@ -127,7 +136,7 @@ const PackageActions = ({ pkg, onShowMenu }: Pick<PackageDetailsPanelProps, 'pkg
                 }}
             >
                 <MoreHorizontal size={18} />
-            </button>
+            </Button>
         </div>
     );
 };
@@ -165,36 +174,38 @@ const PackageDetails = ({ pkg, privacy, isCreatorFiltered, onToggleCreatorFilter
     };
 
     return (
-        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-4">
-            <div className="aspect-square w-full md:max-h-[44vh] md:rounded-xl overflow-hidden bg-canvas">
-                {selected ? (
-                    <button className="block w-full h-full cursor-zoom-in" aria-label="See it larger" onClick={() => setIsViewerOpen(true)}>
-                        <img src={selected.src} alt="" style={blurStyle} className={clsx('w-full h-full object-cover', censorThumbnails && 'scale-110')} />
-                    </button>
-                ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-muted">
-                        <Box size={32} className="mb-2 opacity-50" />
-                        <span className="text-xs">No preview</span>
-                    </div>
-                )}
-            </div>
+        <>
+            {selected && !censorThumbnails && <AmbientLight source={selected.src} />}
+            <div className="relative flex-1 min-h-0 overflow-y-auto custom-scrollbar pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-[18px]">
+                <div className="relative aspect-square w-full md:max-h-[44vh] md:rounded-[calc(26px*var(--round))] overflow-hidden bg-raised shadow-picture">
+                    {selected ? (
+                        <button className="block w-full h-full cursor-zoom-in" aria-label="See it larger" onClick={() => setIsViewerOpen(true)}>
+                            <img src={selected.src} alt="" style={blurStyle} className={clsx('w-full h-full object-cover', censorThumbnails && 'scale-125')} />
+                        </button>
+                    ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center bg-hatch text-muted">
+                            <Box size={32} className="mb-2 opacity-50" />
+                            <span className="text-xs">No preview</span>
+                        </div>
+                    )}
+                </div>
 
-            <div className="px-4 md:px-0 pt-4 space-y-5">
-                <section className="space-y-1.5">
-                    <h2 className={clsx('text-lg font-bold leading-tight text-content break-words', hidePackageNames && HIDDEN_TEXT)}>{pkg.meta.packageName || pkg.fileName}</h2>
-                    <p className="text-sm text-soft">
-                        {pkg.meta.creator && (
-                            <>
-                                <button
-                                    className={clsx('hover:underline', isCreatorFiltered ? 'text-accent-text' : 'text-content', hideCreatorNames && HIDDEN_TEXT)}
-                                    aria-pressed={isCreatorFiltered}
-                                    title={isCreatorFiltered ? 'Stop filtering by this creator' : 'Show only packages by this creator'}
-                                    onClick={() => onToggleCreatorFilter(pkg.meta.creator)}
-                                >
-                                    {pkg.meta.creator}
-                                </button>
-                                {' · '}
-                            </>
+                <div className="px-4 md:px-0 pt-4 space-y-[18px]">
+                    <section className="flex flex-col items-center gap-1 text-center">
+                        <h2 className={clsx('max-w-full text-[26px] leading-8 font-semibold text-content [overflow-wrap:anywhere]', hidePackageNames && HIDDEN_TEXT)}>{pkg.meta.packageName || pkg.fileName}</h2>
+                        <p className="text-sm text-soft">
+                            {pkg.meta.creator && (
+                                <>
+                                    <button
+                                        className={clsx('hover:underline', isCreatorFiltered ? 'text-accent-text' : 'text-content', hideCreatorNames && HIDDEN_TEXT)}
+                                        aria-pressed={isCreatorFiltered}
+                                        title={isCreatorFiltered ? 'Stop filtering by this creator' : 'Show only packages by this creator'}
+                                        onClick={() => onToggleCreatorFilter(pkg.meta.creator)}
+                                    >
+                                        {pkg.meta.creator}
+                                    </button>
+                                    {' · '}
+                                </>
                         )}
                         {facts.join(' · ')}
                     </p>
@@ -204,15 +215,15 @@ const PackageDetails = ({ pkg, privacy, isCreatorFiltered, onToggleCreatorFilter
                 <PackageActions pkg={pkg} onShowMenu={onShowMenu} />
 
                 {problem && (
-                    <div role="note" className={clsx('border-l-2 pl-3 text-sm', problem.className)}>
-                        <p className="flex items-center gap-1.5 font-semibold"><problem.icon size={14} />{problem.label}</p>
+                    <div role="note" className="rounded-lg bg-content/10 px-4 py-3 text-sm">
+                        <p className={clsx('flex items-center gap-1.5 font-display font-semibold', problem.className)}><problem.icon size={14} />{problem.label}</p>
                         <p className="text-soft">{problem.note}</p>
                     </div>
                 )}
 
                 {previews.length > 1 && (
                     <section aria-label="Previews" className="space-y-1.5">
-                        <div className="flex gap-2 overflow-x-auto custom-scrollbar p-0.5 pb-1.5">
+                        <div className="flex gap-2 overflow-x-auto custom-scrollbar p-1 pb-1.5 [justify-content:safe_center]">
                             {previews.map((preview, index) => (
                                 <button
                                     key={index}
@@ -220,13 +231,13 @@ const PackageDetails = ({ pkg, privacy, isCreatorFiltered, onToggleCreatorFilter
                                     aria-pressed={index === selectedIndex}
                                     title={preview.caption || preview.alt}
                                     onClick={() => setSelectedIndex(index)}
-                                    className={clsx('w-16 h-16 shrink-0 rounded-lg overflow-hidden bg-canvas ring-2 transition-shadow', index === selectedIndex ? 'ring-accent' : 'ring-transparent hover:ring-line-strong')}
+                                    className={clsx('w-16 h-16 shrink-0 rounded-lg overflow-hidden bg-raised outline-content transition duration-200 ease-spring playful:hover:-translate-y-0.5', index === selectedIndex ? 'outline outline-[3px]' : 'opacity-80 hover:opacity-100')}
                                 >
                                     <img src={preview.src} alt="" style={blurStyle} className="w-full h-full object-cover" />
                                 </button>
                             ))}
                         </div>
-                        {selected?.caption && <p className="text-xs text-soft truncate">{selected.caption}</p>}
+                        {selected?.caption && <p className="text-xs text-soft text-center truncate">{selected.caption}</p>}
                     </section>
                 )}
                 {contentsState === 'failed' && !pkg.isCorrupt && <p className="text-xs text-muted">The contents of this package could not be read.</p>}
@@ -235,7 +246,7 @@ const PackageDetails = ({ pkg, privacy, isCreatorFiltered, onToggleCreatorFilter
                 <DependencyGroup title="Used by" items={dependents} emptyMessage="No package depends on it." {...relatedProps} />
 
                 <section className="space-y-2">
-                    <h3 className="text-xs font-semibold text-muted uppercase tracking-wider">About</h3>
+                    <h3 className="text-[15px] font-medium">About</h3>
                     {pkg.meta.description && !hidePackageNames && <p className="text-sm text-soft leading-relaxed whitespace-pre-wrap break-words">{pkg.meta.description}</p>}
                     {withoutPreview.length > 0 && <ContentsWithoutPreview items={withoutPreview} isNameHidden={hidePackageNames} />}
                     <div className="flex items-start gap-1 text-xs text-muted">
@@ -254,6 +265,7 @@ const PackageDetails = ({ pkg, privacy, isCreatorFiltered, onToggleCreatorFilter
                 blurAmount={blurAmount}
             />
         </div>
+        </>
     );
 };
 
@@ -265,7 +277,7 @@ export const PackageDetailsPanel = (props: PackageDetailsPanelProps) => (
         animate={{ x: 0, opacity: 1 }}
         exit={{ x: 32, opacity: 0 }}
         transition={{ duration: 0.18, ease: 'easeOut' }}
-        className="fixed inset-0 w-full z-50 md:absolute md:left-auto md:w-[400px] md:z-20 md:shadow-2xl min-[1100px]:relative min-[1100px]:shadow-none min-[1600px]:w-[440px] shrink-0 flex flex-col bg-canvas md:border-l border-line"
+        className="fixed inset-0 w-full z-50 md:absolute md:inset-y-3 md:left-auto md:right-3 md:w-[400px] md:z-20 md:rounded-3xl min-[1100px]:relative min-[1100px]:inset-auto min-[1100px]:my-3 min-[1100px]:mr-3 min-[1600px]:w-[440px] isolate shrink-0 flex flex-col overflow-hidden bg-surface md:shadow-panel"
     >
         <PanelHeader {...props} />
         <PackageDetails key={props.pkg.filePath} {...props} />

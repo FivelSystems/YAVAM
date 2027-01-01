@@ -14,8 +14,7 @@ const MAX_SLOTS = 7;
 const EDGE_PAGES = MAX_SLOTS - 2;
 const CONTROL_ICON_SIZE = 18;
 const POPOVER_WIDTH_CLASS = 'w-64';
-/** `Button` rings on every focus, which would leave an outline on the last clicked control. */
-const KEYBOARD_FOCUS_ONLY = 'focus:ring-0 focus:ring-offset-0 focus-visible:ring-2 focus-visible:ring-accent';
+const ROUND_CONTROL = 'rounded-full focus-visible:ring-offset-0';
 
 interface PaginationProps {
     currentPage: number;
@@ -78,11 +77,11 @@ export const Pagination: React.FC<PaginationProps> = ({ currentPage, totalItems,
             <Button
                 key={page}
                 size="icon"
-                variant={isActive ? 'primary' : 'ghost'}
+                variant="ghost"
                 onClick={() => onChange(page)}
                 aria-current={isActive ? 'page' : undefined}
                 aria-label={strings.goToPageNumber(page)}
-                className={clsx(KEYBOARD_FOCUS_ONLY, 'md:min-w-8 md:px-2 md:text-sm tabular-nums', isActive && 'font-semibold')}
+                className={clsx(ROUND_CONTROL, 'md:min-w-8 md:px-2 md:text-sm tabular-nums', isActive && 'bg-content text-inverse font-semibold enabled:hover:bg-content enabled:hover:text-inverse')}
             >
                 {numberFormat.format(page)}
             </Button>
@@ -104,7 +103,7 @@ export const Pagination: React.FC<PaginationProps> = ({ currentPage, totalItems,
                     disabled={isFirst}
                     title={strings.firstPage}
                     aria-label={strings.firstPage}
-                    className={clsx(KEYBOARD_FOCUS_ONLY, 'hidden md:inline-flex')}
+                    className={clsx(ROUND_CONTROL, 'hidden md:inline-flex')}
                 >
                     <ChevronsLeft size={CONTROL_ICON_SIZE} />
                 </Button>
@@ -115,7 +114,7 @@ export const Pagination: React.FC<PaginationProps> = ({ currentPage, totalItems,
                     disabled={isFirst}
                     title={strings.previousPage}
                     aria-label={strings.previousPage}
-                    className={KEYBOARD_FOCUS_ONLY}
+                    className={ROUND_CONTROL}
                 >
                     <ChevronLeft size={CONTROL_ICON_SIZE} />
                 </Button>
@@ -143,7 +142,7 @@ export const Pagination: React.FC<PaginationProps> = ({ currentPage, totalItems,
                                 title={strings.jumpToPage}
                                 aria-label={strings.jumpToPage}
                                 aria-haspopup="dialog"
-                                className={KEYBOARD_FOCUS_ONLY}
+                                className={ROUND_CONTROL}
                             >
                                 ...
                             </Button>
@@ -157,7 +156,7 @@ export const Pagination: React.FC<PaginationProps> = ({ currentPage, totalItems,
                     disabled={isLast}
                     title={strings.nextPage}
                     aria-label={strings.nextPage}
-                    className={KEYBOARD_FOCUS_ONLY}
+                    className={ROUND_CONTROL}
                 >
                     <ChevronRight size={CONTROL_ICON_SIZE} />
                 </Button>
@@ -168,7 +167,7 @@ export const Pagination: React.FC<PaginationProps> = ({ currentPage, totalItems,
                     disabled={isLast}
                     title={strings.lastPage}
                     aria-label={strings.lastPage}
-                    className={clsx(KEYBOARD_FOCUS_ONLY, 'hidden md:inline-flex')}
+                    className={clsx(ROUND_CONTROL, 'hidden md:inline-flex')}
                 >
                     <ChevronsRight size={CONTROL_ICON_SIZE} />
                 </Button>

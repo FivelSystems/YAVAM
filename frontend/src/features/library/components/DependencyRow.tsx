@@ -57,11 +57,11 @@ export const DependencyRow = ({ item, privacy, onClick, onContextMenu }: Depende
             onClick={onClick}
             onContextMenu={onContextMenu && pkg ? e => { e.preventDefault(); onContextMenu(pkg, e); } : undefined}
             title={isNameHidden ? undefined : missingId ?? pkg?.fileName}
-            className="w-full min-h-[3rem] px-1.5 -mx-1.5 box-content flex items-center gap-3 rounded-lg text-left hover:bg-surface transition-colors"
+            className="w-full min-h-[52px] px-1.5 -mx-1.5 box-content flex items-center gap-3 rounded-lg text-left hover:bg-content/10 transition-colors"
         >
-            <PackageThumbnail pkg={pkg} privacy={privacy} className="w-10 h-10 shrink-0 rounded-md" />
+            <PackageThumbnail pkg={pkg} privacy={privacy} className="w-[42px] h-[42px] shrink-0 rounded-md" />
             <span className="flex-1 min-w-0">
-                <span className={clsx('block truncate text-sm text-content', privacy.hidePackageNames && 'opacity-0 select-none')}>{name}</span>
+                <span className={clsx('block truncate font-display text-[15px] leading-5 text-content', privacy.hidePackageNames && 'opacity-0 select-none')}>{name}</span>
                 <span className="block truncate text-xs text-muted">
                     <span className={clsx(privacy.hideCreatorNames && 'opacity-0 select-none')}>{creator}</span>
                     {version && ` · ${/^\d/.test(version) ? `v${version}` : version}`}

@@ -1,5 +1,5 @@
-import { useRef } from 'react';
 import { VarPackage } from '../../types';
+import { Button } from '../../components/ui/Button';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import PackageCard from './PackageCard';
 import { PackageSearch, X } from 'lucide-react';
@@ -13,8 +13,11 @@ interface CardGridProps {
     onRate: (pkg: VarPackage, rating: number) => void;
     onToggleFavorite: (pkg: VarPackage, favorite: boolean) => void;
     onOpenActionSheet: (pkg: VarPackage) => void;
+    onToggleEnabled?: (pkg: VarPackage) => void;
+    onToggleSelected?: (pkg: VarPackage) => void;
     selectedPkgId?: string;
     selectedIds?: Set<string>;
+    isSelecting?: boolean;
     viewMode: 'grid' | 'list';
     gridSize?: number;
     censorThumbnails?: boolean;
@@ -31,19 +34,15 @@ interface CardGridProps {
 
 const PHONE_COLUMNS = 'repeat(2, minmax(0, 1fr))';
 
-const CardGrid = ({ packages, currentPath, totalCount, onContextMenu, onSelect, onRate, onToggleFavorite, onOpenActionSheet, selectedPkgId, selectedIds, viewMode, gridSize = 150, censorThumbnails = false, blurAmount = 10, hidePackageNames = false, hideCreatorNames = false, highlightedRequest, isFiltered = false, onClearFilters, isScanActive = false }: CardGridProps) => {
-
-    const containerRef = useRef<HTMLDivElement>(null);
+const CardGrid = ({ packages, currentPath, totalCount, onContextMenu, onSelect, onRate, onToggleFavorite, onOpenActionSheet, onToggleEnabled, onToggleSelected, selectedPkgId, selectedIds, isSelecting = false, viewMode, gridSize = 150, censorThumbnails = false, blurAmount = 10, hidePackageNames = false, hideCreatorNames = false, highlightedRequest, isFiltered = false, onClearFilters, isScanActive = false }: CardGridProps) => {
     const isPhone = useIsPhone();
 
-
     if (packages.length === 0) {
-        // ... (Empty state logic, unchanged)
         if (totalCount === 0) {
             return (
                 <div className="h-full flex flex-col items-center justify-center text-muted space-y-2 p-4 text-center">
                     <PackageSearch size={48} className="mb-4 opacity-50" />
-                    <p className="text-lg font-semibold">No packages found.</p>
+                    <p className="font-display text-xl font-semibold text-content">No packages found.</p>
                     <p className="text-sm max-w-md">
                         We scanned <span className="text-soft font-mono bg-surface px-1 rounded break-all">{currentPath}</span>
                         <br />but found no .var files in this location.
@@ -56,27 +55,22 @@ const CardGrid = ({ packages, currentPath, totalCount, onContextMenu, onSelect, 
         }
         return (
             <div className="h-full flex flex-col items-center justify-center text-muted gap-3">
-                <p className="text-lg">No matching packages.</p>
+                <p className="font-display text-xl font-semibold text-content">No matching packages.</p>
                 <p className="text-sm">Try adjusting your filters or search query.</p>
                 {isFiltered && onClearFilters && (
-                    <button
-                        onClick={onClearFilters}
-                        className="mt-1 flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface hover:bg-raised border border-line text-sm text-soft hover:text-content transition-colors"
-                    >
-                        <X size={14} /> Clear all filters
-                    </button>
+                    <Button variant="secondary" onClick={onClearFilters} icon={<X size={15} />}>Clear all filters</Button>
                 )}
             </div>
         )
     }
 
     return (
-        <div ref={containerRef} className="h-full">
+        <div className="h-full">
             <div
                 key={viewMode}
                 className={viewMode === 'list'
-                    ? "flex flex-col gap-2 px-3 pt-3 md:px-4 md:pt-4 pb-20"
-                    : "grid gap-2.5 md:gap-4 px-3 pt-3 md:px-4 md:pt-4 pb-20"
+                    ? "flex flex-col gap-0.5 px-2 md:px-4 pt-3 pb-10"
+                    : "grid gap-x-2.5 gap-y-3 md:gap-x-5 md:gap-y-6 px-3 md:px-6 pt-3 pb-10"
                 }
                 style={viewMode === 'grid' ? {
                     gridTemplateColumns: isPhone ? PHONE_COLUMNS : `repeat(auto-fill, minmax(${gridSize}px, 1fr))`
@@ -97,6 +91,9 @@ const CardGrid = ({ packages, currentPath, totalCount, onContextMenu, onSelect, 
                             onRate={onRate}
                             onToggleFavorite={onToggleFavorite}
                             onOpenActionSheet={onOpenActionSheet}
+                            onToggleEnabled={onToggleEnabled}
+                            onToggleSelected={onToggleSelected}
+                            isSelecting={isSelecting}
                             isSelected={selectedIds ? selectedIds.has(pkg.filePath) : pkg.filePath === selectedPkgId}
                             isAnchor={pkg.filePath === selectedPkgId}
                             viewMode={viewMode}

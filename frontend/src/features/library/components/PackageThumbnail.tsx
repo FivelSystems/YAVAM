@@ -20,7 +20,7 @@ export const PackageThumbnail = ({ pkg, privacy, className, fallback = <Box size
     const isVisible = useInViewport(ref, Boolean(pkg?.hasThumbnail));
     const source = useThumbnail(isVisible && pkg ? pkg : null);
     return (
-        <span ref={ref} className={clsx('overflow-hidden bg-canvas grid place-items-center text-muted', className)}>
+        <span ref={ref} className={clsx('overflow-hidden bg-raised grid place-items-center text-muted', className)}>
             {source ? <img src={source} alt="" style={getBlurStyle(privacy.censorThumbnails, privacy.blurAmount)} className="w-full h-full object-cover" /> : fallback}
         </span>
     );
