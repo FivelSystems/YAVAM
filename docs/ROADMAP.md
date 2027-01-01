@@ -39,7 +39,7 @@ Every capability carries a status, shown in its header and the tables below:
 |---|---|---|---|
 | 🔨 | [SQLite foundation + card rework](roadmap/sqlite-foundation.md) | 2.0 | Foundational. Finishing the P0 regression below. |
 | 🔨 | [Smart search + sidebar redesign](roadmap/search.md) | 2.0 | Search bar, filters and navigation menu are on `main`; the creator view is next. |
-| 🔨 | [Appearance & themes](roadmap/theming.md) | 2.0 | A first version of the new look and theme editor is built. |
+| 🔨 | [Appearance & themes](roadmap/theming.md) | 1.4, 2.0 | The new look, themes and theme editor ship in 1.4. |
 | 🔨 | Update channels (Stable/Unstable) | — | Off-roadmap; landed on `main`, verifying. See [RELEASING.md](RELEASING.md). |
 
 ## Next

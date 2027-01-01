@@ -54,15 +54,15 @@ describe('theme files', () => {
 describe('saved appearance', () => {
     beforeEach(() => localStorage.clear());
 
-    it('starts with Rose, soft corners and full movement', () => {
-        expect(loadAppearance()).toEqual({ themeId: 'rose', corners: 'soft', motion: 'full', customThemes: [] });
+    it('starts with Classic, soft corners and full movement', () => {
+        expect(loadAppearance()).toEqual({ themeId: 'classic', corners: 'soft', motion: 'full', customThemes: [] });
     });
 
     it('ignores damaged values', () => {
         localStorage.setItem('yavam-appearance', '{ not json');
-        expect(loadAppearance().themeId).toBe('rose');
+        expect(loadAppearance().themeId).toBe('classic');
         localStorage.setItem('yavam-appearance', JSON.stringify({ themeId: 4, corners: 'spiky', motion: null, customThemes: [{ id: 'x', name: 'x', seeds: { bg: 'url(x)' } }] }));
-        expect(loadAppearance()).toEqual({ themeId: 'rose', corners: 'soft', motion: 'full', customThemes: [] });
+        expect(loadAppearance()).toEqual({ themeId: 'classic', corners: 'soft', motion: 'full', customThemes: [] });
     });
 
     it('applies what was saved', () => {

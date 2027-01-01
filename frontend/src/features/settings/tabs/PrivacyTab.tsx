@@ -1,3 +1,4 @@
+import { AppIcon } from '../../appearance/components/AppIcon';
 import { SettingGroup } from '../components/SettingGroup';
 import { SettingItem } from '../components/SettingItem';
 import { Toggle } from '../../../components/ui/Toggle';
@@ -86,8 +87,7 @@ const PrivacyTab = ({
                                 <span className="text-xs font-medium text-soft">Preview</span>
                             </div>
                             <div className="relative w-32 h-32 rounded-lg overflow-hidden border border-line bg-canvas group shadow-inner">
-                                <img
-                                    src="/favicon.png"
+                                <AppIcon
                                     alt="Preview"
                                     className="w-full h-full object-cover p-2"
                                     style={{ filter: `blur(${blurAmount}px)` }}
@@ -127,7 +127,7 @@ const PrivacyTab = ({
                     {/* Information Box */}
                     <SettingGroup variant="info" variants={item}>
                         <div className="flex items-start gap-3">
-                            <img src="/favicon.png" className="w-8 h-8 opacity-80" alt="YAVAM" />
+                            <AppIcon className="w-8 h-8 opacity-80" alt="YAVAM" />
                             <div className="space-y-1">
                                 <h4 className="text-sm font-bold text-accent-text">Privacy Mode</h4>
                                 <p className="text-xs text-accent-text/80 leading-relaxed">

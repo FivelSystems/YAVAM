@@ -1,6 +1,7 @@
-import { createContext, ReactNode, useCallback, useContext, useLayoutEffect, useMemo, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { activeTheme, Appearance, applyAppearance, loadAppearance, saveAppearance, themesOf } from './appearance';
+import { showAppIcon } from './appIcon';
 import { cleanThemeName, DEFAULT_THEME_ID, newCustomTheme, Theme, ThemeSeeds } from './themes';
 
 interface AppearanceContextType {
@@ -15,6 +16,9 @@ interface AppearanceContextType {
     deleteTheme: () => void;
 }
 
+/** Dragging in a colour picker changes the theme many times a second. */
+const ICON_DELAY_MS = 250;
+
 const AppearanceContext = createContext<AppearanceContextType | undefined>(undefined);
 
 export const AppearanceProvider = ({ children }: { children: ReactNode }) => {
@@ -26,10 +30,15 @@ export const AppearanceProvider = ({ children }: { children: ReactNode }) => {
         saveAppearance(appearance);
     }, [appearance]);
 
+    const theme = activeTheme(appearance);
+    useEffect(() => {
+        const timer = setTimeout(() => showAppIcon(theme).catch(error => console.warn('The app icon could not be changed', error)), ICON_DELAY_MS);
+        return () => clearTimeout(timer);
+    }, [theme]);
+
     const update = useCallback((patch: Partial<Appearance>) => setAppearance(previous => ({ ...previous, ...patch })), []);
 
     const value = useMemo<AppearanceContextType>(() => {
-        const theme = activeTheme(appearance);
         const { customThemes } = appearance;
         const addTheme = (added: Theme) => update({ customThemes: [...customThemes, added], themeId: added.id });
         const changeCustom = (change: (custom: Theme) => Theme) =>
@@ -44,7 +53,7 @@ export const AppearanceProvider = ({ children }: { children: ReactNode }) => {
             renameTheme: name => changeCustom(custom => ({ ...custom, name: cleanThemeName(name) })),
             deleteTheme: () => update({ customThemes: customThemes.filter(custom => custom.id !== theme.id), themeId: DEFAULT_THEME_ID }),
         };
-    }, [appearance, update]);
+    }, [appearance, theme, update]);
 
     return (
         <AppearanceContext.Provider value={value}>

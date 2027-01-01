@@ -1,6 +1,6 @@
 # Design: Appearance & theme system
 
-> **Status:** Draft. A first version is built; details may change before 2.0.
+> **Status:** Built for 1.4.
 > **Roadmap:** [Theming](../roadmap/theming.md).
 
 The code lives in `frontend/src/features/appearance/`.
@@ -26,6 +26,19 @@ only those names, never fixed palette colours such as `bg-gray-800`.
 - **Movement** sets `data-motion` on the root element. The `playful:` Tailwind variant
   applies only at the fullest setting. The system's reduced-motion preference is
   respected.
+
+## App icon
+
+`appIcon.ts` draws the icon as SVG from a theme's background and accent colours. The
+browser tab uses the SVG directly. In the desktop app the frontend renders it to PNG in
+several sizes and calls `SetAppIcon`; `pkg/appicon` checks the images, sets them on the
+window (`WM_SETICON`, which the taskbar follows) and keeps an `.ico` for the tray.
+
+The icon inside the `.exe`, which Explorer and pinned shortcuts show, cannot change. It
+is the icon of the default theme: `build/appicon.svg` holds that drawing, and a test fails
+when the two differ. After changing the default theme or the drawing, regenerate
+`build/appicon.svg`, `build/appicon.png`, `build/windows/icon.ico` and
+`frontend/public/favicon.png`.
 
 ## Theme files: safety model
 
@@ -53,3 +66,6 @@ accent colours.
 
 The active theme, custom themes, corners and movement are per-device preferences in
 `localStorage` under `yavam-appearance`. Stored colours are checked again when read.
+
+The theme is stored at the first launch even when nobody picks one, so changing
+`DEFAULT_THEME_ID` later affects new installations only.

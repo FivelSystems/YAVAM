@@ -12,7 +12,9 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
+	"yavam/pkg/appicon"
 	yavamfs "yavam/pkg/fs"
 	"yavam/pkg/manager"
 	"yavam/pkg/models"
@@ -63,6 +65,9 @@ type App struct {
 	remoteAccess *remoteaccess.Service // nil when the auth service failed to start
 
 	nativeDialogs nativeDialogGate
+
+	windowIcon appicon.Window
+	trayIcon   atomic.Pointer[[]byte] // nil until the interface sends the icon of its theme
 }
 
 // NewApp creates a new App application struct
@@ -265,7 +270,6 @@ func (a *App) BulkDeleteFilesToRecycleBinAsync(paths []string) {
 		})
 	}()
 }
-
 
 // CopyPackagesToLibrary copies a list of package files to a destination library
 // Returns list of collided filenames (if overwrite=false) or error
@@ -652,8 +656,24 @@ func (a *App) onSecondInstanceLaunch(secondInstanceData options.SecondInstanceDa
 	runtime.WindowSetAlwaysOnTop(a.ctx, false)
 }
 
+// SetAppIcon shows the icon, given as base64 PNG images of several sizes, on the window and the
+// taskbar, and on the tray the next time the app is minimised to it.
+func (a *App) SetAppIcon(images []string) error {
+	icon, err := appicon.Parse(images)
+	if err != nil {
+		return err
+	}
+	trayIcon := icon.ICO()
+	a.trayIcon.Store(&trayIcon)
+	return a.windowIcon.Show(icon)
+}
+
 func (a *App) onTrayReady() {
-	systray.SetIcon(iconData)
+	if themed := a.trayIcon.Load(); themed != nil {
+		systray.SetIcon(*themed)
+	} else {
+		systray.SetIcon(iconData)
+	}
 	systray.SetTitle("YAVAM")
 	systray.SetTooltip("YAVAM")
 

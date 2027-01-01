@@ -33,7 +33,7 @@ export interface Theme {
     isCustom?: boolean;
 }
 
-export const DEFAULT_THEME_ID = 'rose';
+export const DEFAULT_THEME_ID = 'classic';
 const DARK_BELOW_LUMINANCE = 0.4;
 const NAME_LIMIT = 40;
 
@@ -41,15 +41,15 @@ export const STATUS_SEEDS = { go: '#86e8b8', danger: '#ff8557', warning: '#ffcb6
 
 export const BUILT_IN_THEMES: Theme[] = [
     {
-        id: 'rose', name: 'Rose',
-        seeds: { bg: '#1a0e15', text: '#fff1ea', accent: '#ff5c8a', ...STATUS_SEEDS },
-        overrides: { surface: '#26151f', raised: '#38212d', float: '#452938', line: '#4d3040', lineStrong: '#7d5367', text2: '#e2c3cb', text3: '#b8969f', link: '#ff9db8' },
-    },
-    {
         // The colours of YAVAM 1.x, for people who prefer what they know.
         id: 'classic', name: 'Classic',
         seeds: { bg: '#111827', text: '#f3f4f6', accent: '#2563eb', go: '#22c55e', danger: '#ef4444', warning: '#eab308', duplicate: '#a855f7' },
         overrides: { surface: '#1f2937', raised: '#2b3544', float: '#374151', line: '#374151', lineStrong: '#4b5563', text2: '#d1d5db', text3: '#9ca3af', link: '#60a5fa', heart: '#f472b6', star: '#facc15' },
+    },
+    {
+        id: 'rose', name: 'Rose',
+        seeds: { bg: '#1a0e15', text: '#fff1ea', accent: '#ff5c8a', ...STATUS_SEEDS },
+        overrides: { surface: '#26151f', raised: '#38212d', float: '#452938', line: '#4d3040', lineStrong: '#7d5367', text2: '#e2c3cb', text3: '#b8969f', link: '#ff9db8' },
     },
     {
         id: 'graphite', name: 'Graphite',
