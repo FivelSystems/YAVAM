@@ -99,6 +99,16 @@ describe('DiscoverScreen', () => {
         expect(pocket.actOn).toHaveBeenCalledWith('install', [offerKey('A.Look.1')]);
     });
 
+    it('installs an update although an older version is here', async () => {
+        const update = listing('A.Look.3', { version: '3', hasUpdate: true, installedIn: [MAIN], installedVersion: '1' });
+        service.browseOnline.mockResolvedValue({ listings: [update], total: 1, perPage: 50 });
+        service.describeOnline.mockResolvedValue({ ...update, dependencies: [], missingFor: [] });
+        render(<DiscoverScreen view={view} privacy={privacy} />, { wrapper });
+        fireEvent.click(await screen.findByText('A.Look.3'));
+        fireEvent.click(await screen.findByRole('button', { name: 'Install v3…' }));
+        expect(pocket.actOn).toHaveBeenCalledExactlyOnceWith('install', [offerKey('A.Look.3')]);
+    });
+
     it('searches with Enter and takes terms out of the text', async () => {
         render(<DiscoverScreen view={view} privacy={privacy} />, { wrapper });
         const input = await screen.findByRole('textbox', { name: 'Search the VaM Hub' });

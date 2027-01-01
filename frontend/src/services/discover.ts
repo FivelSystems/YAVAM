@@ -44,7 +44,7 @@ export interface OnlineListing {
     downloads: number;
     /** Unix seconds; 0 if unknown. */
     updatedAt: number;
-    /** Libraries that hold this version, the open one first. */
+    /** Libraries with the newest version there is here, the open one first. With `hasUpdate` that is an older one than this. */
     installedIn: string[];
     installedPath: string;
     /** The newest version in the open library, or in any other. */

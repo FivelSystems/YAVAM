@@ -12,7 +12,7 @@ import { RELATION_PICTURE, RelationRow } from '../../library/components/Relation
 import { ACTION_SIZE, AmbientLight, DETAILS_SCROLL, DetailsNote, DetailsShell, PICTURE_AREA, SQUARE_ACTION } from '../../library/details/DetailsShell';
 import { useLibraryWindow } from '../../library-manager/LibraryWindowContext';
 import { PlanPicture } from '../../pocket/components/PlanPicture';
-import { captionOf, isInstallable, offerLabel } from '../describeListing';
+import { captionOf, isInstallable, isInstalled, offerLabel } from '../describeListing';
 import { useDiscover } from '../DiscoverContext';
 import { ListingActions, useShowInLibrary } from '../useListingActions';
 import { useLibraryRevision } from '../useOnlinePage';
@@ -48,7 +48,7 @@ const MainButton = ({ listing, actions, isDownloading }: PartProps) => {
     );
 
     if (isDownloading) return button(Download, 'Downloading…', undefined, false);
-    if (listing.installedIn.length > 0) return button(LocateFixed, `Show in ${nameOf(listing.installedIn[0])}`, () => actions.showLocal(listing), false);
+    if (isInstalled(listing)) return button(LocateFixed, `Show in ${nameOf(listing.installedIn[0])}`, () => actions.showLocal(listing), false);
     if (!isInstallable(listing)) return button(ExternalLink, 'Open its page', () => openWebPage(listing.pageUrl));
     if (actions.canInstall) return button(FolderInput, listing.hasUpdate ? `Install v${listing.version}…` : 'Install…', () => actions.install([listing]));
     if (isHost() && libraries.length === 0) return button(FolderPlus, 'Add a library first…', () => openLibraryWindow('add'));
@@ -56,16 +56,16 @@ const MainButton = ({ listing, actions, isDownloading }: PartProps) => {
 };
 
 const Notes = ({ listing }: { listing: OnlineListing }) => {
-    const isInstalled = listing.installedIn.length > 0;
+    const isHere = isInstalled(listing);
     return (
         <>
             {listing.hasUpdate && <DetailsNote Icon={ArrowUpCircle} title="Update" className="text-accent-text">You have v{listing.installedVersion}. It stays after installing this one, and Cleanup can remove it.</DetailsNote>}
-            {!isInstalled && !listing.canDownload && (
+            {!isHere && !listing.canDownload && (
                 <DetailsNote Icon={ExternalLink} title={offerLabel(listing)}>
                     {listing.price === 'free' ? 'The VaM Hub does not have the file itself. Download it from where its page leads' : 'Pay for it and download it where its page leads'}, then put the file into a library.
                 </DetailsNote>
             )}
-            {!isInstalled && listing.canDownload && listing.price !== 'free' && <DetailsNote Icon={Lock} title={offerLabel(listing)}>It is marked as paid, but the VaM Hub offers the file.</DetailsNote>}
+            {!isHere && listing.canDownload && listing.price !== 'free' && <DetailsNote Icon={Lock} title={offerLabel(listing)}>It is marked as paid, but the VaM Hub offers the file.</DetailsNote>}
         </>
     );
 };
