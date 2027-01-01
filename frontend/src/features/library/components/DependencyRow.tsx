@@ -1,12 +1,10 @@
-import { useRef } from 'react';
 import clsx from 'clsx';
-import { Box, FolderInput } from 'lucide-react';
+import { FolderInput } from 'lucide-react';
 import { VarPackage } from '../../../types';
 import { PACKAGE_STATUS } from '../../../constants';
-import { useInViewport } from '../../../hooks/useInViewport';
-import { useThumbnail } from '../../../hooks/useThumbnail';
-import { getBlurStyle, getPackageStatus } from '../utils';
+import { getPackageStatus } from '../utils';
 import type { DependencyGroupItem } from './DependencyGroup';
+import { PackageThumbnail } from './PackageThumbnail';
 import { packageNameParts } from './packageNameParts';
 
 export interface RowPrivacy {
@@ -28,17 +26,6 @@ const STATUS_LABELS: Partial<Record<string, { label: string; className: string }
     [PACKAGE_STATUS.DUPLICATE]: { label: 'Duplicate', className: 'text-purple-400' },
     [PACKAGE_STATUS.OBSOLETE]: { label: 'Obsolete', className: 'text-yellow-400' },
     [PACKAGE_STATUS.DISABLED]: { label: 'Disabled', className: 'text-gray-500' },
-};
-
-const RowThumbnail = ({ pkg, privacy }: { pkg?: VarPackage; privacy: RowPrivacy }) => {
-    const ref = useRef<HTMLSpanElement>(null);
-    const isVisible = useInViewport(ref, Boolean(pkg?.hasThumbnail));
-    const source = useThumbnail(isVisible && pkg ? pkg : null);
-    return (
-        <span ref={ref} className="w-10 h-10 shrink-0 rounded-md overflow-hidden bg-gray-950 grid place-items-center text-gray-700">
-            {source ? <img src={source} alt="" style={getBlurStyle(privacy.censorThumbnails, privacy.blurAmount)} className="w-full h-full object-cover" /> : <Box size={16} />}
-        </span>
-    );
 };
 
 const RowStatus = ({ item }: { item: DependencyGroupItem }) => {
@@ -72,7 +59,7 @@ export const DependencyRow = ({ item, privacy, onClick, onContextMenu }: Depende
             title={isNameHidden ? undefined : missingId ?? pkg?.fileName}
             className="w-full min-h-[3rem] px-1.5 -mx-1.5 box-content flex items-center gap-3 rounded-lg text-left hover:bg-gray-800 transition-colors"
         >
-            <RowThumbnail pkg={pkg} privacy={privacy} />
+            <PackageThumbnail pkg={pkg} privacy={privacy} className="w-10 h-10 shrink-0 rounded-md" />
             <span className="flex-1 min-w-0">
                 <span className={clsx('block truncate text-sm text-gray-200', privacy.hidePackageNames && 'opacity-0 select-none')}>{name}</span>
                 <span className="block truncate text-xs text-gray-500">

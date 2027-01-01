@@ -1,6 +1,7 @@
 import { FC, ReactNode } from 'react';
 import { AuthProvider } from '../features/auth/AuthContext';
 import { KeybindProvider } from './KeybindContext';
+import { ScreenProvider } from './ScreenContext';
 import { ServerProvider } from './ServerContext';
 import { LibraryProvider } from './LibraryContext';
 import { PackageProvider } from './PackageContext';
@@ -30,6 +31,7 @@ export const AppProviders = combineProviders(
     AuthProvider,
     ToastProvider,     // Level 1: Must be before Server/Action/Package
     KeybindProvider,   // Level 1: Must be before Dashboard listeners
+    ScreenProvider,    // Level 1: The open screen decides which shortcuts apply
     ServerProvider,    // Level 2: Core Config
     LibraryProvider,
     PackageProvider,   // Level 2: Data

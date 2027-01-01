@@ -259,37 +259,19 @@ describe('usePackageActions optimization safety', () => {
         expect(result.current.optimizationData.mergePlan[0].keep.filePath).toBe(enabledInFolder.filePath);
     });
 
-    it('plans the clean-up of the whole library', () => {
-        const { result } = setup([makeVersion('A.B.1.var', '1'), makeVersion('A.B.2.var', '2')]);
-
-        act(() => result.current.handleLibraryCleanup());
-
-        expect(result.current.optimizationData.open).toBe(true);
-        expect(result.current.optimizationData.resolveGroups).toHaveLength(1);
-    });
-
-    it('says so when the library has nothing to clean up', () => {
-        const { result, addToast } = setup([makeVersion('A.B.1.var', '1')]);
-
-        act(() => result.current.handleLibraryCleanup());
-
-        expect(result.current.optimizationData.open).toBe(false);
-        expect(addToast).toHaveBeenCalledWith(expect.stringContaining('Nothing to clean up'), 'info');
-    });
-
     it('refuses to plan while a package has not been read, however it is opened', async () => {
         const older = makeVersion('A.B.1.var', '1', { scanPhase: 'analyzed' });
         const unread = makeVersion('A.B.2.var', '2', { scanPhase: 'discovered' });
         const { result, addToast } = setup([older, unread]);
 
-        act(() => result.current.handleLibraryCleanup());
         act(() => result.current.handleSingleResolve(older));
         await act(async () => { await result.current.handleSidebarAction('resolve-all', 'creator', 'A'); });
 
         expect(result.current.optimizationData.open).toBe(false);
-        expect(addToast).toHaveBeenCalledTimes(3);
+        expect(addToast).toHaveBeenCalledTimes(2);
         expect(addToast).toHaveBeenCalledWith(expect.stringContaining('not been read yet'), 'warning');
     });
+
     it('reports a refused rename instead of claiming success', async () => {
         const older = makeVersion('A.B.1.var', '1');
         const newer = makeVersion('A.B.2.var', '2');

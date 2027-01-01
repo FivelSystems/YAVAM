@@ -18,7 +18,9 @@ reclaim disk space — all reviewed through the same pocket modal.
   feasible; Google Drive, MEGA, and torrents out of scope.
 - **Library Cleanup view.** Finds duplicates, obsoletes, corrupt files, and
   freely-available-online content, then loads a proposed plan into the pocket for
-  review — never executes directly.
+  review — never executes directly. A first version for duplicates, old versions and
+  corrupt files, with its own review step, is on `main` ([spec](../design/cleanup.md));
+  online content and the pocket follow later.
 
 ## "Clear Available Online" safety line
 

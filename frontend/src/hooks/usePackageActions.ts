@@ -2,13 +2,9 @@ import { Dispatch, SetStateAction, useState, useCallback } from 'react';
 import { VarPackage } from '../types';
 import { ManualPlan } from '../features/settings/OptimizationModal';
 import { fetchWithAuth } from '../services/api';
+import { deleteFileToRecycleBin, describeBackendError } from '../services/recycleBin';
 import { isPackageInGroup } from '../utils/packageGroup';
 import { buildOptimizationPlan, findIdenticalCopies, isInLibraryRoot } from '../utils/optimizationPlan';
-
-// Wails rejects with a plain string; the web client throws an Error built from the server's message.
-export function describeBackendError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
 
 const uniqueReasons = (reasons: string[]) => Array.from(new Set(reasons)).join(' ');
 
@@ -55,49 +51,6 @@ async function copyToLibraryRoot(filePath: string, libraryPath: string): Promise
         throw new Error(body.message || body.error || `Request failed (HTTP ${response.status})`);
     }
     return body.collisions || [];
-}
-
-type DeleteOutcome =
-    | { outcome: 'deleted' }
-    | { outcome: 'alreadyMissing' }
-    | { outcome: 'unsafeVolume'; message: string }
-    | { outcome: 'error'; message: string };
-
-const UNSAFE_VOLUME_MESSAGE = 'recycle bin unavailable on this volume';
-const ALREADY_MISSING_MESSAGE = 'file not found';
-
-// Sends a single file to the recycle bin, distinguishing a real failure from a
-// file that was already gone (nothing to free) or a volume with no recycle bin
-// (the backend deliberately refused to delete, to avoid an unrecoverable loss).
-export async function deleteFileToRecycleBin(filePath: string, libraryPath: string): Promise<DeleteOutcome> {
-    // @ts-ignore
-    if (window.go) {
-        try {
-            // @ts-ignore
-            await window.go.main.App.DeleteFileToRecycleBin(filePath);
-            return { outcome: 'deleted' };
-        } catch (error) {
-            const message = describeBackendError(error);
-            if (message.includes(ALREADY_MISSING_MESSAGE)) return { outcome: 'alreadyMissing' };
-            if (message.includes(UNSAFE_VOLUME_MESSAGE)) return { outcome: 'unsafeVolume', message };
-            return { outcome: 'error', message };
-        }
-    }
-
-    try {
-        const response = await fetchWithAuth('/api/delete', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ filePath, libraryPath })
-        });
-        const body = await response.json().catch(() => ({}));
-        if (response.ok && body.success) return { outcome: 'deleted' };
-        if (body.alreadyMissing) return { outcome: 'alreadyMissing' };
-        if (body.unsafeVolume) return { outcome: 'unsafeVolume', message: body.message || UNSAFE_VOLUME_MESSAGE };
-        return { outcome: 'error', message: body.message || body.error || `Request failed (HTTP ${response.status})` };
-    } catch (error) {
-        return { outcome: 'error', message: describeBackendError(error) };
-    }
 }
 
 const joinLibraryPath = (libraryPath: string, fileName: string) => {
@@ -479,11 +432,6 @@ export const usePackageActions = (
 
         setOptimizationData({ open: true, mergePlan, resolveGroups, targetPackage, forceGlobalMode: true });
     }, [packages, activeLibraryPath, addToast]);
-
-    const handleLibraryCleanup = useCallback(
-        () => openOptimization(packages, "Nothing to clean up: no duplicates or older versions found."),
-        [openOptimization, packages]
-    );
 
     // -- Bulk Operations --
 
@@ -914,7 +862,6 @@ export const usePackageActions = (
         togglePackage,
         handleBulkToggle,
         handleSidebarAction,
-        handleLibraryCleanup,
         handleGetDependencyStatus,
         handleInstantMerge,
         handleSingleResolve,

@@ -9,7 +9,7 @@ interface PackageContextType {
     packages: VarPackage[];
     /** The library `packages` was loaded for; differs from the active library while a switch is loading. */
     loadedLibraryPath: string;
-    setPackages: (pkgs: VarPackage[]) => void;
+    setPackages: React.Dispatch<React.SetStateAction<VarPackage[]>>;
     filteredPkgs: VarPackage[];
     setFilteredPkgs: (pkgs: VarPackage[]) => void;
     availableTags: string[];
