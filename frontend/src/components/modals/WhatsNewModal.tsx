@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
+import { CloseButton } from '../../components/ui/CloseButton';
 import Markdown from 'react-markdown';
 
 interface WhatsNewModalProps {
@@ -45,12 +46,7 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({ isOpen, onClose, c
                                         <h2 className="text-lg font-bold text-content">What's New in v{version}</h2>
                                     </div>
                                 </div>
-                                <button
-                                    onClick={onClose}
-                                    className="p-2 hover:bg-raised rounded-lg text-soft hover:text-content transition-colors"
-                                >
-                                    <X size={20} />
-                                </button>
+                                <CloseButton onClick={onClose} />
                             </div>
 
                             {/* Content */}

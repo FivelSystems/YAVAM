@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, HTMLMotionProps } from 'framer-motion';
-import { X } from 'lucide-react';
+import { CloseButton } from './CloseButton';
 import clsx from 'clsx';
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
@@ -98,13 +98,7 @@ const Modal = ({
                                     </div>
                                 )}
                                 {showCloseButton && (
-                                    <button
-                                        onClick={onClose}
-                                        aria-label="Close"
-                                        className="w-9 h-9 ml-auto shrink-0 grid place-items-center rounded-full text-soft hover:text-content hover:bg-content/10 transition duration-200 ease-spring hover:scale-110 -mr-2"
-                                    >
-                                        <X size={20} />
-                                    </button>
+                                    <CloseButton onClick={onClose} className="ml-auto -mr-2" />
                                 )}
                             </div>
                         )}

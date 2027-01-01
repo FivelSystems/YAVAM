@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Trash2, AlertTriangle, HardDrive, X, ChevronDown, Check, ShieldAlert } from 'lucide-react';
+import { Trash2, AlertTriangle, HardDrive, ChevronDown, Check, ShieldAlert } from 'lucide-react';
+import { CloseButton } from '../../components/ui/CloseButton';
 import clsx from 'clsx';
 import { usePackageContext } from '../../context/PackageContext';
 import { formatBytes } from '../../utils/format';
@@ -138,9 +139,7 @@ export const DeletePackageModal = ({ isOpen, onClose, onConfirm, packagesToDelet
                             </div>
                         </div>
                     </div>
-                    <button onClick={onClose} className="p-2 text-muted hover:text-content rounded-lg hover:bg-surface transition-colors">
-                        <X size={20} />
-                    </button>
+                    <CloseButton onClick={onClose} />
                 </div>
 
                 {/* Body */}

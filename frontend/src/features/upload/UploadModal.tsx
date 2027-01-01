@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { X, Upload, Trash2, File as FileIcon, RefreshCw, Folder, ChevronDown, CheckCircle, AlertOctagon } from 'lucide-react';
+import { Upload, Trash2, File as FileIcon, RefreshCw, Folder, ChevronDown, CheckCircle, AlertOctagon } from 'lucide-react';
+import { CloseButton } from '../../components/ui/CloseButton';
 import { clsx } from 'clsx';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useToasts } from '../../context/ToastContext';
@@ -393,9 +394,7 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
                             Upload to Library
                         </h2>
                         {!loading && !finishedResult && (
-                            <button onClick={onClose} className="text-soft hover:text-content transition-colors">
-                                <X size={20} />
-                            </button>
+                            <CloseButton onClick={onClose} />
                         )}
                     </div>
 
@@ -424,7 +423,7 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
                             {/* Unified Location Control Bar */}
                             <div className="flex bg-content/5 rounded-lg overflow-visible" ref={dropdownRef}>
                                 {/* Library Selector */}
-                                <div className="flex-1 border-r border-line relative">
+                                <div className="flex-1 min-w-0 border-r border-line relative">
                                     <div
                                         onClick={() => !loading && setIsDropdownOpen(!isDropdownOpen)}
                                         className={clsx(
@@ -471,10 +470,10 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
                                 </div>
 
                                 {/* Space Info Section */}
-                                <div className="w-40 p-3 flex flex-col justify-center bg-canvas/30">
+                                <div className="w-28 sm:w-40 shrink-0 p-3 flex flex-col justify-center bg-canvas/30">
                                     <div className="flex items-center justify-between mb-1">
                                         <span className="text-[10px] uppercase font-bold text-muted tracking-wider">Storage</span>
-                                        <button onClick={checkContext} disabled={loading} className="text-muted hover:text-content" title="Refresh">
+                                        <button onClick={checkContext} disabled={loading} aria-label="Refresh free space" title="Refresh" className="p-1 -m-1 text-muted hover:text-content">
                                             <RefreshCw size={12} className={isCheckingSpace ? "animate-spin" : ""} />
                                         </button>
                                     </div>
@@ -526,7 +525,8 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
                                             {!f.isDuplicate && (
                                                 <button
                                                     onClick={() => removeFile(f.id)}
-                                                    className="text-muted hover:text-danger p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                    aria-label={`Remove ${f.name}`}
+                                                    className="shrink-0 p-2 text-muted hover:text-danger md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                                                 >
                                                     <Trash2 size={14} />
                                                 </button>

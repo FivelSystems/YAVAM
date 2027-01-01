@@ -1,4 +1,5 @@
-import { X, AlertCircle } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
+import { CloseButton } from '../../components/ui/CloseButton';
 
 interface MissingDepsModalProps {
     isOpen: boolean;
@@ -18,9 +19,7 @@ const MissingDepsModal = ({ isOpen, onClose, pkgName, missingDeps }: MissingDeps
                         <AlertCircle className="text-danger" size={20} />
                         Missing Dependencies
                     </h2>
-                    <button onClick={onClose} className="text-soft hover:text-content transition-colors">
-                        <X size={20} />
-                    </button>
+                    <CloseButton onClick={onClose} />
                 </div>
 
                 <div className="p-4 overflow-y-auto flex-1 custom-scrollbar">

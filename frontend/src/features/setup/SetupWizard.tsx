@@ -140,6 +140,7 @@ const SetupWizard = ({ onComplete }: SetupWizardProps) => {
                                         </div>
                                         <button
                                             onClick={handleSelectLibrary}
+                                            aria-label="Choose a folder"
                                             className="px-4 py-2 bg-content/10 hover:bg-content/15 text-content rounded-lg transition-colors"
                                         >
                                             <Folder size={18} />

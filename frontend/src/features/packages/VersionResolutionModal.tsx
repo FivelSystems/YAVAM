@@ -1,4 +1,5 @@
-import { X, AlertTriangle, CheckCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle } from 'lucide-react';
+import { CloseButton } from '../../components/ui/CloseButton';
 import { VarPackage } from '../../types';
 
 interface VersionResolutionModalProps {
@@ -88,9 +89,7 @@ const VersionResolutionModal = ({ isOpen, onClose, duplicates, onResolve, onMerg
                         <AlertTriangle size={20} />
                         Resolve Multiple Versions
                     </h2>
-                    <button onClick={onClose} className="text-soft hover:text-content transition-colors">
-                        <X size={20} />
-                    </button>
+                    <CloseButton onClick={onClose} />
                 </div>
 
                 <div className="p-4 overflow-y-auto flex-1 custom-scrollbar">

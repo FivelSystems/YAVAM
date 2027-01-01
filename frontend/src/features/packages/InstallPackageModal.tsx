@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
-import { X, Download, Library, CheckCircle, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Download, Library, CheckCircle, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import { CloseButton } from '../../components/ui/CloseButton';
 import { InstallResultView } from './InstallResultView';
 import { clsx } from 'clsx';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -198,9 +199,7 @@ export const InstallPackageModal = ({ isOpen, onClose, packages, allPackages, li
                             Install to {selectedLib ? selectedLib.split(/[/\\]/).pop() : "Library"}
                         </h2>
                         {!loading && !installResult && (
-                            <button onClick={onClose} className="text-soft hover:text-content transition-colors">
-                                <X size={20} />
-                            </button>
+                            <CloseButton onClick={onClose} />
                         )}
                     </div>
 

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { X, Sparkles, Layers, AlertTriangle } from 'lucide-react';
+import { Sparkles, Layers, AlertTriangle } from 'lucide-react';
+import { CloseButton } from '../../components/ui/CloseButton';
 import clsx from 'clsx';
 import { VarPackage } from '../../types';
 import { formatBytes } from '../../utils/format';
@@ -116,9 +117,7 @@ export const OptimizationModal = ({ isOpen, onClose, onConfirm, mergePlan, resol
                         <span className="uppercase tracking-wide text-xs opacity-70">Optimization Context:</span>
                         <span className="text-content">{contextLabel}</span>
                     </div>
-                    <button onClick={onClose} className="text-soft hover:text-content transition-colors">
-                        <X size={20} />
-                    </button>
+                    <CloseButton onClick={onClose} />
                 </div>
 
                 <div className="p-6 border-b border-line bg-surface">

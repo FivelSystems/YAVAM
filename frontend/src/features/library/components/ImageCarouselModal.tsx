@@ -95,12 +95,14 @@ export const ImageCarouselModal = ({
                     {images.length > 1 && (
                         <>
                             <button
+                                aria-label="Previous image"
                                 onClick={(e) => { e.stopPropagation(); handlePrev(); }}
                                 className="absolute left-4 p-4 rounded-full bg-float hover:bg-raised text-content transition-colors group z-[101]"
                             >
                                 <ChevronLeft size={32} className="group-hover:-translate-x-1 transition-transform" />
                             </button>
                             <button
+                                aria-label="Next image"
                                 onClick={(e) => { e.stopPropagation(); handleNext(); }}
                                 className="absolute right-4 p-4 rounded-full bg-float hover:bg-raised text-content transition-colors group z-[101]"
                             >
