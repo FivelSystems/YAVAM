@@ -1,0 +1,22 @@
+package models
+
+// CleanupKind is why Cleanup suggested removing a file.
+type CleanupKind string
+
+const (
+	CleanupDuplicate CleanupKind = "duplicate"
+	CleanupObsolete  CleanupKind = "obsolete"
+	CleanupCorrupt   CleanupKind = "corrupt"
+)
+
+// CleanupItem is one file the user confirmed for removal, with what the
+// suggestion was based on so it can be verified again right before deleting.
+type CleanupItem struct {
+	FilePath string      `json:"filePath"`
+	Kind     CleanupKind `json:"kind"`
+	// Size is the file size the suggestion was based on.
+	Size int64 `json:"size"`
+	// KeeperPath is the identical copy or newer version that stays. Empty when
+	// the user chose to keep none; unused for corrupt files.
+	KeeperPath string `json:"keeperPath"`
+}
