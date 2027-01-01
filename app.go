@@ -678,6 +678,9 @@ func (a *App) OpenAppDataFolder() {
 
 // ClearAppData sets the flag to wipe data on next launch
 func (a *App) ClearAppData() error {
+	if err := a.manager.Jobs.Idle(); err != nil {
+		return err
+	}
 	a.pendingFactoryReset = true
 
 	// Stop Server (release locks)
@@ -719,6 +722,9 @@ func (a *App) CheckForUpdates() (*updater.UpdateInfo, error) {
 
 // ApplyUpdate performs the update process
 func (a *App) ApplyUpdate(url string) error {
+	if err := a.manager.Jobs.Idle(); err != nil {
+		return err
+	}
 	return updater.ApplyUpdate(url)
 }
 
@@ -895,6 +901,9 @@ func (a *App) ExportSettings() (string, error) {
 
 // ImportSettings imports settings from a zip file and restarts
 func (a *App) ImportSettings() error {
+	if err := a.manager.Jobs.Idle(); err != nil {
+		return err
+	}
 	zipPath, err := a.nativeDialogs.open(func() (string, error) {
 		return runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
 			Title: "Import Settings Backup",

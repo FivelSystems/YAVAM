@@ -150,6 +150,16 @@ func TestUpload_ConflictFoundInSubfolder(t *testing.T) {
 	if code := postUpload(t, s, library, "A.B.1.var"); code != http.StatusConflict {
 		t.Fatalf("expected 409, got %d", code)
 	}
+
+	for _, settings := range s.manager.Libraries() {
+		settings.IncludeSubfolders = false
+		if err := s.manager.UpdateLibrary(settings); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if code := postUpload(t, s, library, "A.B.1.var"); code != http.StatusOK {
+		t.Fatalf("subfolders are not part of the library: expected 200, got %d", code)
+	}
 }
 
 func TestUpload_NewPackageSucceedsAlongsideOthers(t *testing.T) {

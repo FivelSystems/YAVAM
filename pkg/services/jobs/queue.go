@@ -346,6 +346,17 @@ func (q *Queue) Unfinished() []Status {
 	return list
 }
 
+// ErrWorking refuses what would cut off unfinished jobs.
+var ErrWorking = errors.New("other work is still running: wait until it is done, or stop it first")
+
+// Idle returns ErrWorking while any job, of this computer or another device, is unfinished.
+func (q *Queue) Idle() error {
+	if len(q.Unfinished()) > 0 {
+		return ErrWorking
+	}
+	return nil
+}
+
 // Uses reports whether an unfinished job works with the library.
 func (q *Queue) Uses(libraryPath string) bool {
 	q.mu.Lock()

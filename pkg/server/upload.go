@@ -130,7 +130,7 @@ func (s *Server) vetUploads(libraryPath string, headers []*multipart.FileHeader)
 		return items, http.StatusOK, nil
 	}
 
-	existing, err := libraryIdentities(libraryPath)
+	existing, err := libraryIdentities(libraryPath, scanner.Options{TopLevelOnly: !s.includesSubfolders(libraryPath)})
 	if err != nil {
 		return nil, http.StatusInternalServerError, errors.New("Could not inspect target library")
 	}
@@ -156,11 +156,19 @@ func checkUploadExtension(fileName string) (identity string, err error) {
 	return identity, nil
 }
 
+func (s *Server) includesSubfolders(libraryPath string) bool {
+	for _, library := range s.manager.Libraries() {
+		if utils.CanonPath(library.Path) == utils.CanonPath(libraryPath) {
+			return library.IncludeSubfolders
+		}
+	}
+	return true
+}
+
 // libraryIdentities returns the identities of every package in the library, in
-// enabled or disabled form. It searches recursively, matching how libraries are
-// scanned.
-func libraryIdentities(libraryPath string) (map[string]bool, error) {
-	existing, _, err := scanner.NewScanner().ScanForPackages(libraryPath, scanner.Options{})
+// enabled or disabled form, as far as the library is scanned.
+func libraryIdentities(libraryPath string, options scanner.Options) (map[string]bool, error) {
+	existing, _, err := scanner.NewScanner().ScanForPackages(libraryPath, options)
 	if err != nil {
 		return nil, err
 	}
