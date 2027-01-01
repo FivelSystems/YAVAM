@@ -1,7 +1,7 @@
 # Releasing
 
 YAVAM ships through two **channels**. Users choose one in
-`Settings → Application → Updates`; the default is **Stable**.
+`Settings → Updates and about`; the default is **Stable**.
 
 | Channel | Who it's for | Published as | Cadence |
 | --- | --- | --- | --- |

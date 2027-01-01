@@ -1,0 +1,210 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { ServerProvider } from '../../../context/ServerContext';
+import { ToastProvider } from '../../../context/ToastContext';
+import { stubMemoryLocalStorage } from '../../../test/memoryStorage';
+import { PhoneAccessSection } from './PhoneAccessSection';
+
+const PAIRING_TTL_SECONDS = 120;
+const PAIRING_CODE = 'ABCD-2345';
+
+const remoteState = (overrides: Record<string, unknown> = {}) => ({
+    hasCustomPassword: true,
+    allowRemotePasswordLogin: false,
+    serverBindAddress: 'all',
+    pairing: { active: false, expiresAt: '' },
+    ...overrides,
+});
+
+const events: Record<string, (data: unknown) => void> = {};
+
+const installApp = (state = remoteState(), isRunning = true) => {
+    const done = () => vi.fn().mockResolvedValue(undefined);
+    const app = {
+        GetConfig: vi.fn().mockResolvedValue({ serverEnabled: false, serverPort: '18888', publicAccess: false, authPollInterval: 15 }),
+        GetLocalIP: vi.fn().mockResolvedValue('192.168.1.20'),
+        IsServerRunning: vi.fn().mockResolvedValue(isRunning),
+        StartServer: done(), StopServer: done(), SetServerPort: done(), SetServerEnabled: done(), SetPublicAccess: done(), SetAuthPollInterval: done(),
+        ListSessions: vi.fn().mockResolvedValue([]),
+        RevokeSession: done(),
+        GetRemoteAccessState: vi.fn().mockResolvedValue(state),
+        CreatePairingCode: vi.fn(),
+        SetAllowRemotePasswordLogin: done(),
+        SetServerBindAddress: done(),
+    };
+    vi.stubGlobal('go', { main: { App: app } });
+    vi.stubGlobal('runtime', { EventsOn: (name: string, listener: (data: unknown) => void) => { events[name] = listener; } });
+    return app;
+};
+
+const settle = (milliseconds = 0) => act(async () => { await vi.advanceTimersByTimeAsync(milliseconds); });
+const open = async () => {
+    render(<ToastProvider><ServerProvider><PhoneAccessSection /></ServerProvider></ToastProvider>);
+    await settle();
+};
+const press = async (name: string | RegExp) => {
+    fireEvent.click(screen.getByRole('button', { name }));
+    await settle();
+};
+const toggle = async (name: string) => {
+    fireEvent.click(screen.getByRole('switch', { name }));
+    await settle();
+};
+
+describe('PhoneAccessSection', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2026-01-01T12:00:00Z'));
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+    });
+
+    describe('pairing', () => {
+        const installPairing = (isActive = true) => {
+            const expiresAt = new Date(Date.now() + PAIRING_TTL_SECONDS * 1000).toISOString();
+            const app = installApp(remoteState({ pairing: { active: isActive, expiresAt } }));
+            app.CreatePairingCode.mockResolvedValue({ code: PAIRING_CODE, expiresAt });
+            return app;
+        };
+
+        it('counts down a code and removes it at expiry', async () => {
+            installPairing();
+            await open();
+            await press('Pair a device…');
+
+            expect(screen.getByLabelText('Pairing code')).toHaveTextContent(PAIRING_CODE);
+            expect(screen.getByText('Expires in 2:00')).toBeInTheDocument();
+            expect(screen.getByText(/anyone on your network who enters this code/i)).toBeInTheDocument();
+
+            await settle(30_000);
+            expect(screen.getByText('Expires in 1:30')).toBeInTheDocument();
+
+            await settle(PAIRING_TTL_SECONDS * 1000);
+            expect(screen.queryByText(PAIRING_CODE)).not.toBeInTheDocument();
+            expect(screen.getByText(/the code expired/i)).toBeInTheDocument();
+        });
+
+        it('hides the code once it was used', async () => {
+            installPairing(false);
+            await open();
+            await press('Pair a device…');
+            expect(screen.getByLabelText('Pairing code')).toBeInTheDocument();
+
+            await settle(2500);
+            expect(screen.queryByLabelText('Pairing code')).not.toBeInTheDocument();
+            expect(screen.getByText(/the code was used/i)).toBeInTheDocument();
+        });
+
+        it('never stores the code', async () => {
+            installPairing();
+            const store = stubMemoryLocalStorage();
+            await open();
+            await press('Pair a device…');
+            expect(screen.getByLabelText('Pairing code')).toBeInTheDocument();
+            expect([...store.keys(), ...store.values()].join(' ')).not.toContain(PAIRING_CODE);
+        });
+
+        it('asks for a password first', async () => {
+            installApp(remoteState({ hasCustomPassword: false }));
+            await open();
+            expect(screen.queryByRole('button', { name: 'Pair a device…' })).not.toBeInTheDocument();
+            expect(screen.getByText(/set a password first/i)).toBeInTheDocument();
+        });
+    });
+
+    it('keeps password sign-in off by default, warns about it, and turns it on', async () => {
+        const app = installApp();
+        await open();
+        expect(screen.getByText(/sent unencrypted over your network/i)).toBeInTheDocument();
+        expect(screen.getByRole('switch', { name: 'Allow the password on other devices' })).not.toBeChecked();
+
+        await toggle('Allow the password on other devices');
+        expect(app.SetAllowRemotePasswordLogin).toHaveBeenCalledWith(true);
+    });
+
+    it('listens on one address, and shows a refusal as the backend words it', async () => {
+        const app = installApp();
+        const refusal = 'address 10.9.9.9 is not an address of this computer';
+        app.SetServerBindAddress.mockRejectedValue(new Error(refusal));
+        await open();
+
+        await press('One address');
+        expect(app.SetServerBindAddress).not.toHaveBeenCalled();
+        fireEvent.change(screen.getByLabelText('Address of this computer'), { target: { value: '10.9.9.9' } });
+        await press('Use it');
+
+        expect(app.SetServerBindAddress).toHaveBeenCalledWith('10.9.9.9');
+        expect(screen.getByRole('alert')).toHaveTextContent(refusal);
+        expect(screen.getByLabelText('Address of this computer')).toHaveValue('10.9.9.9');
+    });
+
+    it('applies the other reaches at once', async () => {
+        const app = installApp();
+        await open();
+        await press('This computer');
+        expect(app.SetServerBindAddress).toHaveBeenCalledWith('loopback');
+    });
+
+    it('lists other devices by their flag, not their name, and disconnects one', async () => {
+        const app = installApp();
+        app.ListSessions.mockResolvedValue([
+            { id: 'lookalike', deviceName: 'Local System', createdAt: '2026-01-01T11:00:00Z', isSystem: false },
+            { id: 'internal', deviceName: 'Internal', createdAt: '2026-01-01T11:00:00Z', isSystem: true },
+        ]);
+        await open();
+        expect(screen.queryByText('Internal')).not.toBeInTheDocument();
+
+        await press('Disconnect Local System');
+        expect(app.RevokeSession).not.toHaveBeenCalled();
+        await press('Disconnect');
+        expect(app.RevokeSession).toHaveBeenCalledWith('lookalike');
+    });
+
+    it('starts and stops, and shows the address only while on', async () => {
+        const app = installApp(remoteState(), false);
+        await open();
+        expect(screen.queryByText('http://192.168.1.20:18888')).not.toBeInTheDocument();
+
+        await toggle('Let other devices connect');
+        expect(app.StartServer).toHaveBeenCalled();
+        expect(screen.getByText('http://192.168.1.20:18888')).toBeInTheDocument();
+
+        await toggle('Let other devices connect');
+        expect(app.StopServer).toHaveBeenCalled();
+    });
+
+    it('saves a valid port, and refuses anything else', async () => {
+        const app = installApp(remoteState(), false);
+        await open();
+        const port = screen.getByLabelText('Port');
+
+        fireEvent.change(port, { target: { value: '70000' } });
+        expect(screen.getByText('Enter a number from 1 to 65535.')).toBeInTheDocument();
+        fireEvent.blur(port);
+        await settle();
+        expect(app.SetServerPort).not.toHaveBeenCalled();
+        expect(port).toHaveValue(18888);
+
+        fireEvent.change(port, { target: { value: '19000' } });
+        fireEvent.blur(port);
+        await settle();
+        expect(app.SetServerPort).toHaveBeenCalledWith('19000');
+    });
+
+    it('locks the port while other devices can connect', async () => {
+        installApp();
+        await open();
+        expect(screen.getByLabelText('Port')).toBeDisabled();
+    });
+
+    it('shows the activity of the server and clears it', async () => {
+        installApp();
+        await open();
+        act(() => events['server:log']('[12:00:00] Client connected'));
+        expect(screen.getByText(/Client connected/)).toBeInTheDocument();
+        await press('Clear');
+        expect(screen.queryByText(/Client connected/)).not.toBeInTheDocument();
+    });
+});

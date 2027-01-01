@@ -344,7 +344,7 @@ const SetupWizard = ({ onComplete }: SetupWizardProps) => {
 
                                 {!password && (
                                     <p className="text-xs text-warning">
-                                        No password is set, so remote access stays disabled. Set one in Settings &gt; Security to enable the web server.
+                                        No password is set, so remote access stays disabled. Set one in Settings &gt; Security and data to enable the web server.
                                     </p>
                                 )}
                                 {finishError && <p role="alert" className="text-xs text-danger font-medium">{finishError}</p>}

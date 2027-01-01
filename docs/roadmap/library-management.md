@@ -1,6 +1,6 @@
 # Advanced library management
 
-> **Status:** 🗄️ Backlog · **Horizon:** Later · **Targets:** 2.0 · **Risk:** security-sensitive · **Depends on:** [SQLite foundation](sqlite-foundation.md).
+> **Status:** 📋 Todo · **Horizon:** Next · **Targets:** 2.0 · **Risk:** security-sensitive · **Depends on:** [SQLite foundation](sqlite-foundation.md).
 > [Roadmap index](../ROADMAP.md).
 
 Full control over configured libraries from the UI, plus a per-library permission
