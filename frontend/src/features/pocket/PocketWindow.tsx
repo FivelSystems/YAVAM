@@ -62,7 +62,7 @@ const ActionSession = ({ opened, privacy }: { opened: OpenAction; privacy: CardP
     const [info, setInfo] = useState<{ row: string; button: HTMLElement } | null>(null);
 
     const content = opened.isPocket ? pocket : opened.content;
-    const { choices, view, error, choose, isPlanning, hasDependencies, isLeftOut } = useActionPlan(content, opened.mode, opened.includesDependencies, isStarted);
+    const { choices, view, error, choose, isPlanning, hasDependencies, isLeftOut } = useActionPlan(content, opened, isStarted);
     const action = view?.action ?? null;
     const { phase, job, run, leave, askFirst, goBack } = useActionRun(action, closeAction);
     const { isFolded, toggleFold, foldAll } = useFoldedCards();
@@ -184,7 +184,7 @@ const ActionSession = ({ opened, privacy }: { opened: OpenAction; privacy: CardP
                         {error && <p role="alert" className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-danger/15 text-[13px] text-content"><AlertTriangle size={17} className="shrink-0 text-danger" />{error}</p>}
                         {unscanned.length > 0 && <Note Icon={HelpCircle}>{listed(unscanned.map(nameOf))} {unscanned.length === 1 ? 'was' : 'were'} never scanned to the end, so more packages may depend on these than shown.</Note>}
                         {others.length > 0 && (
-                            <Note Icon={PocketKnife} action={<button className={TEXT_BUTTON} onClick={() => actOn(mode ?? 'enable', addContent(content, others), { includesDependencies: choices.includesDependencies })}>Include {others.length === 1 ? 'it' : 'them'}</button>}>
+                            <Note Icon={PocketKnife} action={<button className={TEXT_BUTTON} onClick={() => actOn(mode ?? 'enable', addContent(content, others), { includesDependencies: choices.includesDependencies, cleanup: opened.cleanup })}>Include {others.length === 1 ? 'it' : 'them'}</button>}>
                                 {others.length === 1 ? 'Another package is in your pocket. It is' : `${others.length.toLocaleString()} other packages are in your pocket. They are`} not part of this.
                             </Note>
                         )}

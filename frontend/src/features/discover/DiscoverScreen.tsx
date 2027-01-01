@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
-import { CloudOff, Compass, FolderInput, Loader2, PackageSearch } from 'lucide-react';
+import { Compass, FolderInput, Loader2, PackageSearch } from 'lucide-react';
 import { Pagination } from '../../components/common/Pagination';
 import { ScreenNotice } from '../../components/common/ScreenNotice';
 import { ActionMenu } from '../../components/ui/ActionMenu';
@@ -9,13 +9,13 @@ import { Button } from '../../components/ui/Button';
 import { useFilterContext } from '../../context/FilterContext';
 import { useLibraryContext } from '../../context/LibraryContext';
 import { useIsPhone } from '../../hooks/useIsPhone';
-import { isHubDown, OnlineListing } from '../../services/discover';
-import { isHost } from '../../services/host';
-import { describeBackendError } from '../../utils/passwordRules';
+import { OnlineListing } from '../../services/discover';
 import { ViewSettings } from '../layout/ViewControls';
 import { GRID_CLASS, gridColumns, LIST_CLASS } from '../library/components/card/cardShape';
 import { CardPrivacy } from '../library/components/card/cardTypes';
 import { DiscoverToolbar } from './components/DiscoverToolbar';
+import { GoOnlineButton } from './components/GoOnlineButton';
+import { HubTrouble } from './components/HubTrouble';
 import { OnlineCard } from './components/OnlineCard';
 import { OnlineDetailsPanel } from './components/OnlineDetailsPanel';
 import { isInstallable } from './describeListing';
@@ -24,16 +24,13 @@ import { useDownloading, useListingActions } from './useListingActions';
 import { useOnlinePage } from './useOnlinePage';
 
 /** Asks before YAVAM contacts the VaM Hub for the first time. */
-const GoOnline = () => {
-    const { switchOnline } = useDiscover();
-    return (
-        <ScreenNotice Icon={Compass} title="Find packages online">
-            <p>Look through the VaM Hub without leaving YAVAM, get missing dependencies and see what has a newer version.</p>
-            <p className="text-muted">The Hub sees what you search for and the names of packages YAVAM looks up. Nothing is downloaded until you choose it.</p>
-            {isHost() ? <Button onClick={() => void switchOnline(true)}>Go online</Button> : <p>Turn it on at the computer first.</p>}
-        </ScreenNotice>
-    );
-};
+const GoOnline = () => (
+    <ScreenNotice Icon={Compass} title="Find packages online">
+        <p>Look through the VaM Hub without leaving YAVAM, get missing dependencies and see what has a newer version.</p>
+        <p className="text-muted">The Hub sees what you search for and the names of packages YAVAM looks up. Nothing is downloaded until you choose it.</p>
+        <GoOnlineButton />
+    </ScreenNotice>
+);
 
 interface DiscoverScreenProps {
     view: ViewSettings;
@@ -59,14 +56,7 @@ const Results = ({ view, privacy }: DiscoverScreenProps) => {
     const showMenu = (listing: OnlineListing, anchor: { x: number; y: number } | null) => setMenu({ listing, anchor: isPhone ? null : anchor });
 
     const content = (() => {
-        if (error) {
-            return (
-                <ScreenNotice Icon={CloudOff} title={isHubDown(error) ? 'The VaM Hub isn’t answering' : 'This did not work'}>
-                    <p>{isHubDown(error) ? 'Check your connection, or try again in a while. Your own library works as always.' : describeBackendError(error)}</p>
-                    <Button onClick={() => void retry()}>Try again</Button>
-                </ScreenNotice>
-            );
-        }
+        if (error) return <HubTrouble error={error} onRetry={() => void retry()} />;
         if (!page) return <div role="status" aria-label="Asking the VaM Hub" className="h-full grid place-content-center"><Loader2 size={28} className="animate-spin text-accent-text" /></div>;
         if (listings.length === 0) {
             return (

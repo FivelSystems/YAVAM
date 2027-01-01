@@ -15,11 +15,10 @@ const PAGE_LENGTH = 120;
 interface FindingListProps {
     kind: CleanupKind;
     selection: CleanupSelection;
-    libraryPath: string;
     privacy: RowPrivacy;
 }
 
-export const FindingList = ({ kind, selection, libraryPath, privacy }: FindingListProps) => {
+export const FindingList = ({ kind, selection, privacy }: FindingListProps) => {
     const { findings: { duplicateSets, byKind }, isPicked, pick, ignore } = selection;
     const [limit, setLimit] = useState(PAGE_LENGTH);
     const total = kind === 'duplicate' ? duplicateSets.length : byKind[kind].length;
@@ -28,7 +27,7 @@ export const FindingList = ({ kind, selection, libraryPath, privacy }: FindingLi
     if (total === 0) {
         const isTidy = Object.values(byKind).every(found => found.length === 0);
         const label = CLEANUP_KINDS.find(({ id }) => id === kind)!.label.toLowerCase();
-        return <ScreenNotice Icon={Sparkles} title={isTidy ? 'All tidy' : `No ${label}`}><p>{isTidy ? 'There is nothing to clean up in this library.' : 'Nothing to do here.'}</p></ScreenNotice>;
+        return <ScreenNotice Icon={Sparkles} title={isTidy ? 'All tidy' : `No ${label}`}><p>{isTidy ? 'There is nothing to clean up in this library.' : kind === 'online' ? 'Nothing here is free on the VaM Hub in the same version and unused by other packages.' : 'Nothing to do here.'}</p></ScreenNotice>;
     }
 
     return (
@@ -36,7 +35,7 @@ export const FindingList = ({ kind, selection, libraryPath, privacy }: FindingLi
             {kind === 'duplicate' ? (
                 <div className="grid md:flex md:flex-wrap items-start gap-3">
                     {duplicateSets.slice(0, limit).map(set => (
-                        <DuplicateCard key={set.key} set={set} libraryPath={libraryPath} privacy={privacy} isPicked={isPicked} onToggle={toggle} onIgnore={() => ignore(...set.copies.map(copy => copy.pkg))} />
+                        <DuplicateCard key={set.key} set={set} privacy={privacy} isPicked={isPicked} onToggle={toggle} onIgnore={() => ignore(...set.copies.map(copy => copy.pkg))} />
                     ))}
                 </div>
             ) : (

@@ -1,9 +1,10 @@
+import { CleanupKind } from '../types';
 import { hostApp, isHost, request } from './host';
 
 export type ActionMode = 'enable' | 'disable' | 'delete' | 'install' | 'download';
 /** `locked` copies cannot take part, `available` ones exist as well but nobody asked to touch them. */
 export type CopyState = 'run' | 'skip' | 'locked' | 'available';
-export type CopyReason = '' | 'already-there' | 'already-enabled' | 'already-disabled' | 'corrupt' | 'skipped' | 'used' | 'not-permitted' | 'from-creator';
+export type CopyReason = '' | 'already-there' | 'already-enabled' | 'already-disabled' | 'corrupt' | 'skipped' | 'used' | 'not-permitted' | 'from-creator' | 'not-offered';
 
 export interface PlannedPackage {
     filePath: string;
@@ -95,6 +96,8 @@ export interface ActionRequest {
     includeUsed: boolean;
     /** Single copies switched on or off, by their key. */
     overrides: Record<string, boolean>;
+    /** Why Cleanup suggested some of the paths. The backend verifies it again right before deleting. */
+    cleanup?: Record<string, CleanupKind>;
 }
 
 /** Works out what an action would do right now. Nothing changes. */

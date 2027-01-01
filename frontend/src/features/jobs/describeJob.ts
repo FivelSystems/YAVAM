@@ -16,6 +16,7 @@ export const TROUBLES: Record<Trouble, { short: string; note: string }> = {
     busy: { short: 'In use by another program', note: 'Another program is using them. Close Virt-A-Mate and try again.' },
     gone: { short: 'Moved or deleted meanwhile', note: 'They were moved or deleted in the meantime.' },
     changed: { short: 'Changed meanwhile', note: 'They changed in the meantime, so they were left alone.' },
+    differs: { short: 'Not the same as the copy that stays', note: 'Their contents differ from the copy that stays, so they were left alone.' },
     taken: { short: 'Another file has that name', note: 'Another file already has that name there.' },
     'no-bin': { short: 'This drive has no Recycle Bin', note: 'The drive has no Recycle Bin, and YAVAM never deletes for good.' },
     denied: { short: 'No access', note: 'Windows does not let YAVAM change them.' },

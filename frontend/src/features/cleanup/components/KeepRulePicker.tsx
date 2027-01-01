@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { SegmentedControl } from '../../../components/ui/SegmentedControl';
-import { KeepRule } from '../cleanupFindings';
+import { KeepRule } from '../../../services/cleanup';
+import { shownFolder } from '../cleanupFindings';
 import { CleanupSelection } from '../useCleanupSelection';
 
 const RULES: { value: KeepRule; label: string }[] = [
@@ -9,7 +10,6 @@ const RULES: { value: KeepRule; label: string }[] = [
     { value: 'oldest', label: 'Oldest' },
 ];
 const ANY_FOLDER = '*';
-export const MAIN_FOLDER_LABEL = 'Main folder';
 
 /** Chooses which copy of each duplicate is suggested for keeping. */
 export const KeepRulePicker = ({ selection: { preference, setPreference, folders } }: { selection: CleanupSelection }) => {
@@ -28,7 +28,7 @@ export const KeepRulePicker = ({ selection: { preference, setPreference, folders
                         className="w-full h-10 md:h-9 px-2 rounded-xl bg-raised text-sm text-content focus:outline-none focus:ring-2 focus:ring-accent"
                     >
                         <option value={ANY_FOLDER}>Any folder</option>
-                        {folders.map(({ folder, total }) => <option key={folder} value={folder}>{folder || MAIN_FOLDER_LABEL} ({total.toLocaleString()})</option>)}
+                        {folders.map(({ folder, total }) => <option key={folder} value={folder}>{shownFolder(folder)} ({total.toLocaleString()})</option>)}
                     </select>
                     <p className="text-xs text-muted">If that is not clear, every copy stays until you choose.</p>
                 </>

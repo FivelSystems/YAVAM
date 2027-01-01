@@ -3,13 +3,11 @@ import { Check, EyeOff, Folder, Trash2 } from 'lucide-react';
 import { formatBytes } from '../../../utils/format';
 import { PackageThumbnail } from '../../library/components/PackageThumbnail';
 import { RowPrivacy } from '../../library/components/RelationRow';
-import { DuplicateSet, Finding, folderOf } from '../cleanupFindings';
-import { MAIN_FOLDER_LABEL } from './KeepRulePicker';
+import { describeStaying, DuplicateSet, Finding, packageFileId, shownFolder } from '../cleanupFindings';
 import { shownName } from '../../../utils/shownName';
 
 interface CopyTileProps {
     copy: Finding;
-    folder: string;
     /** Set only when the copies have different file names. */
     fileName?: string;
     isGoing: boolean;
@@ -17,8 +15,8 @@ interface CopyTileProps {
     onToggle: () => void;
 }
 
-const CopyTile = ({ copy: { pkg }, folder, fileName, isGoing, privacy, onToggle }: CopyTileProps) => {
-    const place = folder || MAIN_FOLDER_LABEL;
+const CopyTile = ({ copy: { pkg, folder }, fileName, isGoing, privacy, onToggle }: CopyTileProps) => {
+    const place = shownFolder(folder);
     const date = pkg.creationDate ? new Date(pkg.creationDate).toLocaleDateString() : '';
     return (
         <button
@@ -44,7 +42,6 @@ const CopyTile = ({ copy: { pkg }, folder, fileName, isGoing, privacy, onToggle 
 
 interface DuplicateCardProps {
     set: DuplicateSet;
-    libraryPath: string;
     privacy: RowPrivacy;
     isPicked: (finding: Finding) => boolean;
     onToggle: (finding: Finding) => void;
@@ -52,17 +49,18 @@ interface DuplicateCardProps {
 }
 
 /** Every copy of one package. Pressing a copy switches it between staying and going. */
-export const DuplicateCard = ({ set: { copies }, libraryPath, privacy, isPicked, onToggle, onIgnore }: DuplicateCardProps) => {
+export const DuplicateCard = ({ set: { copies }, privacy, isPicked, onToggle, onIgnore }: DuplicateCardProps) => {
     const { pkg } = copies[0];
     const name = shownName(pkg, privacy);
-    const hasDifferentNames = new Set(copies.map(copy => copy.pkg.fileName.replace(/\.disabled$/i, '').toLowerCase())).size > 1;
+    const hasDifferentNames = new Set(copies.map(copy => packageFileId(copy.pkg))).size > 1;
+    const warning = describeStaying(copies, isPicked);
     return (
         <article aria-label={name} className="max-w-full p-4 grid gap-2.5 content-start rounded-2xl bg-surface/80 shadow-panel">
             <header className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                     <h3 className="truncate text-[15px] font-medium text-content">{name}</h3>
-                    {copies.every(isPicked)
-                        ? <p className="text-xs text-danger">No copy stays</p>
+                    {warning
+                        ? <p className={clsx('text-xs', copies.every(isPicked) ? 'text-danger' : 'text-warning')}>{warning}</p>
                         : <p className="truncate text-xs text-muted">{!privacy.hideCreatorNames && `${pkg.meta.creator} · `}v{pkg.meta.version} · {copies.length} × {formatBytes(pkg.size, 1)}</p>}
                 </div>
                 <button onClick={onIgnore} aria-label={`Never suggest ${name}`} title="Never suggest this" className="w-9 h-9 md:w-7 md:h-7 shrink-0 grid place-items-center rounded-full text-muted hover:text-content hover:bg-content/10"><EyeOff size={14} /></button>
@@ -72,7 +70,6 @@ export const DuplicateCard = ({ set: { copies }, libraryPath, privacy, isPicked,
                     <CopyTile
                         key={copy.pkg.filePath}
                         copy={copy}
-                        folder={folderOf(copy.pkg, libraryPath)}
                         fileName={hasDifferentNames && !privacy.hidePackageNames && !privacy.hideCreatorNames ? copy.pkg.fileName : undefined}
                         isGoing={isPicked(copy)}
                         privacy={privacy}
