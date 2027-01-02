@@ -625,7 +625,7 @@ func (db *DB) ReplaceDependencies(dependentKeys []string, rows []DependencyRow) 
 // lower-cased) that exist in ANY library. A dependency is considered resolved
 // iff its family is in this set — the cross-library resolution rule.
 func (db *DB) GetPresentFamilies() (map[string]bool, error) {
-	rows, err := db.conn.Query(`SELECT DISTINCT LOWER(family) FROM packages WHERE family <> ''`)
+	rows, err := db.conn.Query(`SELECT DISTINCT LOWER(family) FROM packages WHERE family <> '' AND is_corrupt = 0`)
 	if err != nil {
 		return nil, err
 	}
@@ -722,7 +722,7 @@ func (db *DB) FindPackagesByFamilies(families []string) ([]PackageLocation, erro
 		}
 		query := `
 			SELECT LOWER(p.family), l.path, p.rel_path, p.file_name,
-			       p.creator, p.package_name, p.version, p.is_enabled
+			       p.creator, p.package_name, p.version, p.is_enabled, p.is_corrupt
 			FROM packages p
 			JOIN libraries l ON p.library_id = l.id
 			WHERE LOWER(p.family) IN (` + strings.Join(placeholders, ",") + `)`
@@ -734,7 +734,7 @@ func (db *DB) FindPackagesByFamilies(families []string) ([]PackageLocation, erro
 		for rows.Next() {
 			var loc PackageLocation
 			if err := rows.Scan(&loc.Family, &loc.LibraryPath, &loc.RelPath, &loc.FileName,
-				&loc.Creator, &loc.PackageName, &loc.Version, &loc.IsEnabled); err != nil {
+				&loc.Creator, &loc.PackageName, &loc.Version, &loc.IsEnabled, &loc.IsCorrupt); err != nil {
 				rows.Close()
 				return nil, err
 			}

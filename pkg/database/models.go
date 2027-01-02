@@ -89,6 +89,7 @@ type PackageLocation struct {
 	PackageName string
 	Version     string
 	IsEnabled   bool
+	IsCorrupt   bool
 }
 
 // PocketItemRow mirrors the `pocket_items` table.

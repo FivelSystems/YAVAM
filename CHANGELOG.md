@@ -58,6 +58,7 @@
 - **Scan Progress Follows the Grid**: While a library scan runs, cards never move. On a first scan the grid appears as soon as the file list is complete, in your sort and filters, with each card showing the name, version and creator read from its file name. Visible cards then fill in their thumbnail and details in on-screen order as each package is read, with a brief fade. Cards already known from a previous scan, and cards you page to, appear final with no animation. The fade is turned off if your system prefers reduced motion.
 
 ### Fixed
+- **Dependencies in the Details**: The list of dependencies now follows the same rules as the rest of YAVAM. On phones and in browsers it also finds packages in your other libraries, instead of calling them missing. Packages that come with Virt-A-Mate no longer count as missing, and a corrupt file no longer counts as a copy.
 - **License and Price After a First Scan**: Packages that were just read for the first time counted as free and without a license until the library was opened again.
 - **Scans That Never Ended in a Browser**: With a large library or a slow connection, a browser could miss that a scan was over and wait forever. It now also notices when a scan was refused or replaced by another one, and says so.
 - **No Packages Found While Loading**: The list now says that it is loading, instead of claiming that the library is empty or showing the packages of the previous library.

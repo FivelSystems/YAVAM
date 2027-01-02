@@ -11,6 +11,8 @@ export interface DependencyGroupItem {
     pkg?: VarPackage;
     missingId?: string;
     targetId: string;
+    /** No library has it. Otherwise only this library is known to lack it. */
+    isNowhere?: boolean;
     /** Set when the item is not in the current library but exists in another. */
     external?: { libraryLabel: string; isEnabled: boolean };
 }

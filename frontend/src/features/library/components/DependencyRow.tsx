@@ -32,8 +32,7 @@ const RowStatus = ({ item }: { item: DependencyGroupItem }) => {
         );
     }
     if (!item.pkg) {
-        // Only the desktop app can look into the other libraries.
-        return window.go ? <span className="text-danger font-medium">Missing</span> : <span className="text-danger font-medium">Not in this library</span>;
+        return <span className="text-danger font-medium">{item.isNowhere ? 'Missing' : 'Not in this library'}</span>;
     }
     const status = STATUS_LABELS[getPackageStatus(item.pkg)];
     return status ? <span className={status.className}>{status.label}</span> : null;

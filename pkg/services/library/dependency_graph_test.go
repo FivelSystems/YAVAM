@@ -39,7 +39,7 @@ func mkPkg(creator, name, version string, deps ...string) models.VarPackage {
 func TestReverseDependencyAcrossVersions(t *testing.T) {
 	db := newGraphTestDB(t)
 
-	base := mkPkg("Studio", "Base", "5")                       // installed version 5
+	base := mkPkg("Studio", "Base", "5")                           // installed version 5
 	sceneB := mkPkg("Studio", "SceneB", "1", "Studio.Base.latest") // needs it via .latest
 	sceneC := mkPkg("Studio", "SceneC", "2", "Studio.Base.3")      // needs a different version
 	pkgs := []models.VarPackage{base, sceneB, sceneC}
@@ -202,7 +202,7 @@ func TestLocateDependenciesCrossLibrary(t *testing.T) {
 	db.UpsertPackages([]database.PackageRow{packageToRow(sceneZ, lib2, `D:\Lib2`)})
 
 	// Query by a declared dependency id (.3) and by a bare family.
-	got := locateDependencies(db, []string{"Studio.BaseA.latest", "other.scenez"})
+	got := locateDependencies(db, []string{"Studio.BaseA.latest", "other.scenez"}, everywhere)
 
 	base := got["Studio.BaseA.latest"]
 	if !base.Found || base.LibraryPath != `D:\Lib1` {
@@ -218,7 +218,7 @@ func TestLocateDependenciesCrossLibrary(t *testing.T) {
 	}
 
 	// An id present nowhere resolves to nothing (not an error).
-	if _, ok := locateDependencies(db, []string{"ghost.missing.1"})["ghost.missing.1"]; ok {
+	if _, ok := locateDependencies(db, []string{"ghost.missing.1"}, everywhere)["ghost.missing.1"]; ok {
 		t.Fatalf("unknown id must not resolve")
 	}
 }
@@ -239,5 +239,39 @@ func TestMissingDependencyByFamily(t *testing.T) {
 	missing := analyses[0].MissingDeps
 	if len(missing) != 1 || missing[0] != "Ghost.Missing.2" {
 		t.Fatalf("expected only Ghost.Missing.2 missing (built-in ignored), got %v", missing)
+	}
+}
+
+func everywhere(string, string) bool { return true }
+
+func TestLocatingPrefersWhatWasAskedForAndSkipsCorruptFiles(t *testing.T) {
+	db := newGraphTestDB(t)
+	library, _ := db.EnsureLibrary(`D:\Lib`)
+	old, newer, broken := mkPkg("A", "Hair", "1"), mkPkg("A", "Hair", "2"), mkPkg("A", "Hair", "3")
+	old.IsEnabled = false
+	broken.IsCorrupt = true
+	lost := mkPkg("A", "Lost", "1")
+	lost.IsCorrupt = true
+	user := mkPkg("B", "Scene", "1", "A.Lost.1", "A.Hair.1", "VaM.Core.latest")
+	for _, pkg := range []models.VarPackage{old, newer, broken, lost, user} {
+		if err := db.UpsertPackages([]database.PackageRow{packageToRow(pkg, library, `D:\Lib`)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	got := locateDependencies(db, []string{"A.Hair.1", "A.Hair.latest", "A.Hair.min2", "A.Lost.1"}, everywhere)
+	for id, version := range map[string]string{"A.Hair.1": "1", "A.Hair.latest": "2", "A.Hair.min2": "2", "A.Lost.1": ""} {
+		if got[id].Version != version {
+			t.Errorf("%s: %+v", id, got[id])
+		}
+	}
+	if hidden := locateDependencies(db, []string{"A.Hair.1"}, func(string, string) bool { return false }); len(hidden) != 0 {
+		t.Errorf("nothing may be named: %+v", hidden)
+	}
+
+	for _, analysis := range AnalyzePackages([]models.VarPackage{user}, db) {
+		if len(analysis.MissingDeps) != 1 || analysis.MissingDeps[0] != "A.Lost.1" {
+			t.Errorf("only the corrupt one is missing: %v", analysis.MissingDeps)
+		}
 	}
 }

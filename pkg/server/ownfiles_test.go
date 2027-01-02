@@ -90,7 +90,15 @@ func TestOtherDevicesLearnNothingAboutOwnFilesButThatTheyUseAPackage(t *testing.
 		t.Errorf("only the package may be named: %s", usage)
 	}
 
+	wanted := map[string][]string{"ids": {"A.Dress.latest"}}
+	if _, located := f.call("phone", http.MethodPost, "/api/packages/locate", wanted); !strings.Contains(located, `"packageName":"Dress"`) {
+		t.Errorf("a device should learn where a dependency is: %s", located)
+	}
+
 	f.change(library, func(l *models.Library) { l.IsVisible = false })
+	if _, located := f.call("phone", http.MethodPost, "/api/packages/locate", wanted); strings.Contains(located, "Dress") {
+		t.Errorf("a hidden library: %s", located)
+	}
 	if _, usage := f.call("phone", http.MethodPost, "/api/packages/usage", map[string]string{}); strings.Contains(usage, "dress") {
 		t.Errorf("a hidden library: %s", usage)
 	}

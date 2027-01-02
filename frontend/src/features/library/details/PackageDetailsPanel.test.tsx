@@ -149,6 +149,23 @@ describe('PackageDetailsPanel', () => {
         expect(handlers.onRelatedClick).toHaveBeenCalledWith('Lost.Thing.3');
     });
 
+    it('asks the server on another device, and says less where it may not ask', async () => {
+        delete (window as any).go;
+        const fetched = vi.spyOn(globalThis, 'fetch').mockImplementation(async url => new Response(JSON.stringify(String(url).includes('locate') ? { 'Other.Away.latest': { found: true, libraryPath: 'D:/Archive', isEnabled: true } } : [])));
+        const needy = makePackage('Needy', { meta: { creator: 'Maker', packageName: 'Needy', version: '1', dependencies: { 'Other.Away.latest': {}, 'Lost.Thing.3': {} } } });
+        show(needy);
+        await waitFor(() => expect(screen.getByText('Archive')).toBeTruthy());
+        expect(screen.getByText('Missing')).toBeTruthy();
+        cleanup();
+
+        access.isGuest = true;
+        fetched.mockClear();
+        show(needy);
+        expect(screen.getAllByText('Not in this library')).toHaveLength(2);
+        expect(fetched.mock.calls.filter(([url]) => String(url).includes('locate'))).toHaveLength(0);
+        fetched.mockRestore();
+    });
+
     it('filters a long list', () => {
         const names = Array.from({ length: 9 }, (_, i) => `maker.item${i}`);
         show(makePackage('Popular', { referencedBy: [...names, 'Maker.Item0'] }));

@@ -427,6 +427,7 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 	mux.Handle("/api/online/missing", s.AuthMiddleware(s.handleFindMissing()))
 	mux.Handle("/api/online/free-again", s.AuthMiddleware(s.handleFindFreeAgain()))
 	mux.Handle("/api/packages/usage", s.AuthMiddleware(s.handleUsage()))
+	mux.Handle("/api/packages/locate", s.AuthMiddleware(s.handleLocateDependencies()))
 	mux.Handle("/api/packages/taken-down", s.AuthMiddleware(s.handleTakenDown()))
 	mux.Handle("/api/own-files/using", s.AuthMiddleware(s.handleFindOwnFilesUsing()))
 	mux.Handle("/api/cleanup/find", s.AuthMiddleware(http.HandlerFunc(s.handleFindCleanup)))
