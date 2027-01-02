@@ -3,6 +3,7 @@ import { useLibraryContext } from '../../context/LibraryContext';
 import { useLibraryAccess } from '../../hooks/useLibraryAccess';
 import { ActionMode, ActionPlan, ActionRequest, planAction, PlanCopy, PlanRow } from '../../services/actions';
 import { onHostEvent } from '../../services/host';
+import { OWN_FILES_CHANGED } from '../../services/ownFiles';
 import { describeBackendError } from '../../utils/passwordRules';
 import { OpenAction } from './PocketContext';
 import { Content, contentId, splitContent } from './pocketContent';
@@ -71,7 +72,7 @@ export const useActionPlan = (content: Content, { mode: initialMode, includesDep
             answers.current.clear();
             setRevision(number => number + 1);
         };
-        const stops = ['library:changed', 'libraries:changed'].map(event => onHostEvent(event, startOver));
+        const stops = ['library:changed', 'libraries:changed', OWN_FILES_CHANGED].map(event => onHostEvent(event, startOver));
         return () => stops.forEach(stop => stop());
     }, []);
 

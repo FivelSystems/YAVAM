@@ -39,7 +39,7 @@ func TestFindFreeAgain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []FreeFile{{open + `\A.Large.1.var`, 0}, {open + `\A.Needed.1.var`, 1}, {open + `\A.Small.1.var`, 0}}; !slices.Equal(found.Files, want) {
+	if want := []FreeFile{{open + `\A.Large.1.var`, 0, false}, {open + `\A.Needed.1.var`, 1, false}, {open + `\A.Small.1.var`, 0, false}}; !slices.Equal(found.Files, want) {
 		t.Errorf("free %v", found.Files)
 	}
 	if found.OtherCount != 3 || len(found.Replaceable) != 1 || found.Replaceable[0].ID != "A.Broken.1" {

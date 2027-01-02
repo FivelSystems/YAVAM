@@ -1,10 +1,11 @@
 import { CleanupReason } from '../types';
 import { hostApp, isHost, request } from './host';
+import type { OwnFilesState, OwnUse } from './ownFiles';
 
 export type ActionMode = 'enable' | 'disable' | 'delete' | 'install' | 'download';
 /** `locked` copies cannot take part, `available` ones exist as well but nobody asked to touch them. */
 export type CopyState = 'run' | 'skip' | 'locked' | 'available';
-export type CopyReason = '' | 'already-there' | 'already-enabled' | 'already-disabled' | 'corrupt' | 'skipped' | 'used' | 'not-permitted' | 'from-creator' | 'not-offered';
+export type CopyReason = '' | 'already-there' | 'already-enabled' | 'already-disabled' | 'corrupt' | 'skipped' | 'used' | 'not-permitted' | 'from-creator' | 'not-offered' | 'own-files' | 'own-files-unread';
 
 export interface PlannedPackage {
     filePath: string;
@@ -38,6 +39,8 @@ export interface PlanCopy {
     /** Packages that still need it. At most fifty are named; `userCount` has them all. */
     users: PackageUser[];
     userCount: number;
+    /** Scenes, looks and presets of the user that would miss it. */
+    ownUse?: OwnUse | null;
     hasTwin: boolean;
 }
 
@@ -67,6 +70,10 @@ export interface Removal {
     broken: PackageUser[];
     brokenCount: number;
     keptForOthers: number;
+    /** Dependencies that stay because not all own files were read. */
+    keptUnread?: number;
+    /** What own files lose: `here` the copy their game loads, `away` the last one they could use. `spare` libraries still have one. */
+    own?: { here: OwnUse | null; away: OwnUse | null; spare: string[] };
     untouched: string[];
     keptTwins: string[];
 }
@@ -82,6 +89,7 @@ export interface ActionPlan {
     /** Rows that fit when a download exceeds a limit. */
     fitting: string[];
     removal?: Removal;
+    ownFiles?: OwnFilesState;
 }
 
 export interface ActionRequest {

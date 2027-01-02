@@ -20,7 +20,7 @@ export interface FoundFile {
     /** Inside the library, with slashes; empty for its top. */
     folder: string;
     isSuggested: boolean;
-    reason: '' | 'newer' | 'newer-disabled' | 'used';
+    reason: '' | 'newer' | 'newer-disabled' | 'used' | 'own-files' | 'own-files-unread';
     newerVersion: string;
     user: PackageUser | null;
 }
@@ -29,12 +29,16 @@ export interface CleanupAnswer {
     /** Nothing is suggested for a library that was never read to the end. */
     isScanned: boolean;
     findings: FoundFile[];
+    /** Own files of the user may need something without YAVAM knowing it. */
+    areOwnFilesUnread?: boolean;
 }
 
 export interface FreeFile {
     filePath: string;
     /** How many packages of any library depend on it. */
     userCount: number;
+    /** A scene, look or preset of the user would miss it. */
+    isUsedByOwnFiles?: boolean;
 }
 
 /** What a library need not store, because the VaM Hub hands it out for free. */

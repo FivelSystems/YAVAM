@@ -1,13 +1,16 @@
 import { ReactNode } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, DownloadCloud, HardDrive, HelpCircle, LucideIcon, ShieldCheck, Trash2, Unplug } from 'lucide-react';
+import { AlertTriangle, DownloadCloud, Files, FileSearch, HardDrive, HelpCircle, LucideIcon, ShieldCheck, Trash2, Unplug } from 'lucide-react';
 import { useLibraryContext } from '../../../context/LibraryContext';
 import { ActionPlan, PackageUser, PlannedPackage } from '../../../services/actions';
 import { isHost } from '../../../services/host';
+import { isOwnUseUnknown } from '../../../services/ownFiles';
 import { countOf } from '../../../utils/countOf';
+import { listed } from '../../../utils/listed';
 import { formatBytes } from '../../../utils/format';
 import { NamePrivacy } from '../../../utils/shownName';
-import { listed, shownPlanName } from '../actionWords';
+import { countOwnFiles, describeGap, gamesOf, nameOwnFiles } from '../../own-files/ownFileWords';
+import { shownPlanName } from '../actionWords';
 import { isRunning, runningCopies } from '../planRows';
 
 const NAMES_SHOWN = 3;
@@ -40,6 +43,9 @@ export const RemovalConfirm = ({ plan, privacy }: { plan: ActionPlan; privacy: N
     const paid = packagesOf(removal.paid);
     const twins = removal.keptTwins.length;
     const packages = plan.rows.filter(isRunning).length;
+    const { here = null, away = null, spare = [] } = removal.own ?? {};
+    const ownFiles = plan.ownFiles ?? '';
+    const spareNote = spare.length > 0 && ` ${listed(spare.map(nameOf))} still ${spare.length === 1 ? 'has' : 'have'} a copy of some of it${here ? ', but the game can’t load it from there' : ''}.`;
 
     return (
         <div className="grid grid-cols-1 gap-5 max-w-3xl mx-auto px-5 sm:px-7 py-5">
@@ -66,6 +72,21 @@ export const RemovalConfirm = ({ plan, privacy }: { plan: ActionPlan; privacy: N
                         {names(removal.broken, removal.brokenCount)} still {removal.brokenCount === 1 ? 'depends' : 'depend'} on something you are removing.
                     </Point>
                 )}
+                {here && (
+                    <Point tone="danger" Icon={Files} title={`${countOwnFiles(here)} will stop working properly`}>
+                        {nameOwnFiles(here, privacy)} {here.count === 1 ? 'uses' : 'use'} something you are removing.{spareNote}
+                    </Point>
+                )}
+                {away && (
+                    <Point tone="danger" Icon={Files} title={`${countOwnFiles(away)} ${away.count === 1 ? 'needs' : 'need'} this`}>
+                        {nameOwnFiles(away, privacy)} {away.count === 1 ? 'uses' : 'use'} something you are removing, and {gamesOf(away).length > 0 ? listed(gamesOf(away)) : 'the game'} has no copy of its own.{!here && spareNote}
+                    </Point>
+                )}
+                {isOwnUseUnknown(ownFiles) && (
+                    <Point tone="warning" Icon={FileSearch} title={ownFiles === 'reading' ? 'Your own files are not read yet' : 'Not all of your own files could be read'}>
+                        {describeGap(ownFiles, packages === 1 ? 'this package' : 'these packages')}{(removal.keptUnread ?? 0) > 0 && ` ${countOf(removal.keptUnread!, 'dependent file')} ${removal.keptUnread === 1 ? 'stays' : 'stay'} for now.`}
+                    </Point>
+                )}
                 {plan.unscanned.length > 0 && (
                     <Point tone="warning" Icon={HelpCircle} title="Not everything was checked">
                         {listed(plan.unscanned.map(nameOf))} {plan.unscanned.length === 1 ? 'was' : 'were'} never scanned to the end, so YAVAM may not know about every package that depends on these.
@@ -88,7 +109,7 @@ export const RemovalConfirm = ({ plan, privacy }: { plan: ActionPlan; privacy: N
                 {(removal.keptForOthers > 0 || removal.untouched.length > 0 || twins > 0) && (
                     <Point tone="safe" Icon={ShieldCheck} title="What stays">
                         {twins > 0 && <>Another copy of {countOf(twins, 'package')}, in the folder it is in now. </>}
-                        {removal.keptForOthers > 0 && <>{countOf(removal.keptForOthers, 'file')} that other packages depend on. </>}
+                        {removal.keptForOthers > 0 && <>{countOf(removal.keptForOthers, 'file')} that other packages{ownFiles && ownFiles !== 'off' && ' or your own files'} depend on. </>}
                         {removal.untouched.length > 0 && <>The copies in {listed(removal.untouched.map(nameOf))}.</>}
                     </Point>
                 )}

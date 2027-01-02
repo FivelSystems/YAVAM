@@ -177,3 +177,14 @@ The web server answers only to names it knows, which stops a foreign website fro
 -   At most six refused names are remembered, and 50 answered ones. After two ignored questions YAVAM asks nothing for an hour, so a stream of requests cannot nag someone into agreeing.
 -   The buttons of the question do nothing for the first second, so a click meant for something else cannot allow a name.
 -   Allowing a name only lets a browser reach the sign-in page under it. Signing in and the permissions of libraries stay the same.
+
+### 13. The user's own scenes and presets: reviewed before release (Jan 2027) -> **HARDENING**
+**Description:**
+YAVAM reads the `Custom` and `Saves` folders of a game to find out which packages the user's own files need. These files are private and irreplaceable, and lie outside the configured libraries.
+
+**Measures Applied:**
+-   Read-only: the reader (`pkg/services/ownfiles`) opens files for reading and has no function that writes, moves or deletes.
+-   The folders follow from the configured libraries. No request can name one, and no route hands out an own file.
+-   Devices learn only that own files use a package in a library they may see. Names, folders, kinds and their number are removed by the backend, which a test checks in the raw answers. Guests are refused.
+-   The event that says something changed carries no data.
+-   Names and paths of own files are not logged.

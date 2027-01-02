@@ -9,8 +9,8 @@ export interface Finding {
     folder: string;
     isSuggested: boolean;
     note: string;
-    /** How many packages depend on it, for what is available online. */
-    userCount: number;
+    /** Other packages or own files would miss it, for what is available online. */
+    isNeeded: boolean;
 }
 
 export interface DuplicateSet {
@@ -32,10 +32,17 @@ const noteFor = ({ kind, reason, newerVersion, user }: FoundFile, pkg: VarPackag
     if (kind === 'corrupt') return 'Cannot be read';
     switch (reason) {
         case 'used': return `Used by ${user?.packageName || 'another package'}`;
+        case 'own-files': return 'Used by your own files';
+        case 'own-files-unread': return 'Your files are not read yet';
         case 'newer-disabled': return `v${newerVersion} is disabled`;
         case 'newer': return `v${pkg.meta.version}, you have v${newerVersion}`;
         default: return '';
     }
+};
+
+const noteForNeeded = (userCount: number, isUsedByOwnFiles: boolean) => {
+    const users = [userCount > 0 && userCount.toLocaleString(), isUsedByOwnFiles && 'your files'].filter(Boolean);
+    return users.length > 0 ? `Needed by ${users.join(' and ')}` : '';
 };
 
 /** Sorts what the backend found by kind. Files that left the list of packages meanwhile are dropped. */
@@ -46,20 +53,18 @@ export const sortFindings = (found: FoundFile[], freeFiles: FreeFile[], packages
     found.forEach(file => {
         const pkg = byPath.get(file.filePath);
         if (!pkg) return;
-        const finding = { pkg, kind: file.kind, folder: file.folder, isSuggested: file.isSuggested, note: noteFor(file, pkg), userCount: 0 };
+        const finding = { pkg, kind: file.kind, folder: file.folder, isSuggested: file.isSuggested, note: noteFor(file, pkg), isNeeded: false };
         if (file.kind === 'duplicate') sets.set(file.set, [...(sets.get(file.set) ?? []), finding]);
         else byKind[file.kind].push(finding);
     });
     const duplicateSets = [...sets].map(([key, copies]) => ({ key, copies })).filter(({ copies }) => copies.length > 1);
     byKind.duplicate = duplicateSets.flatMap(({ copies }) => copies);
-    byKind.online = freeFiles.flatMap(({ filePath, userCount }) => {
+    byKind.online = freeFiles.flatMap(({ filePath, userCount, isUsedByOwnFiles = false }) => {
         const pkg = byPath.get(filePath);
-        return pkg ? [{ pkg, kind: 'online' as const, folder: '', isSuggested: false, note: userCount > 0 ? `Needed by ${userCount.toLocaleString()}` : '', userCount }] : [];
+        return pkg ? [{ pkg, kind: 'online' as const, folder: '', isSuggested: false, note: noteForNeeded(userCount, isUsedByOwnFiles), isNeeded: userCount > 0 || isUsedByOwnFiles }] : [];
     });
     return { duplicateSets, byKind };
 };
-
-export const isNeeded = ({ userCount }: Finding): boolean => userCount > 0;
 
 /** The rule could not tell which copy should stay, and nobody has chosen yet. */
 export const isUndecided = ({ copies }: DuplicateSet, isPicked: (finding: Finding) => boolean): boolean =>

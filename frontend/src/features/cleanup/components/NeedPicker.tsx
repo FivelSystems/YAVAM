@@ -1,11 +1,11 @@
 import { SegmentedControl } from '../../../components/ui/SegmentedControl';
 import { countOf } from '../../../utils/countOf';
 import { formatBytes } from '../../../utils/format';
-import { Finding, isNeeded } from '../cleanupFindings';
+import { Finding } from '../cleanupFindings';
 
 export type Need = 'free' | 'needed';
 
-export const findingsOf = (need: Need, online: Finding[]) => online.filter(finding => isNeeded(finding) === (need === 'needed'));
+export const findingsOf = (need: Need, online: Finding[]) => online.filter(finding => finding.isNeeded === (need === 'needed'));
 
 interface NeedPickerProps {
     online: Finding[];
@@ -25,7 +25,7 @@ export const NeedPicker = ({ online, need, onChoose }: NeedPickerProps) => {
         <div className="grid grid-cols-1 gap-2">
             <SegmentedControl ariaLabel="Which packages" isWide options={options} value={need} onChange={onChoose} />
             <p className="text-[13.5px] leading-5 text-soft">
-                {need === 'free' ? 'No other package depends on these' : 'Other packages depend on these'}: {countOf(shown.length, 'file')}, {formatBytes(shown.reduce((sum, { pkg }) => sum + pkg.size, 0), 1)}, biggest first.
+                {need === 'free' ? 'Nothing you have depends on these' : 'Other packages or your own files depend on these'}: {countOf(shown.length, 'file')}, {formatBytes(shown.reduce((sum, { pkg }) => sum + pkg.size, 0), 1)}, biggest first.
             </p>
         </div>
     );

@@ -159,4 +159,28 @@ ALTER TABLE libraries ADD COLUMN include_subfolders BOOLEAN NOT NULL DEFAULT 1;
 ALTER TABLE libraries ADD COLUMN last_scanned_at    INTEGER NOT NULL DEFAULT 0;
 UPDATE libraries SET allow_write = 1;
 `,
+	// Version 5 — which packages the user's own scenes and presets use.
+	//
+	// A cache of what was read from the Custom and Saves folders of each game, so
+	// that only changed files are opened again. Nothing here is the user's only copy.
+	`
+CREATE TABLE IF NOT EXISTS own_file_games (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  path_norm   TEXT    NOT NULL UNIQUE,
+  is_complete BOOLEAN NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS own_files (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  game_id     INTEGER NOT NULL REFERENCES own_file_games(id) ON DELETE CASCADE,
+  rel_path    TEXT    NOT NULL,
+  size_bytes  INTEGER NOT NULL,
+  modified_at INTEGER NOT NULL,
+  UNIQUE (game_id, rel_path)
+);
+CREATE TABLE IF NOT EXISTS own_file_uses (
+  file_id    INTEGER NOT NULL REFERENCES own_files(id) ON DELETE CASCADE,
+  dependency TEXT    NOT NULL,
+  PRIMARY KEY (file_id, dependency)
+) WITHOUT ROWID;
+`,
 }

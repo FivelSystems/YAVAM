@@ -9,6 +9,7 @@
 ## [Unreleased]
 
 ### Added
+- **Your Own Scenes Count**: YAVAM now reads which packages your own scenes, looks and presets use, without ever changing them. Before you delete or disable a package, it says which of your files would stop working, and it leaves such packages alone unless you say otherwise. They also appear under **Used by**, and Cleanup takes them into account. Other devices only learn that your files use a package, not which ones.
 - **Other Names for This Computer**: When a device opens YAVAM by a name it does not know, such as the one Tailscale gives your computer, a notification on the computer asks whether to allow it. Ignored names do not ask again. **Settings → Web server** lists the allowed and the last refused names.
 - **Add Files to Several Libraries**: The window for adding files can copy them into more than one library at once, and says for each file where it is new. In every list of libraries a click picks one, and **Ctrl+click** or its checkbox adds more.
 - **Guests Know They Are Guests**: A browser that only looks around now says so at the top and has a **Sign in** button. It no longer offers Discover, Cleanup and the Pocket, which guests cannot use.

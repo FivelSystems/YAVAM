@@ -113,6 +113,60 @@ describe('PocketWindow', () => {
         expect(button('Delete 2 packages…')).toBeTruthy();
     });
 
+    describe('with own files of the user', () => {
+        const EVENING = { files: [{ name: 'Evening', kind: 'scene' as const, folder: 'Saves/scene', game: 'Game' }], count: 1 };
+        const change = (edit: (plan: ActionPlan) => void) => plan.mockImplementation(async request => {
+            const answer = await original(request);
+            edit(answer);
+            return answer;
+        });
+        const original = plan.getMockImplementation()!;
+        afterEach(() => { plan.mockImplementation(original); });
+
+        it('warns before deleting what they use, and does not stand in the way', async () => {
+            change(answer => {
+                answer.ownFiles = 'done';
+                if (answer.mode !== 'delete') return;
+                answer.rows[0].copies[0].ownUse = EVENING;
+                answer.removal!.own = { here: EVENING, away: null, spare: [OTHER] };
+            });
+            start();
+            act(() => pocket.act('delete', [packageOf('Dress')]));
+            await tile('Dress');
+            fireEvent.click(screen.getAllByRole('button', { name: 'Used by 1' })[0]);
+            expect(screen.getByText('Your own files will stop working properly without it')).toBeTruthy();
+            fireEvent.click(button('Delete 1 package…'));
+            expect(screen.getByText('1 of your own files will stop working properly')).toBeTruthy();
+            expect(screen.getByText(/^Evening uses something you are removing\. other still has a copy/)).toBeTruthy();
+            expect((button('Move 1 file to the Recycle Bin') as HTMLButtonElement).disabled).toBe(false);
+        });
+
+        it('tells another device only that there are some', async () => {
+            const hidden = { files: [], count: 0 };
+            change(answer => {
+                answer.ownFiles = 'done';
+                if (answer.mode !== 'delete') return;
+                answer.rows[0].copies[0].ownUse = hidden;
+                answer.removal!.own = { here: hidden, away: null, spare: [] };
+            });
+            start();
+            act(() => pocket.act('delete', [packageOf('Dress')]));
+            expect(await screen.findByRole('button', { name: 'Your own files' })).toBeTruthy();
+            fireEvent.click(button('Delete 1 package…'));
+            expect(screen.getByText('Your own files will stop working properly')).toBeTruthy();
+            expect(screen.getByText(/^They use something you are removing/)).toBeTruthy();
+        });
+
+        it('says when it cannot know yet', async () => {
+            change(answer => { answer.ownFiles = 'reading'; });
+            start();
+            act(() => pocket.act('disable', [packageOf('Dress')], { includesDependencies: true }));
+            expect(await screen.findByText(/still being read/)).toBeTruthy();
+            expect(screen.getByText('Left out until your own files are read')).toBeTruthy();
+            expect(screen.getByRole('switch', { name: 'Even if other packages or your own files use them' })).toBeTruthy();
+        });
+    });
+
     it('leaves dependencies out with the package that brought them', async () => {
         start();
         act(() => pocket.act('install', [packageOf('Dress'), packageOf('Shoes')]));

@@ -37,6 +37,8 @@ consolidate copies. Changing the rule discards choices made by hand for duplicat
 - Another package asks for exactly that version, even if that package is disabled.
 - The same is true for a package in another library that has no copy of its own.
 - The old version is enabled and the newer one is disabled.
+- A scene, look or preset of the user needs it, or not all of these were read yet
+  ([own files](own-files.md)).
 
 ### Available online
 
@@ -50,8 +52,8 @@ so only names that it lists anyway are sent. A package is listed when
 - neither the package nor the Hub gives it a `PC` or `PC EA` license.
 
 Others that the Hub lists are only counted. The list has two parts, both with the biggest
-files first: **Not needed**, which no package in any library depends on, and **Needed**,
-where each file says how many packages depend on it. Packages of the second part are handed
+files first: **Not needed**, which no package in any library and no own file of the user depends on, and
+**Needed**, where each file says who depends on it. Packages of the second part are handed
 over with a reason of their own (`online-needed`), so nothing can slip from the first part
 into it: a file picked as not needed is locked if something depends on it by the time it is
 planned. The last step says how many packages will stop working properly, also those in

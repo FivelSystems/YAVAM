@@ -16,8 +16,12 @@ type Removal struct {
 	// Broken are packages that lose something they depend on.
 	Broken      []*User `json:"broken"`
 	BrokenCount int     `json:"brokenCount"`
-	// KeptForOthers counts files that stay because other packages depend on them.
+	// KeptForOthers counts files that stay because other packages or own files of
+	// the user need them. KeptUnread stay because not all own files were read.
 	KeptForOthers int `json:"keptForOthers"`
+	KeptUnread    int `json:"keptUnread"`
+	// Own is what the user's own files lose.
+	Own OwnLoss `json:"own"`
 	// Untouched are libraries that keep copies nobody asked to remove.
 	Untouched []string `json:"untouched"`
 	// KeptTwins are rows whose package stays in another folder of the same library.
@@ -52,6 +56,7 @@ func (p *planner) describeRemoval() *Removal {
 	}
 
 	broken := make(map[string]bool)
+	var lost loss
 	for _, row := range p.order {
 		isGoing, hasTwin := false, false
 		for _, c := range row.Copies {
@@ -62,8 +67,11 @@ func (p *planner) describeRemoval() *Removal {
 					return !going[other] && !other.IsCorrupt
 				})
 				removal.addBroken(c, broken)
-			case c.State == Skip && c.UserCount > 0:
+				lost.add(c.loss)
+			case c.State == Skip && (c.UserCount > 0 || c.OwnUse != nil):
 				removal.KeptForOthers++
+			case c.State == Skip && c.Reason == OwnFilesUnread:
+				removal.KeptUnread++
 			}
 		}
 		if !isGoing {
@@ -86,7 +94,24 @@ func (p *planner) describeRemoval() *Removal {
 			}
 		}
 	}
+	lost.away = slices.DeleteFunc(lost.away, func(file *OwnFile) bool { return slices.Contains(lost.here, file) })
+	removal.Own = OwnLoss{Here: p.describeOwn(lost.here), Away: p.describeOwn(lost.away), Spare: append([]string{}, lost.spare...)}
 	return removal
+}
+
+func (l *loss) add(other loss) {
+	l.here = union(l.here, other.here)
+	l.away = union(l.away, other.away)
+	l.spare = union(l.spare, other.spare)
+}
+
+func union[T comparable](all, more []T) []T {
+	for _, item := range more {
+		if !slices.Contains(all, item) {
+			all = append(all, item)
+		}
+	}
+	return all
 }
 
 func (r *Removal) addBroken(c *Copy, seen map[string]bool) {

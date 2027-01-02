@@ -12,6 +12,8 @@ const actions = {
     handleCopyPath: vi.fn(), setPackageRating: vi.fn(), setPackageFavorite: vi.fn(),
 };
 let packages: VarPackage[] = [];
+const access = { isGuest: false };
+vi.mock('../../auth/AuthContext', () => ({ useAuth: () => access }));
 vi.mock('../../../context/ActionContext', () => ({ useActionContext: () => actions }));
 vi.mock('../../../context/LibraryContext', () => ({ useLibraryContext: () => ({ isMixed: false, libraryOf: () => 'C:/lib', nameOf: (path: string) => path.split(/[\\/]/).pop() }) }));
 vi.mock('../../../context/PackageContext', () => ({ usePackageContext: () => ({ packages }) }));
@@ -28,7 +30,7 @@ const makePackage = (name: string, extra: Partial<VarPackage> = {}): VarPackage 
 
 const NO_PRIVACY: PanelPrivacy = { censorThumbnails: false, blurAmount: 10, hidePackageNames: false, hideCreatorNames: false };
 const handlers = { onClose: vi.fn(), onLocate: vi.fn(), onToggleCreatorFilter: vi.fn(), onRelatedClick: vi.fn(), onShowMenu: vi.fn() };
-const app = { GetPackageContents: vi.fn(), LocateDependencies: vi.fn() };
+const app = { GetPackageContents: vi.fn(), LocateDependencies: vi.fn(), FindOwnFilesUsing: vi.fn() };
 
 const show = (pkg: VarPackage, props: Partial<React.ComponentProps<typeof PackageDetailsPanel>> = {}) => {
     packages = [pkg, ...packages];
@@ -42,6 +44,8 @@ describe('PackageDetailsPanel', () => {
         vi.clearAllMocks();
         app.GetPackageContents.mockResolvedValue([]);
         app.LocateDependencies.mockResolvedValue({});
+        app.FindOwnFilesUsing.mockResolvedValue({ state: 'done', use: null });
+        access.isGuest = false;
         (window as any).go = { main: { App: app } };
     });
     afterEach(() => {
@@ -63,6 +67,34 @@ describe('PackageDetailsPanel', () => {
         fireEvent.click(button('Delete…'));
         expect(fakePocket.act).toHaveBeenCalledWith('delete', [pkg]);
         expect(screen.queryByRole('button', { name: 'Enable' })).toBeNull();
+    });
+
+    it('names the own files that use the package', async () => {
+        app.FindOwnFilesUsing.mockResolvedValue({ state: 'done', use: { count: 1, files: [{ name: 'Evening', kind: 'scene', folder: 'Saves/scene', game: 'Game' }] } });
+        show(makePackage('Dress'));
+        const usedBy = within(screen.getByRole('region', { name: 'Used by' }));
+        expect(await usedBy.findByText('Evening')).toBeTruthy();
+        expect(usedBy.getByText('Scene · Saves / scene')).toBeTruthy();
+        expect(usedBy.queryByText('No package depends on it.')).toBeNull();
+    });
+
+    it('hides the names of own files when privacy asks for it', async () => {
+        app.FindOwnFilesUsing.mockResolvedValue({ state: 'done', use: { count: 1, files: [{ name: 'Evening', kind: 'scene', folder: 'Saves/scene/Private', game: 'Game' }] } });
+        const { container } = show(makePackage('Dress'), { privacy: { ...NO_PRIVACY, hidePackageNames: true } });
+        expect(await screen.findByText('Hidden name')).toBeTruthy();
+        expect(container.innerHTML).not.toMatch(/Evening|Private/);
+    });
+
+    it('does not call a package unused while own files are not read', async () => {
+        app.FindOwnFilesUsing.mockResolvedValue({ state: 'reading', use: null });
+        show(makePackage('Dress'));
+        expect((await screen.findByText(/still being read/)).textContent).toContain('this package');
+    });
+
+    it('asks nothing about own files for a guest', () => {
+        access.isGuest = true;
+        show(makePackage('Dress'));
+        expect(app.FindOwnFilesUsing).not.toHaveBeenCalled();
     });
 
     it('removes an old version', () => {

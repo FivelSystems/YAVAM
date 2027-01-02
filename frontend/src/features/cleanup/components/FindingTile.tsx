@@ -23,7 +23,7 @@ export const FindingTile = ({ finding: { pkg, kind, note, isSuggested }, isPicke
     const name = shownName(pkg, privacy);
     const areNamesHidden = privacy.hidePackageNames || privacy.hideCreatorNames;
     // The reason can name another package.
-    const reason = privacy.hidePackageNames && note.startsWith('Used by') ? 'Used by another package' : note;
+    const reason = privacy.hidePackageNames && note.startsWith('Used by') && note !== 'Used by your own files' ? 'Used by another package' : note;
     const size = formatBytes(pkg.size, 1);
     const isWarning = kind === 'obsolete' && !isSuggested;
     return (

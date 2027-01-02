@@ -1,3 +1,4 @@
+import { mergeOwnUse } from '../own-files/ownFileWords';
 import { PackageUser, PlanCopy, PlanRow } from '../../services/actions';
 
 /** A picked package together with everything it depends on. */
@@ -16,6 +17,8 @@ export const hasSeveralCopies = (row: PlanRow) => row.copies.length > 1 && !row.
 export const usersLeft = (row: PlanRow): PackageUser[] => [
     ...new Map(row.copies.flatMap(({ users }) => users).map(user => [`${user.creator}.${user.packageName}.${user.version}`, user])).values(),
 ];
+/** Own files of the user that would miss a copy of the row. */
+export const ownUseOf = (row: PlanRow) => mergeOwnUse(row.copies.map(({ ownUse }) => ownUse));
 /** More users than are named can only be counted per copy. */
 export const countUsersLeft = (row: PlanRow) => Math.max(usersLeft(row).length, ...row.copies.map(({ userCount }) => userCount));
 

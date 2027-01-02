@@ -30,6 +30,8 @@ type FreeFile struct {
 	Path string `json:"filePath"`
 	// UserCount is how many packages of any library depend on it.
 	UserCount int `json:"userCount"`
+	// IsUsedByOwnFiles is true if a scene, look or preset of the user would miss it.
+	IsUsedByOwnFiles bool `json:"isUsedByOwnFiles"`
 }
 
 // FindFreeAgain compares a library with the Hub. The full package list is compared
@@ -63,7 +65,7 @@ func (s *Service) FindFreeAgain(ctx context.Context, catalog *actions.Catalog, l
 	slices.SortStableFunc(obtainable, func(a, b actions.Obtainable) int { return cmp.Compare(b.Size, a.Size) })
 	for _, pkg := range obtainable {
 		if offer, isKnown := offers[strings.ToLower(actions.OfferID(pkg.FileName))]; isKnown && pkg.IsSameFree(offer) {
-			result.Files = append(result.Files, FreeFile{Path: pkg.Path, UserCount: pkg.UserCount})
+			result.Files = append(result.Files, FreeFile{Path: pkg.Path, UserCount: pkg.UserCount, IsUsedByOwnFiles: pkg.IsUsedByOwnFiles})
 		} else {
 			result.OtherCount++
 		}

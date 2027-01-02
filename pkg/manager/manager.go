@@ -16,6 +16,7 @@ import (
 	"yavam/pkg/services/config"
 	"yavam/pkg/services/jobs"
 	"yavam/pkg/services/library"
+	"yavam/pkg/services/ownfiles"
 	"yavam/pkg/services/system"
 	"yavam/pkg/utils"
 )
@@ -38,6 +39,9 @@ type Manager struct {
 	// OnJobsChanged and OnLibraryChanged tell the interface. Set them before use.
 	OnJobsChanged    func(owner string)
 	OnLibraryChanged func(libraryPath string)
+	// OnOwnFilesChanged tells that it is known better which packages own files use.
+	OnOwnFilesChanged func()
+	ownFiles          *ownfiles.Service
 
 	// cleanupMu is held while a suggestion of Cleanup is verified and carried out.
 	cleanupMu sync.Mutex
@@ -54,6 +58,9 @@ func (m *Manager) UpdateConfig(fn func(*config.Config)) error {
 // Close cleans up resources including the database connection.
 func (m *Manager) Close() error {
 	m.Jobs.Close()
+	if m.ownFiles != nil {
+		m.ownFiles.Close()
+	}
 	m.flushAdded()
 	if m.db != nil {
 		if err := m.db.Close(); err != nil {
@@ -93,6 +100,13 @@ func NewManager(sys system.SystemService, lib library.LibraryService, cfg config
 		online:   newOnline(hub.NewCatalogue()),
 	}
 	m.Jobs = m.newJobQueue()
+	if db != nil {
+		m.ownFiles = ownfiles.NewService(db, func() {
+			if m.OnOwnFilesChanged != nil {
+				m.OnOwnFilesChanged()
+			}
+		})
+	}
 
 	// Imports the library list left in config.json by builds that predate the
 	// database; the DB is the only home of the list from then on.
@@ -134,6 +148,7 @@ func (m *Manager) ScanFull(
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	defer m.scans.register(rootPath, cancel)()
+	defer m.RefreshOwnFiles()
 	return m.library.ScanFull(ctx, rootPath, onDiscovered, onScanned, onAnalysisDone, onStage)
 }
 

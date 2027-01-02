@@ -16,6 +16,7 @@ import { describeBackendError } from '../../utils/passwordRules';
 import { RowPrivacy } from '../library/components/RelationRow';
 import { usePocket } from '../pocket/PocketContext';
 import { offerKey } from '../pocket/pocketContent';
+import { OwnFilesGap } from '../own-files/OwnFilesGap';
 import { ScreenNotice } from '../../components/common/ScreenNotice';
 import { AvailableOnlineGate } from './components/AvailableOnlineGate';
 import { CleanupHeader } from './components/CleanupHeader';
@@ -23,13 +24,13 @@ import { FindingList } from './components/FindingList';
 import { KeepRulePicker } from './components/KeepRulePicker';
 import { KindPicker } from './components/KindPicker';
 import { findingsOf, Need, NeedPicker } from './components/NeedPicker';
-import { Finding, isNeeded } from './cleanupFindings';
+import { Finding } from './cleanupFindings';
 import { CLEANUP_KINDS } from './kinds';
 import { useCleanupSelection } from './useCleanupSelection';
 
 const TEXT_BUTTON = 'font-semibold text-accent-text enabled:hover:underline disabled:opacity-40 max-md:min-h-9';
 
-const reasonOf = (finding: Finding): CleanupReason => (finding.kind === 'online' && isNeeded(finding) ? 'online-needed' : finding.kind);
+const reasonOf = (finding: Finding): CleanupReason => (finding.kind === 'online' && finding.isNeeded ? 'online-needed' : finding.kind);
 
 interface CleanupWorkspaceProps {
     libraryPath: string;
@@ -58,7 +59,7 @@ const CleanupWorkspace = ({ libraryPath, privacy }: CleanupWorkspaceProps) => {
     const kind = chosenKind ?? CLEANUP_KINDS.find(({ id }) => findings.byKind[id].length > 0)?.id ?? 'duplicate';
     const [chosenNeed, setChosenNeed] = useState<Need | null>(null);
     const ofKind = findings.byKind[kind];
-    const need = chosenNeed ?? (ofKind.length > 0 && ofKind.every(isNeeded) ? 'needed' : 'free');
+    const need = chosenNeed ?? (ofKind.length > 0 && ofKind.every(finding => finding.isNeeded) ? 'needed' : 'free');
     const shown = kind === 'online' ? findingsOf(need, ofKind) : ofKind;
     const { label, help, tone } = CLEANUP_KINDS.find(({ id }) => id === kind)!;
     const picked = ofKind.filter(isPicked);
@@ -101,6 +102,7 @@ const CleanupWorkspace = ({ libraryPath, privacy }: CleanupWorkspaceProps) => {
                     <KindPicker selection={selection} libraryName={nameOf(libraryPath)} active={kind} onPick={setChosenKind} />
                     <div className="grid grid-cols-1 gap-3.5 max-md:px-4 max-md:py-2.5 md:px-1 md:pt-1 empty:hidden">
                         {ofKind.length > 0 && <p className="text-[13.5px] leading-5 text-soft">{help}</p>}
+                        {(kind === 'obsolete' || kind === 'online') && ofKind.length > 0 && selection.answer.areOwnFilesUnread && <OwnFilesGap state="partial" what="these packages" />}
                         {kind === 'duplicate' && shown.length > 0 && <KeepRulePicker selection={selection} />}
                         {kind === 'online' && ofKind.length > 0 && <NeedPicker online={ofKind} need={need} onChoose={setChosenNeed} />}
                         {kind === 'online' && need === 'needed' && shown.length > 0 && (

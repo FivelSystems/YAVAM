@@ -30,6 +30,9 @@ type Viewer struct {
 	Libraries []models.Library
 	// ClosedFoldersIn names libraries inside another one that they cannot look into.
 	ClosedFoldersIn func(libraryPath string) []string
+	// SeesOwnFiles is only true at the computer. Other devices learn that own files
+	// use a package, never which or how many.
+	SeesOwnFiles bool
 }
 
 // HostViewer is the person at the computer, who may do everything.
@@ -39,7 +42,7 @@ func (m *Manager) HostViewer() Viewer {
 		libraries[i].CanEdit, libraries[i].CanDownload, libraries[i].CanDownloadMany = true, true, true
 		libraries[i].HasBundleLimit = false
 	}
-	return Viewer{Owner: jobs.Host, Libraries: libraries}
+	return Viewer{Owner: jobs.Host, Libraries: libraries, SeesOwnFiles: true}
 }
 
 func (m *Manager) catalogFor(viewer Viewer) (*actions.Catalog, error) {
@@ -55,7 +58,27 @@ func (m *Manager) catalogFor(viewer Viewer) (*actions.Catalog, error) {
 		}
 		sources = append(sources, actions.Library{Library: library, Packages: packages, OwnerOf: innermostOf(viewer.Libraries)})
 	}
-	return actions.NewCatalog(sources, nil), nil
+	catalog := actions.NewCatalog(sources, nil)
+	if m.ownFiles != nil {
+		catalog.AddOwnFiles(m.ownFiles.Snapshot(m.GetLibraries()), viewer.SeesOwnFiles)
+	}
+	return catalog, nil
+}
+
+// RefreshOwnFiles looks for changes in the user's own files in the background.
+func (m *Manager) RefreshOwnFiles() {
+	if m.ownFiles != nil {
+		m.ownFiles.Snapshot(m.GetLibraries())
+	}
+}
+
+// OwnFilesUsing says which own files of the user would miss a package.
+func (m *Manager) OwnFilesUsing(viewer Viewer, path string) (actions.OwnFilesAnswer, error) {
+	catalog, err := m.catalogFor(viewer)
+	if err != nil {
+		return actions.OwnFilesAnswer{}, err
+	}
+	return catalog.OwnFilesUsing(path), nil
 }
 
 // innermostOf returns a function that finds the library a file belongs to when

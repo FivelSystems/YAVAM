@@ -20,6 +20,10 @@ import { getBlurStyle } from '../utils';
 import { ACTION_SIZE, AmbientLight, DETAILS_SCROLL, DetailsNote, DetailsShell, ICON_BUTTON, PICTURE_AREA, SQUARE_ACTION } from './DetailsShell';
 import { PackageContent, usePackageContents } from './usePackageContents';
 import { packageProblem } from './packageProblem';
+import { OwnFileRows } from '../../own-files/OwnFileRows';
+import { OwnFilesGap } from '../../own-files/OwnFilesGap';
+import { useOwnFilesUsing } from '../../own-files/useOwnFilesUsing';
+import { useAuth } from '../../auth/AuthContext';
 import { useRelatedPackages } from './useRelatedPackages';
 
 export interface PanelPrivacy {
@@ -145,6 +149,9 @@ const PackageDetails = ({ pkg, privacy, isCreatorFiltered, onToggleCreatorFilter
     const { rating, isFavorite, rate, toggleFavorite } = useLiveRatingFavorite(pkg, setPackageRating, setPackageFavorite);
     const { contents, state: contentsState } = usePackageContents(pkg.filePath);
     const { dependencies, dependents } = useRelatedPackages(pkg, packages);
+    const { isGuest } = useAuth();
+    const ownFiles = useOwnFilesUsing(pkg.filePath, !isGuest);
+    const ownUse = ownFiles?.use;
     const thumbnail = useThumbnail(pkg);
     const [selectedIndex, setSelectedIndex] = useState(0);
     const [isViewerOpen, setIsViewerOpen] = useState(false);
@@ -238,7 +245,8 @@ const PackageDetails = ({ pkg, privacy, isCreatorFiltered, onToggleCreatorFilter
                 {contentsState === 'failed' && !pkg.isCorrupt && <p className="text-xs text-muted">The contents of this package could not be read.</p>}
 
                 <DependencyGroup title="Dependencies" items={dependencies} emptyMessage="No dependencies." {...relatedProps} />
-                <DependencyGroup title="Used by" items={dependents} emptyMessage="No package depends on it." {...relatedProps} />
+                <DependencyGroup title="Used by" items={dependents} emptyMessage="No package depends on it." lead={ownUse ? { count: ownUse.count, content: <OwnFileRows use={ownUse} privacy={privacy} /> } : undefined} {...relatedProps} />
+                {ownFiles && !ownUse && <OwnFilesGap state={ownFiles.state} what="this package" />}
 
                 <section className="space-y-2">
                     <h3 className="text-[15px] font-medium">About</h3>

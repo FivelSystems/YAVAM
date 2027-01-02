@@ -12,8 +12,11 @@ import { useScreenContext } from '../../context/ScreenContext';
 import { useLibraryAccess } from '../../hooks/useLibraryAccess';
 import { ActionMode, PlanRow } from '../../services/actions';
 import { isHost } from '../../services/host';
+import { isOwnUseUnknown } from '../../services/ownFiles';
+import { listed } from '../../utils/listed';
 import { countOf } from '../../utils/countOf';
 import { formatBytes } from '../../utils/format';
+import { OwnFilesGap } from '../own-files/OwnFilesGap';
 import { CardPrivacy } from '../library/components/card/cardTypes';
 import { ActionCards } from './components/ActionCards';
 import { EmptyPocket, JobInWindow, JobResult } from './components/ActionProgress';
@@ -22,7 +25,7 @@ import { LibraryPicker } from './components/LibraryPicker';
 import { PackageInfo } from './components/PackageInfo';
 import { RemovalConfirm } from './components/RemovalConfirm';
 import { ContentWall, OutcomeWall } from './components/TileWall';
-import { countDependencies, describePlan, listed, modeLabel, MODES, shownPlanName } from './actionWords';
+import { countDependencies, describePlan, modeLabel, MODES, shownPlanName } from './actionWords';
 import { isAlreadyThere, isRunning, runningCopies } from './planRows';
 import { OpenAction, usePocket } from './PocketContext';
 import { addContent, contentId, offerKey, removeContent } from './pocketContent';
@@ -120,7 +123,11 @@ const ActionSession = ({ opened, privacy }: { opened: OpenAction; privacy: CardP
 
     const missing = rows.reduce((sum, row) => sum + row.missing, 0);
     const unscanned = action && (action.mode === 'delete' || action.mode === 'disable') ? action.plan.unscanned : [];
+    const isTakingAway = action?.mode === 'delete' || action?.mode === 'disable';
+    const ownFiles = action?.plan.ownFiles ?? '';
+    const knowsOwnFiles = ownFiles !== '' && ownFiles !== 'off';
     const dependencyNote = choices.exceptions.size > 0 ? `Different for ${countOf(choices.exceptions.size, 'package')}`
+        : isTakingAway && !choices.includesUsed && choices.includesDependencies && isOwnUseUnknown(ownFiles) ? 'Left out until your own files are read'
         : mode === 'delete' && !choices.includesUsed ? 'Only those nothing else uses'
         : choices.includesDependencies ? 'For every package' : 'Left out for every package';
 
@@ -164,7 +171,7 @@ const ActionSession = ({ opened, privacy }: { opened: OpenAction; privacy: CardP
                         className="md:ml-3.5"
                         footer={action && (
                             <>
-                                {(action.mode === 'delete' || action.mode === 'disable') && <Toggle size="sm" checked={choices.includesUsed} onChange={choose.used} label="Even if others depend on them" ariaLabel="Even if other packages depend on them" />}
+                                {(action.mode === 'delete' || action.mode === 'disable') && <Toggle size="sm" checked={choices.includesUsed} onChange={choose.used} label={knowsOwnFiles ? 'Even if others or your own files use them' : 'Even if others depend on them'} ariaLabel={knowsOwnFiles ? 'Even if other packages or your own files use them' : 'Even if other packages depend on them'} />}
                                 <Toggle size="sm" checked={choices.includesDependencies} onChange={choose.allDependencies} label="Include dependencies" description={dependencyNote} />
                             </>
                         )}
@@ -184,6 +191,7 @@ const ActionSession = ({ opened, privacy }: { opened: OpenAction; privacy: CardP
                     <div className={clsx('md:flex-1 min-w-0 md:overflow-y-auto custom-scrollbar grid grid-cols-1 content-start gap-3.5 px-4 md:px-6 py-2.5 md:pb-8 max-md:flex-1', isPlanning && 'opacity-80')} style={mode ? toneStyle(MODES[mode].tone) : undefined}>
                         {error && <p role="alert" className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-danger/15 text-[13px] text-content"><AlertTriangle size={17} className="shrink-0 text-danger" />{error}</p>}
                         {unscanned.length > 0 && <Note Icon={HelpCircle}>{listed(unscanned.map(nameOf))} {unscanned.length === 1 ? 'was' : 'were'} never scanned to the end, so more packages may depend on these than shown.</Note>}
+                        {isTakingAway && <OwnFilesGap state={ownFiles} what={total === 1 ? 'this package' : 'these packages'} />}
                         {others.length > 0 && (
                             <Note Icon={PocketKnife} action={<button className={TEXT_BUTTON} onClick={() => actOn(mode ?? 'enable', addContent(content, others), { includesDependencies: choices.includesDependencies, cleanup: opened.cleanup })}>Include {others.length === 1 ? 'it' : 'them'}</button>}>
                                 {others.length === 1 ? 'Another package is in your pocket. It is' : `${others.length.toLocaleString()} other packages are in your pocket. They are`} not part of this.

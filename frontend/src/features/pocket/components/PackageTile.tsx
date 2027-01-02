@@ -1,13 +1,13 @@
 import { ReactNode } from 'react';
 import clsx from 'clsx';
-import { Check, ChevronDown, Link2, X } from 'lucide-react';
+import { Check, ChevronDown, Files, Link2, X } from 'lucide-react';
 import { DisabledSticker, LIFTS_ON_HOVER, PICKED_PICTURE, PICTURE, PictureSheen, STICKER, TILE_NAME, TileButton, TileTick } from '../../../components/ui/PictureTile';
 import { useLibraryContext } from '../../../context/LibraryContext';
 import { ActionMode, PackageUser, PlannedPackage, PlanRow } from '../../../services/actions';
 import { formatBytes } from '../../../utils/format';
 import { CardPrivacy } from '../../library/components/card/cardTypes';
 import { REASONS, shownPlanName } from '../actionWords';
-import { countUsersLeft, hasSeveralCopies, isAlreadyThere, isRunning, usersLeft } from '../planRows';
+import { countUsersLeft, hasSeveralCopies, isAlreadyThere, isRunning, ownUseOf, usersLeft } from '../planRows';
 import { PlanPicture } from './PlanPicture';
 
 export const TakeOutButton = ({ name, onClick }: { name: string; onClick: () => void }) => <TileButton label={`Take ${name} out of the pocket`} title="Take out" Icon={X} onClick={onClick} />;
@@ -27,15 +27,18 @@ const TileLine = ({ row, mode, privacy, sharedBy, note, onOpenInfo }: TileLinePr
     const isOn = isRunning(row);
     const isThere = isAlreadyThere(row);
     const left = usersLeft(row);
+    const ownUse = ownUseOf(row);
     const hasCopies = hasSeveralCopies(row) && !isThere;
     const running = row.copies.filter(({ state }) => state === 'run');
     const explained = row.copies.filter(({ reason }) => reason && reason !== 'skipped');
     const reason = explained.length > 0 && explained.length === row.copies.length ? REASONS[explained[0].reason] : '';
     const users: (PackageUser | PlannedPackage)[] = left.length > 0 && (!isOn || !hasCopies) ? left : reason ? [] : sharedBy;
 
-    if (users.length > 0 || hasCopies) {
-        const count = left.length > 0 ? countUsersLeft(row) : users.length;
-        const isWarning = left.length > 0 && users.length > 0;
+    const showsOwnUse = ownUse !== null && (!isOn || !hasCopies);
+    if (users.length > 0 || showsOwnUse || hasCopies) {
+        const showsUsers = users.length > 0 || showsOwnUse;
+        const count = (left.length > 0 ? countUsersLeft(row) : showsOwnUse ? 0 : users.length) + (showsOwnUse ? ownUse.count : 0);
+        const isWarning = showsUsers && (left.length > 0 || showsOwnUse);
         const rest = row.copies.length - running.length;
         return (
             <button
@@ -43,14 +46,14 @@ const TileLine = ({ row, mode, privacy, sharedBy, note, onOpenInfo }: TileLinePr
                 onClick={e => onOpenInfo(row, e.currentTarget)}
                 className={clsx(
                     'relative mx-auto flex items-center justify-center gap-1 max-w-full h-5 rounded-md text-xs after:absolute after:-inset-1.5',
-                    users.length > 0 ? 'pl-2 pr-1 font-bold text-content' : 'text-soft hover:text-content',
-                    users.length > 0 && (isWarning ? 'bg-warning/25 shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--warning)_65%,transparent)]' : 'bg-content/10 hover:bg-content/20'),
+                    showsUsers ? 'pl-2 pr-1 font-bold text-content' : 'text-soft hover:text-content',
+                    showsUsers && (isWarning ? 'bg-warning/25 shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--warning)_65%,transparent)]' : 'bg-content/10 hover:bg-content/20'),
                 )}
             >
-                {users.length > 0 ? (
+                {showsUsers ? (
                     <>
-                        <span className="truncate">Used by {count.toLocaleString()}</span>
-                        <PlanPicture pkg={users[0]} privacy={privacy} iconSize={10} className="w-4 h-4 shrink-0 rounded max-md:hidden" />
+                        <span className="truncate">{count > 0 ? `Used by ${count.toLocaleString()}` : 'Your own files'}</span>
+                        {showsOwnUse ? <Files size={12} className="shrink-0 max-md:hidden" /> : <PlanPicture pkg={users[0]} privacy={privacy} iconSize={10} className="w-4 h-4 shrink-0 rounded max-md:hidden" />}
                     </>
                 ) : (
                     <>

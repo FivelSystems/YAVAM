@@ -17,6 +17,9 @@ type CleanupResult struct {
 	// suggested then, because packages could look unused.
 	IsScanned bool              `json:"isScanned"`
 	Findings  []actions.Finding `json:"findings"`
+	// AreOwnFilesUnread is true while own files of the user may need something
+	// without YAVAM knowing it.
+	AreOwnFilesUnread bool `json:"areOwnFilesUnread"`
 }
 
 // FindCleanup suggests what could go from a library the viewer may change.
@@ -31,7 +34,7 @@ func (m *Manager) FindCleanup(_ context.Context, viewer Viewer, query actions.Cl
 	if !catalog.IsScanned(query.Library) {
 		return CleanupResult{Findings: []actions.Finding{}}, nil
 	}
-	return CleanupResult{IsScanned: true, Findings: catalog.FindCleanup(query)}, nil
+	return CleanupResult{IsScanned: true, Findings: catalog.FindCleanup(query), AreOwnFilesUnread: catalog.IsOwnUseUnknown()}, nil
 }
 
 // FindFreeAgain asks the Hub which packages of a library it hands out for free.

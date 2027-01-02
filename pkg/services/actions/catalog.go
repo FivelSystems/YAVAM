@@ -68,6 +68,7 @@ type Catalog struct {
 	byPath    map[string]*Package
 	// offers are packages that can be downloaded, by family.
 	offers map[string][]*Package
+	own    own
 }
 
 // NewCatalog indexes the libraries. Offers may be empty.

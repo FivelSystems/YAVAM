@@ -41,9 +41,9 @@ vi.mock('../../context/PackageContext', () => ({
 const press = async (name: string | RegExp) => fireEvent.click(await screen.findByRole('button', { name }));
 const showKind = async (name: RegExp) => fireEvent.click(await screen.findByRole('radio', { name }));
 const REVIEW = /^Review/;
-const renderScreen = (shown: VarPackage[], findings: FoundFile[] = [], privacy = PRIVACY) => {
+const renderScreen = (shown: VarPackage[], findings: FoundFile[] = [], privacy = PRIVACY, areOwnFilesUnread = false) => {
     packages.current = shown;
-    findCleanup.mockResolvedValue({ isScanned: true, findings });
+    findCleanup.mockResolvedValue({ isScanned: true, findings, areOwnFilesUnread });
     return render(<CleanupScreen privacy={privacy} />);
 };
 const broken = () => renderScreen([makePackage('A.B.1.var', { isCorrupt: true })], [found('A.B.1.var', 'corrupt')]);
@@ -94,6 +94,21 @@ describe('CleanupScreen', () => {
         await showKind(/^Corrupt/);
         fireEvent.contextMenu(screen.getByRole('checkbox', { name: /Delete D/ }));
         expect(setContextMenu).toHaveBeenLastCalledWith(expect.objectContaining({ pkg: packages.current[2] }));
+    });
+
+    it('keeps old versions that own files use, and says what is not read', async () => {
+        renderScreen([makePackage('A.B.1.var'), makePackage('A.B.2.var')], [found('A.B.1.var', 'obsolete', { isSuggested: false, reason: 'own-files', newerVersion: '2' })], PRIVACY, true);
+        await showKind(/^Old versions/);
+        expect(screen.getByText('Used by your own files')).toBeTruthy();
+        expect(await screen.findByText(/could not read all of your own files/)).toBeTruthy();
+    });
+
+    it('puts a free package that only own files use under Needed', async () => {
+        discover.isOnline = true;
+        findFreeAgain.mockResolvedValue({ files: [{ filePath: inLibrary('A.B.1.var'), userCount: 0, isUsedByOwnFiles: true }], otherCount: 0, replaceable: [] });
+        renderScreen([makePackage('A.B.1.var')]);
+        await showKind(/^Available online/);
+        expect(await screen.findByText(/Needed by your files/i)).toBeTruthy();
     });
 
     it('asks for one particular folder', async () => {

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { findFreeAgain, FreeAgain } from '../../services/cleanup';
 import { tryHubAgain } from '../../services/discover';
+import { onHostEvent } from '../../services/host';
+import { OWN_FILES_CHANGED } from '../../services/ownFiles';
 import { VarPackage } from '../../types';
 import { useDiscover } from '../discover/DiscoverContext';
 
@@ -39,6 +41,11 @@ export const useFreeAgain = (libraryPath: string, packages: VarPackage[]) => {
         askOnce(libraryPath, packages).then(next => settle(next, null)).catch(failure => settle(null, failure));
         return () => { isCurrent = false; };
     }, [libraryPath, packages, isOnline, attempt]);
+
+    useEffect(() => onHostEvent(OWN_FILES_CHANGED, () => {
+        lastQuestion = null;
+        setAttempt(number => number + 1);
+    }), []);
 
     const retry = useCallback(async () => {
         setError(null);

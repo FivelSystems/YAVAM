@@ -40,6 +40,10 @@ const (
 	NewerIsDisabled FindingReason = "newer-disabled"
 	// AskedFor means that User depends on exactly this version.
 	AskedFor FindingReason = "used"
+	// AskedForByOwnFiles means that a scene, look or preset of the user needs it.
+	AskedForByOwnFiles FindingReason = "own-files"
+	// OwnFilesNotRead means that one of them may need it, but not all were read.
+	OwnFilesNotRead FindingReason = "own-files-unread"
 )
 
 // Finding is a file that could go.
@@ -217,6 +221,14 @@ func (c *Catalog) judgeOld(pkg, newer *Package) Finding {
 		finding.Reason = NewerIsDisabled
 		return finding
 	}
+	if c.isMissedByOwnFiles(pkg) {
+		finding.Reason = AskedForByOwnFiles
+		return finding
+	}
+	if c.IsOwnUseUnknown() {
+		finding.Reason = OwnFilesNotRead
+		return finding
+	}
 	finding.Reason, finding.IsSuggested = NewerExists, true
 	return finding
 }
@@ -281,6 +293,8 @@ func (p *planner) usersElsewhere(pkg *Package, affected map[*Package]bool) []*Pa
 type Obtainable struct {
 	*Package
 	UserCount int
+	// IsUsedByOwnFiles is true if a scene, look or preset of the user would miss it.
+	IsUsedByOwnFiles bool
 }
 
 // Obtainable returns the healthy packages of a library that may be had again for
@@ -300,7 +314,7 @@ func (c *Catalog) Obtainable(libraryPath string, isOffered func(id string) bool)
 		if isListed[pkg.Path] || !pkg.isComparable() || IsPaid(pkg.LicenseType) || !isOffered(OfferID(pkg.FileName)) {
 			continue
 		}
-		obtainable = append(obtainable, Obtainable{Package: pkg, UserCount: len(c.usersOf(pkg))})
+		obtainable = append(obtainable, Obtainable{Package: pkg, UserCount: len(c.usersOf(pkg)), IsUsedByOwnFiles: c.isMissedByOwnFiles(pkg)})
 	}
 	return obtainable
 }

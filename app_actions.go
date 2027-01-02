@@ -4,6 +4,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"yavam/pkg/models"
+	"yavam/pkg/server"
 	"yavam/pkg/services/actions"
 	"yavam/pkg/services/jobs"
 )
@@ -21,6 +22,16 @@ func (a *App) connectManager() {
 		runtime.EventsEmit(a.ctx, "library:changed", models.ScanEvent{LibraryPath: libraryPath})
 		a.server.LibraryContentChanged(libraryPath)
 	}
+	a.manager.OnOwnFilesChanged = func() {
+		runtime.EventsEmit(a.ctx, server.OwnFilesChangedEvent)
+		a.server.OwnFilesChanged()
+	}
+	a.manager.RefreshOwnFiles()
+}
+
+// FindOwnFilesUsing says which scenes, looks and presets of the user would miss a package.
+func (a *App) FindOwnFilesUsing(path string) (actions.OwnFilesAnswer, error) {
+	return a.manager.OwnFilesUsing(a.manager.HostViewer(), path)
 }
 
 // PlanAction works out what a bulk action would do, without doing it.
