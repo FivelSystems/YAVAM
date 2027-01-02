@@ -21,8 +21,6 @@ export interface FieldDefinition {
     needsContent?: boolean;
     /** There can be hundreds, so only the most common ones are shown to press. */
     hasMany?: boolean;
-    /** Values are suggested for an ordinary word too, without typing the field. */
-    suggestsForWords?: boolean;
     /** Not offered while no package has a value, such as with a single library on screen. */
     needsValues?: boolean;
     /** More values to suggest while typing. */
@@ -44,7 +42,7 @@ export const FIELDS = {
         online: { hint: 'needed, update', terms: ONLINE_STATUS_TERMS },
     },
     type: {
-        title: 'Category', hint: 'scene, look, clothing…', needsContent: true, suggestsForWords: true, matches: matchType,
+        title: 'Category', hint: 'scene, look, clothing…', needsContent: true, matches: matchType,
         valuesOf: pkg => (pkg.categories?.length ? pkg.categories : [pkg.type]),
         online: { terms: ONLINE_TYPE_TERMS },
     },
@@ -54,7 +52,7 @@ export const FIELDS = {
         online: {},
     },
     creator: {
-        title: 'Creator', hint: 'filter by creator', hasMany: true, suggestsForWords: true,
+        title: 'Creator', hint: 'filter by creator', hasMany: true,
         valuesOf: pkg => [pkg.meta?.creator],
         matches: (value, pkg) => (pkg.meta?.creator || '').toLowerCase() === value,
         online: {},
@@ -72,7 +70,7 @@ export const FIELDS = {
     },
     size: { title: 'Size', hint: '>100mb, 10mb..1gb', terms: SIZE_TERMS, examples: ['10mb..100mb'], typeLabel: 'Type a size…', matches: (value, pkg) => matchSize(value, pkg.size) },
     tag: {
-        title: 'Tag', hint: 'filter by tag', needsContent: true, hasMany: true, suggestsForWords: true,
+        title: 'Tag', hint: 'filter by tag', needsContent: true, hasMany: true,
         valuesOf: pkg => pkg.tags ?? [],
         matches: (value, pkg) => (pkg.tags || []).some(tag => tag.toLowerCase() === value),
         online: {},

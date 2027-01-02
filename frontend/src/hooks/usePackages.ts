@@ -28,7 +28,7 @@ const pkgSignature = (p: VarPackage): string => [
     p.isEnabled, p.isCorrupt, p.hasThumbnail, p.thumbnailBase64 ? 1 : 0,
     p.isDuplicate, p.isExactDuplicate, p.isRemovable, p.missingDeps?.length || 0,
     p.obsoletedBy || '', (p.referencedBy || []).join(','),
-    p.size, p.fileName, p.type || '', p.creationDate, p.scanPhase,
+    p.size, p.fileName, p.type || '', p.licenseType || '', p.creationDate, p.scanPhase,
     p.meta?.creator, p.meta?.packageName, p.meta?.version,
     (p.categories || []).join(','), (p.tags || []).join(','),
 ].join('|');
@@ -49,6 +49,7 @@ const applyScanned = (existing: VarPackage | undefined, incoming: VarPackage): V
         type: incoming.type,
         categories: incoming.categories,
         tags: incoming.tags,
+        licenseType: incoming.licenseType,
         creationDate: incoming.creationDate,
         thumbnailPath: incoming.thumbnailPath,
         hasThumbnail: incoming.hasThumbnail,

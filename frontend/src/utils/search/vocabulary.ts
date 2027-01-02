@@ -1,6 +1,8 @@
 export interface Term {
     value: string;
     label: string;
+    /** Older or other spellings that still work when typed. */
+    aliases?: readonly string[];
 }
 
 /**
@@ -10,13 +12,13 @@ export interface Term {
 export const STATUS_TERMS = [
     { value: 'enabled', label: 'Enabled' },
     { value: 'disabled', label: 'Disabled' },
-    { value: 'missing', label: 'Missing dependencies' },
-    { value: 'obsolete', label: 'Obsolete' },
-    { value: 'duplicate', label: 'Duplicate' },
+    { value: 'missing', label: 'Missing dependencies', aliases: ['missing-deps'] },
+    { value: 'obsolete', label: 'Obsolete', aliases: ['version-conflicts', 'conflict'] },
+    { value: 'duplicate', label: 'Duplicate', aliases: ['exact-duplicate', 'exact-duplicates'] },
     { value: 'corrupt', label: 'Corrupt' },
-    { value: 'unused', label: 'Unused' },
+    { value: 'unused', label: 'Unused', aliases: ['removable'] },
     { value: 'standalone', label: 'No dependencies' },
-    { value: 'taken-down', label: 'Taken down' },
+    { value: 'taken-down', label: 'Taken down', aliases: ['archived'] },
 ] as const;
 
 /** The `status:` values of Discover, where packages are compared with the open library. */
@@ -44,15 +46,9 @@ export const RATING_TERMS = [
 
 export const ATTENTION_STATUSES: readonly string[] = ['missing', 'obsolete', 'duplicate', 'corrupt'];
 
-const STATUS_ALIASES: Record<string, string> = {
-    removable: 'unused',
-    archived: 'taken-down',
-    'missing-deps': 'missing',
-    'version-conflicts': 'obsolete',
-    conflict: 'obsolete',
-    'exact-duplicate': 'duplicate',
-    'exact-duplicates': 'duplicate',
-};
+const STATUS_ALIASES: Record<string, string> = Object.fromEntries(
+    STATUS_TERMS.flatMap(({ value, aliases = [] }: Term) => aliases.map(alias => [alias, value])),
+);
 
 /** Older spellings still work when typed, and turn into the current word. */
 export const canonicalStatus = (value: string): string => STATUS_ALIASES[value] ?? value;

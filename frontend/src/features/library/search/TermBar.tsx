@@ -7,18 +7,10 @@ import { useDismissOnOutsideInteraction } from '../../../hooks/useDismissOnOutsi
 import { useIsPhone } from '../../../hooks/useIsPhone';
 import { buildQueryString, invertToken, parseSearchQuery, SearchToken, TokenField } from '../../../utils/search';
 import { definitionOf } from '../../../utils/search/fields';
-import { getSuggestions, SearchVocabulary, Suggestion } from '../../../utils/search/suggest';
+import { currentChunk, DraftSuggestion, isUnfinished, SearchVocabulary, suggestForDraft, withOpenQuotes, withoutEnd } from '../../../utils/search/suggest';
 import { FoldedTerms, SearchTerm, TermRuler, useFoldedCount } from './SearchTerm';
 
 const SURFACE_GAP_PX = 8;
-
-/** The whitespace-delimited word currently under the caret (empty after a space). */
-const currentChunk = (draft: string): string =>
-    draft.endsWith(' ') ? '' : (draft.split(/\s+/).pop() ?? '');
-
-/** Remove the trailing word (and its leading space) from the draft. */
-const stripLastChunk = (draft: string): string =>
-    draft.replace(/(?:^|\s+)\S*$/, '').replace(/\s+$/, '');
 
 /** What a screen gives the bar: its query, and what can be searched for there. */
 export interface SearchSource {
@@ -81,6 +73,7 @@ export const TermBar = ({ source, inputRef, renderPanel, onFiltersContextMenu, c
     const [phoneSurfaceTop, setPhoneSurfaceTop] = useState(0);
     const rootRef = useRef<HTMLDivElement>(null);
     const panelRef = useRef<HTMLDivElement>(null);
+    const listRef = useRef<HTMLUListElement>(null);
     const pushedRef = useRef(searchQuery);
     const { lineRef, rulerRef, foldedCount } = useFoldedCount(terms, isPhone, !!draft);
     const isFiltersOpen = surface === 'filters';
@@ -90,7 +83,7 @@ export const TermBar = ({ source, inputRef, renderPanel, onFiltersContextMenu, c
     const publish = (nextTerms: SearchToken[], nextDraft: string) => {
         setTerms(nextTerms);
         setDraft(nextDraft);
-        const typedText = waitsForTerms && /^[-+]?\w+:/.test(currentChunk(nextDraft)) ? stripLastChunk(nextDraft) : nextDraft.trim();
+        const typedText = waitsForTerms && /^[-+]?\w+:/.test(currentChunk(nextDraft)) ? withoutEnd(nextDraft, currentChunk(nextDraft)) : nextDraft.trim();
         const query = [buildQueryString(nextTerms), typedText].filter(Boolean).join(' ');
         if (query === searchQuery) return;
         pushedRef.current = query;
@@ -129,28 +122,35 @@ export const TermBar = ({ source, inputRef, renderPanel, onFiltersContextMenu, c
     const chunk = currentChunk(draft);
     const isSuggesting = surface === 'suggestions';
     const suggestions = useMemo(
-        () => (isSuggesting ? getSuggestions(chunk, vocab) : []).map(suggestion => ({
+        () => (isSuggesting ? suggestForDraft(draft, vocab) : []).map(suggestion => ({
             ...suggestion,
             // How many packages have the value, also while excluding it.
             total: suggestion.kind === 'value' ? countOf?.(suggestion.insertText.replace(/^[-+]/, '')) : undefined,
         })),
-        [isSuggesting, chunk, vocab, countOf],
+        [isSuggesting, draft, vocab, countOf],
     );
+    // Half a value would find nothing, so Enter and Space complete it with the first suggestion.
+    const chosen = highlight < 0 && isUnfinished(chunk, vocab) && suggestions.length > 0 ? 0 : highlight;
 
-    const liftToken = (token: SearchToken) => {
-        publish([...terms.filter(t => t.raw !== token.raw), token], stripLastChunk(draft));
+    const moveHighlight = (to: number) => {
+        setHighlight(to);
+        listRef.current?.children[to]?.scrollIntoView?.({ block: 'nearest' });
+    };
+
+    const liftToken = (token: SearchToken, typed = chunk) => {
+        publish([...terms.filter(t => t.raw !== token.raw), token], withoutEnd(draft, typed));
         setHighlight(-1);
     };
 
-    const applySuggestion = (s: Suggestion) => {
-        const head = stripLastChunk(draft);
+    const applySuggestion = (s: DraftSuggestion) => {
+        const head = withoutEnd(draft, s.typed);
         // A field completion (`creator:`) keeps the caret so a value can follow.
         if (s.insertText.endsWith(':')) {
             publish(terms, (head ? `${head} ` : '') + s.insertText);
             setHighlight(-1);
         } else {
             const token = parseSearchQuery(s.insertText).tokens[0];
-            if (token) liftToken(token);
+            if (token) liftToken(token, s.typed);
         }
         inputRef.current?.focus();
     };
@@ -169,18 +169,18 @@ export const TermBar = ({ source, inputRef, renderPanel, onFiltersContextMenu, c
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'ArrowDown' && suggestions.length > 0) {
             e.preventDefault();
-            setHighlight(h => Math.min(h + 1, suggestions.length - 1));
+            moveHighlight(Math.min(chosen + 1, suggestions.length - 1));
             return;
         }
         if (e.key === 'ArrowUp' && suggestions.length > 0) {
             e.preventDefault();
-            setHighlight(h => Math.max(h - 1, 0));
+            moveHighlight(Math.max(chosen - 1, 0));
             return;
         }
         if (e.key === 'Enter') {
             e.preventDefault();
-            if (highlight >= 0 && suggestions[highlight]) {
-                applySuggestion(suggestions[highlight]);
+            if (chosen >= 0 && suggestions[chosen]) {
+                applySuggestion(suggestions[chosen]);
                 return;
             }
             // Nothing chosen: promote a completed field token, else just accept
@@ -199,7 +199,10 @@ export const TermBar = ({ source, inputRef, renderPanel, onFiltersContextMenu, c
             const quotesBalanced = (draft.match(/"/g)?.length ?? 0) % 2 === 0;
             if (quotesBalanced && isStructuredToken(chunk)) {
                 e.preventDefault();
-                liftToken(parseSearchQuery(chunk).tokens[0]);
+                const withQuotes = withOpenQuotes(chunk, vocab);
+                if (withQuotes) publish(terms, draft.slice(0, draft.length - chunk.length) + withQuotes);
+                else if (isUnfinished(chunk, vocab) && suggestions[chosen]) applySuggestion(suggestions[chosen]);
+                else liftToken(parseSearchQuery(chunk).tokens[0]);
             }
             return;
         }
@@ -273,7 +276,7 @@ export const TermBar = ({ source, inputRef, renderPanel, onFiltersContextMenu, c
             <TermRuler terms={terms} rulerRef={rulerRef} />
 
             {suggestions.length > 0 && (
-                <ul className={clsx(surfaceShape, 'max-h-80 overflow-y-auto p-2 custom-scrollbar')} style={isPhone ? { top: phoneSurfaceTop } : undefined}>
+                <ul ref={listRef} className={clsx(surfaceShape, 'max-h-80 overflow-y-auto p-2 custom-scrollbar')} style={isPhone ? { top: phoneSurfaceTop } : undefined}>
                     {suggestions.map((s, i) => (
                         <li key={s.insertText}>
                             <button
@@ -281,14 +284,15 @@ export const TermBar = ({ source, inputRef, renderPanel, onFiltersContextMenu, c
                                 // Keep focus on the input so onBlur doesn't close before the click lands.
                                 onMouseDown={e => e.preventDefault()}
                                 onClick={() => applySuggestion(s)}
-                                onMouseEnter={() => setHighlight(i)}
+                                onMouseMove={() => setHighlight(i)}
                                 className={clsx(
                                     'w-full min-h-[44px] md:min-h-[34px] flex items-center px-3 rounded-lg text-sm font-semibold text-left',
-                                    i === highlight ? 'bg-accent/20 text-accent-text' : 'text-content',
+                                    i === chosen ? 'bg-accent/20 text-accent-text' : 'text-content',
                                 )}
                             >
                                 <span className="text-muted shrink-0">{s.field}:</span>
                                 {s.kind === 'value' && <span className="truncate">{s.label}</span>}
+                                {s.meaning && <span className="pl-2 truncate text-xs font-normal text-muted">{s.meaning}</span>}
                                 <span className="ml-auto pl-3 text-xs text-muted shrink-0 tabular-nums">{s.total?.toLocaleString() ?? s.detail}</span>
                             </button>
                         </li>
