@@ -2,6 +2,7 @@ package remoteaccess
 
 import (
 	"errors"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -37,10 +38,16 @@ type fakeServer struct {
 	startErr error
 	events   []string
 	starts   []startCall
-	refused  string
+	refused  []string
 }
 
-func (f *fakeServer) RefusedName() string { return f.refused }
+func (f *fakeServer) RefusedNames() []string { return slices.Clone(f.refused) }
+
+func (f *fakeServer) DropRefusedName(name string) {
+	f.refused = slices.DeleteFunc(f.refused, func(known string) bool { return known == name })
+}
+
+func (f *fakeServer) IsOwnName(name string) bool { return name == "desktop" }
 
 func (f *fakeServer) IsRunning() bool { return f.running }
 
@@ -95,30 +102,90 @@ func newFixture(t *testing.T) *fixture {
 
 func TestNamesAreAllowedAndForgotten(t *testing.T) {
 	f := newFixture(t)
-	f.server.refused = "home"
-	if state := f.service.State(); state.RefusedName != "home" || state.AllowedNames == nil || len(state.AllowedNames) != 0 {
-		t.Fatalf("unexpected state %+v", state)
+	f.server.refused = []string{"home"}
+	if names := f.service.State().Names; !slices.Equal(names.Waiting, []string{"home"}) || names.Allowed == nil || len(names.Allowed) != 0 {
+		t.Fatalf("unexpected names %+v", names)
 	}
 
-	for _, input := range []string{"http://Home:18888/", "home", "nas.lan"} {
+	for _, input := range []string{"http://Home:18888/", "nas.lan"} {
 		if err := f.service.AllowName(input); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if names := f.service.State().AllowedNames; !slices.Equal(names, []string{"home", "nas.lan"}) {
-		t.Fatalf("got %q", names)
+	if names := f.service.State().Names; !slices.Equal(names.Allowed, []string{"home", "nas.lan"}) || len(names.Refused)+len(names.Waiting) != 0 {
+		t.Fatalf("got %+v", names)
 	}
 	if err := f.service.ForgetName("home"); err != nil {
 		t.Fatal(err)
 	}
-	if names := f.service.State().AllowedNames; !slices.Equal(names, []string{"nas.lan"}) {
-		t.Fatalf("got %q after forgetting", names)
-	}
-	if err := f.service.AllowName("*"); !errors.Is(err, config.ErrInvalidHostName) {
-		t.Fatalf("a wildcard must be refused, got %v", err)
+	f.server.refused = []string{"home"}
+	if names := f.service.State().Names; !slices.Equal(names.Allowed, []string{"nas.lan"}) || !slices.Equal(names.Refused, []string{"home"}) || len(names.Waiting) != 0 {
+		t.Fatalf("a removed name must not ask again: %+v", names)
 	}
 	if len(f.server.events) != 0 {
 		t.Errorf("names must not restart the server: %q", f.server.events)
+	}
+}
+
+func TestNamesThatNeedNoEntryAreExplained(t *testing.T) {
+	f := newFixture(t)
+	if err := f.service.AllowName("nas.lan"); err != nil {
+		t.Fatal(err)
+	}
+	for input, want := range map[string]error{
+		"*": config.ErrInvalidHostName, "my computer": config.ErrInvalidHostName, "": config.ErrInvalidHostName,
+		"192.0.2.10": config.ErrAddressNotName, "http://[2001:db8::1]:18888/": config.ErrAddressNotName,
+		"NAS.lan": errNameListed, "Desktop": errOwnName,
+	} {
+		if err := f.service.AllowName(input); !errors.Is(err, want) {
+			t.Errorf("%q: got %v, want %v", input, err, want)
+		}
+	}
+	if allowed := f.service.State().Names.Allowed; !slices.Equal(allowed, []string{"nas.lan"}) {
+		t.Errorf("got %q", allowed)
+	}
+}
+
+func TestIgnoredNamesStayQuiet(t *testing.T) {
+	f := newFixture(t)
+	now := f.clock
+	f.service.now = func() time.Time { return now }
+	waiting := func() []string { return f.service.State().Names.Waiting }
+	ignore := func(names ...string) {
+		t.Helper()
+		if err := f.service.SettleNames(names, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	f.server.refused = []string{"home"}
+	ignore("never-refused", "home")
+	if settled := f.settings.GetConfig().ServerSettledHosts; !slices.Equal(settled, []string{"home"}) {
+		t.Fatalf("only refused names may be saved, got %q", settled)
+	}
+	f.server.refused = []string{"nas.lan", "home"}
+	if got := waiting(); !slices.Equal(got, []string{"nas.lan"}) {
+		t.Fatalf("got %q", got)
+	}
+
+	ignore("nas.lan")
+	f.server.refused = []string{"third", "nas.lan", "home"}
+	if got := waiting(); len(got) != 0 {
+		t.Fatalf("asked again after two were ignored: %q", got)
+	}
+	now = now.Add(quietTime)
+	if got := waiting(); !slices.Equal(got, []string{"third"}) {
+		t.Fatalf("got %q an hour later", got)
+	}
+}
+
+func TestSettledNamesAreLimited(t *testing.T) {
+	cfg := &config.Config{}
+	for number := range maxSettledNames + 10 {
+		settle(cfg, []string{fmt.Sprint("name-", number)})
+	}
+	if count := len(cfg.ServerSettledHosts); count != maxSettledNames || cfg.ServerSettledHosts[0] != fmt.Sprint("name-", maxSettledNames+9) {
+		t.Errorf("%d names, newest %q", count, cfg.ServerSettledHosts[0])
 	}
 }
 

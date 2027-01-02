@@ -31,6 +31,7 @@ type Manager struct {
 	scans    scanRegistry
 	index    indexCache
 	online   *online
+	added    addedFiles
 
 	// Jobs is all long work on packages.
 	Jobs *jobs.Queue
@@ -53,6 +54,7 @@ func (m *Manager) UpdateConfig(fn func(*config.Config)) error {
 // Close cleans up resources including the database connection.
 func (m *Manager) Close() error {
 	m.Jobs.Close()
+	m.flushAdded()
 	if m.db != nil {
 		if err := m.db.Close(); err != nil {
 			log.Printf("[Manager] DB close error: %v", err)
@@ -219,11 +221,13 @@ func (m *Manager) InstallPackage(files []string, vamPath string, onProgress func
 	if err := m.ValidatePath(vamPath); err != nil {
 		return nil, err
 	}
-	return m.library.Install(files, vamPath, true, func(c, t int, f string) {
+	installed, err := m.library.Install(files, vamPath, false, func(c, t int, f string) {
 		if onProgress != nil {
 			onProgress(c, t)
 		}
 	})
+	m.FilesAdded(installed)
+	return installed, err
 }
 
 func (m *Manager) checkDependencies(pkgs []models.VarPackage) []models.VarPackage {

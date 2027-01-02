@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"fmt"
 	"net"
 	"net/url"
 	"slices"
@@ -13,8 +14,12 @@ const (
 	hostNameCharacters = "abcdefghijklmnopqrstuvwxyz0123456789-_"
 )
 
-// ErrInvalidHostName rejects anything that is not the name of a computer.
-var ErrInvalidHostName = errors.New("not the name of a computer")
+var (
+	// ErrInvalidHostName rejects anything that is not the name of a computer.
+	ErrInvalidHostName = errors.New("not the name of a computer")
+	// ErrAddressNotName rejects an IP address, which the server accepts anyway.
+	ErrAddressNotName = fmt.Errorf("%w: it is an address", ErrInvalidHostName)
+)
 
 // ParseHostName reduces what a person typed or pasted, such as
 // "http://Home:18888/", to the bare name "home". IP addresses are refused,
@@ -29,7 +34,10 @@ func ParseHostName(input string) (string, error) {
 		return "", ErrInvalidHostName
 	}
 	name := strings.TrimSuffix(address.Hostname(), ".")
-	if len(name) > maxHostNameLength || net.ParseIP(name) != nil {
+	if net.ParseIP(name) != nil {
+		return "", ErrAddressNotName
+	}
+	if len(name) > maxHostNameLength {
 		return "", ErrInvalidHostName
 	}
 	if slices.ContainsFunc(strings.Split(name, "."), isInvalidLabel) {

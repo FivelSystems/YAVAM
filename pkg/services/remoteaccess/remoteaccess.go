@@ -6,7 +6,6 @@ package remoteaccess
 import (
 	"errors"
 	"fmt"
-	"slices"
 	"sync"
 	"time"
 
@@ -26,7 +25,9 @@ type WebServer interface {
 	IsRunning() bool
 	Start(bindHost, port string, libraries []string) error
 	Stop() error
-	RefusedName() string
+	RefusedNames() []string
+	DropRefusedName(name string)
+	IsOwnName(name string) bool
 }
 
 // Passwords is the slice of the auth service this service needs.
@@ -46,14 +47,11 @@ type PairingState struct {
 
 // State is what the desktop UI shows about remote access.
 type State struct {
-	HasCustomPassword        bool   `json:"hasCustomPassword"`
-	AllowRemotePasswordLogin bool   `json:"allowRemotePasswordLogin"`
-	ServerBindAddress        string `json:"serverBindAddress"`
-	// AllowedNames are the extra names this computer may be called by.
-	AllowedNames []string `json:"allowedNames"`
-	// RefusedName is the last name a device used in vain, or "".
-	RefusedName string       `json:"refusedName"`
-	Pairing     PairingState `json:"pairing"`
+	HasCustomPassword        bool         `json:"hasCustomPassword"`
+	AllowRemotePasswordLogin bool         `json:"allowRemotePasswordLogin"`
+	ServerBindAddress        string       `json:"serverBindAddress"`
+	Names                    Names        `json:"names"`
+	Pairing                  PairingState `json:"pairing"`
 }
 
 // PairingGrant is the only place a pairing code leaves the backend.
@@ -70,10 +68,14 @@ type Service struct {
 
 	// mu keeps a listening change and its server restart from interleaving.
 	mu sync.Mutex
+
+	now       func() time.Time
+	ignoredMu sync.Mutex
+	ignoredAt []time.Time
 }
 
 func NewService(settings Settings, server WebServer, passwords Passwords) *Service {
-	return &Service{settings: settings, server: server, passwords: passwords}
+	return &Service{settings: settings, server: server, passwords: passwords, now: time.Now}
 }
 
 func (s *Service) State() State {
@@ -84,8 +86,7 @@ func (s *Service) State() State {
 		HasCustomPassword:        s.passwords.HasCustomPassword(),
 		AllowRemotePasswordLogin: cfg.AllowRemotePasswordLogin,
 		ServerBindAddress:        canonicalBindAddress(cfg.ServerBindAddress),
-		AllowedNames:             append([]string{}, cfg.ServerAllowedHosts...),
-		RefusedName:              s.server.RefusedName(),
+		Names:                    s.names(cfg),
 		Pairing:                  PairingState{Active: pairing.Active},
 	}
 	if pairing.Active {
@@ -112,25 +113,6 @@ func (s *Service) SetAdminPassword(password string) error {
 func (s *Service) SetAllowRemotePasswordLogin(allowed bool) error {
 	return s.settings.UpdateConfig(func(cfg *config.Config) {
 		cfg.AllowRemotePasswordLogin = allowed
-	})
-}
-
-// AllowName lets devices reach the server by a name besides the computer's own.
-// It applies to the next request, without a restart.
-func (s *Service) AllowName(input string) error {
-	name, err := config.ParseHostName(input)
-	if err != nil {
-		return Describe(err)
-	}
-	return s.settings.UpdateConfig(func(cfg *config.Config) {
-		cfg.ServerAllowedHosts = append(slices.Clone(cfg.ServerAllowedHosts), name)
-	})
-}
-
-// ForgetName stops answering to a name that AllowName added.
-func (s *Service) ForgetName(name string) error {
-	return s.settings.UpdateConfig(func(cfg *config.Config) {
-		cfg.ServerAllowedHosts = slices.DeleteFunc(slices.Clone(cfg.ServerAllowedHosts), func(known string) bool { return known == name })
 	})
 }
 
@@ -218,8 +200,14 @@ func Describe(err error) error {
 		return &UserError{message: "Set an administrator password before pairing devices.", cause: err}
 	case errors.Is(err, config.ErrInvalidBindAddress):
 		return &UserError{message: "Choose all interfaces, this computer only, or the address of one of this computer's network interfaces.", cause: err}
+	case errors.Is(err, config.ErrAddressNotName):
+		return &UserError{message: "Addresses made of numbers always work. Only names need to be added.", cause: err}
 	case errors.Is(err, config.ErrInvalidHostName):
-		return &UserError{message: "Enter a name such as home or nas.lan. Addresses made of numbers work without an entry.", cause: err}
+		return &UserError{message: "This can't be a computer's name. Use letters, numbers, dots and hyphens, like home or nas.lan.", cause: err}
+	case errors.Is(err, errNameListed):
+		return &UserError{message: "This name is already on the list.", cause: err}
+	case errors.Is(err, errOwnName):
+		return &UserError{message: "This is the computer's own name. It always works.", cause: err}
 	default:
 		return err
 	}

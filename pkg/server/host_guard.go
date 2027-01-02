@@ -126,7 +126,7 @@ func (s *Server) hostAllowed(host string) bool {
 	if host == "" {
 		return false
 	}
-	if net.ParseIP(host) != nil || host == localhostName || s.machineNames[host] {
+	if net.ParseIP(host) != nil || s.IsOwnName(host) {
 		return true
 	}
 	if s.manager == nil {
@@ -179,7 +179,7 @@ func (s *Server) hostGuardMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !s.hostAllowed(hostNameOf(r.Host)) {
 			s.explainRefusedHost(r.Host)
-			s.refusedName.remember(r.Host)
+			s.refusedNames.remember(r.Host)
 			s.recordDevice(r, activity.Refused, "")
 			s.writeError(w, messageNameNotAllowed, http.StatusMisdirectedRequest)
 			return

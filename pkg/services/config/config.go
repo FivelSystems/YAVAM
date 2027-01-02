@@ -32,6 +32,9 @@ type Config struct {
 	// ServerAllowedHosts lists extra DNS names (no port) clients may use to reach
 	// the server, beyond IP addresses, localhost and this machine's hostname.
 	ServerAllowedHosts []string `json:"serverAllowedHosts"`
+	// ServerSettledHosts lists refused names the user has dealt with, newest
+	// first, so that YAVAM does not ask about them again.
+	ServerSettledHosts []string `json:"serverSettledHosts,omitempty"`
 	LastSeenVersion string              `json:"lastSeenVersion"`
 	UpdateChannel    string              `json:"updateChannel"` // "stable" (default) | "unstable"
 	PrivacyMode      bool                `json:"privacyMode"`
@@ -75,6 +78,7 @@ func (c *Config) Clone() *Config {
 	clone := *c
 	clone.Libraries = append([]string(nil), c.Libraries...)
 	clone.ServerAllowedHosts = append([]string(nil), c.ServerAllowedHosts...)
+	clone.ServerSettledHosts = append([]string(nil), c.ServerSettledHosts...)
 	if c.Keybinds != nil {
 		clone.Keybinds = make(map[string][]string, len(c.Keybinds))
 		for action, keys := range c.Keybinds {

@@ -92,6 +92,8 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 		s.log(fmt.Sprintf("Uploaded: %s (%d bytes)", utils.SanitizeForLog(item.fileName), item.header.Size))
 	}
 
+	s.manager.FilesAdded(created)
+
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,

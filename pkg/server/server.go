@@ -66,7 +66,7 @@ type Server struct {
 
 	machineNames   map[string]bool // hostnames this machine answers to, see machineHostNames
 	refusalNotices *refusalNotices
-	refusedName    refusedName
+	refusedNames   refusedNames
 }
 
 const (
