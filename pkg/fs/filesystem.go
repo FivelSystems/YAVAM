@@ -9,6 +9,8 @@ import (
 	"strings"
 	"syscall"
 	"unsafe"
+
+	"yavam/pkg/utils"
 )
 
 // FileSystem interface allows us to mock OS interactions for testing
@@ -98,7 +100,7 @@ func (w *WindowsFileSystem) DeleteToTrash(path string) error {
 	}
 	// The package may have been toggled (.var ↔ .var.disabled) since the
 	// caller last read its path.
-	if altPath := toggledPath(path); altPath != "" {
+	if altPath := utils.ToggledPackagePath(path); altPath != "" {
 		if _, statErr := os.Stat(altPath); statErr == nil {
 			return w.DeleteExactToTrash(altPath)
 		}
@@ -141,7 +143,7 @@ func (w *WindowsFileSystem) DeleteExactToTrash(path string) error {
 		if ret == 2 || ret == 3 {
 			return fmt.Errorf("%w: %s", ErrFileNotFound, absPath)
 		}
-		return fmt.Errorf("SHFileOperationW failed with error code: %d", ret)
+		return fmt.Errorf("SHFileOperationW failed with error code %d: %w", ret, syscall.Errno(ret))
 	}
 
 	return nil
@@ -155,19 +157,6 @@ func linkTarget(path string) string {
 		return path
 	}
 	return target
-}
-
-// toggledPath returns the .var.disabled counterpart of a .var path, or vice versa.
-// Returns empty string if the path does not match either extension.
-func toggledPath(path string) string {
-	lower := strings.ToLower(path)
-	switch {
-	case strings.HasSuffix(lower, ".var"):
-		return path + ".disabled"
-	case strings.HasSuffix(lower, ".var.disabled"):
-		return path[:len(path)-len(".disabled")]
-	}
-	return ""
 }
 
 // getDriveType resolves the Windows drive type (DRIVE_FIXED, DRIVE_REMOTE,

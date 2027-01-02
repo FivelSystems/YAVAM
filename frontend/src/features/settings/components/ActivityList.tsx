@@ -1,6 +1,6 @@
 import { ReactNode, useState } from 'react';
 import clsx from 'clsx';
-import { Ban, KeyRound, Link2, LogIn, LucideIcon, Moon, Power, ShieldCheck, Trash2, Unplug } from 'lucide-react';
+import { Ban, Download, KeyRound, Link2, LogIn, LucideIcon, Moon, Power, ShieldCheck, Trash2, Unplug, PackagePlus } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { PrivacySettings } from '../../../hooks/usePrivacySettings';
 import { shownFileName } from '../../../utils/shownName';
@@ -11,7 +11,7 @@ const SHORT_LENGTH = 6;
 const DAYS_WITH_A_NAME = 7;
 
 const ICONS: Record<ActivityKind, LucideIcon> = {
-    paired: Link2, 'signed-in': LogIn, disconnected: Unplug, 'wrong-password': KeyRound, 'wrong-code': KeyRound, refused: Ban, enabled: Power, disabled: Moon, deleted: Trash2,
+    paired: Link2, 'signed-in': LogIn, disconnected: Unplug, 'wrong-password': KeyRound, 'wrong-code': KeyRound, refused: Ban, enabled: Power, disabled: Moon, deleted: Trash2, installed: PackagePlus, downloaded: Download,
 };
 const ALERTS: ActivityKind[] = ['wrong-password', 'wrong-code', 'refused'];
 

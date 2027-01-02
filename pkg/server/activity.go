@@ -11,13 +11,23 @@ import (
 	"yavam/pkg/services/auth"
 )
 
-type deviceNameContextKey struct{}
+type userContextKey struct{}
 
-func withDeviceName(r *http.Request, user *auth.User) *http.Request {
+func withUser(r *http.Request, user *auth.User) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), userContextKey{}, user))
+}
+
+// userOf returns the signed-in session behind r, or nil for a guest.
+func userOf(r *http.Request) *auth.User {
+	user, _ := r.Context().Value(userContextKey{}).(*auth.User)
+	return user
+}
+
+func sessionID(user *auth.User) string {
 	if user == nil {
-		return r
+		return ""
 	}
-	return r.WithContext(context.WithValue(r.Context(), deviceNameContextKey{}, user.DeviceName))
+	return user.ID
 }
 
 func (s *Server) recordDevice(r *http.Request, kind activity.Kind, deviceName string) {
@@ -26,7 +36,10 @@ func (s *Server) recordDevice(r *http.Request, kind activity.Kind, deviceName st
 
 // recordPackage notes what the signed-in device behind r did to a package.
 func (s *Server) recordPackage(r *http.Request, kind activity.Kind, filePath string) {
-	deviceName, _ := r.Context().Value(deviceNameContextKey{}).(string)
+	deviceName := ""
+	if user := userOf(r); user != nil {
+		deviceName = user.DeviceName
+	}
 	name := strings.TrimSuffix(strings.TrimSuffix(filepath.Base(filePath), ".disabled"), ".var")
 	s.Activity.Record(activity.Entry{Kind: kind, Device: deviceName, Address: remoteIP(r), Package: name})
 }

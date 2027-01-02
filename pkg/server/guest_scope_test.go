@@ -41,7 +41,7 @@ func TestGuestCannotDownloadFiles(t *testing.T) {
 func TestGuestKeepsTheReadOnlyRoutes(t *testing.T) {
 	s := &Server{}
 	allowed := []struct{ method, path string }{
-		{http.MethodGet, "/api/packages"},
+		{http.MethodGet, "/api/library/packages"},
 		{http.MethodGet, "/api/disk-space"},
 		{http.MethodGet, "/api/config"},
 		{http.MethodGet, "/api/thumbnail"},
@@ -57,6 +57,8 @@ func TestGuestKeepsTheReadOnlyRoutes(t *testing.T) {
 	denied := []struct{ method, path string }{
 		{http.MethodGet, "/files/"},
 		{http.MethodGet, "/files/?path=x"},
+		{http.MethodGet, "/api/packages"},
+		{http.MethodPost, "/api/library/unlock"},
 		{http.MethodPost, "/api/delete"},
 		{http.MethodPost, "/api/cleanup"},
 		{http.MethodPost, "/api/toggle"},

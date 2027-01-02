@@ -82,8 +82,8 @@ func NewApp(assets fs.FS, m *manager.Manager) *App {
 	}
 }
 
-func (a *App) GetLibraryCounts(libraries []string) map[string]int {
-	return a.manager.GetLibraryCounts(libraries)
+func (a *App) GetLibrarySummaries(libraries []string) map[string]models.LibrarySummary {
+	return a.manager.SummarizeLibraries(libraries)
 }
 
 // Log writes a message to the persistent application log
@@ -126,6 +126,7 @@ func (a *App) startup(ctx context.Context) {
 		runtime.EventsEmit(ctx, "server:activity:changed")
 	})
 	a.server.Activity = a.activity
+	a.connectManager()
 	if a.auth != nil {
 		a.remoteAccess = remoteaccess.NewService(a.manager, a.server, a.auth)
 	}
@@ -484,6 +485,9 @@ func (a *App) ScanPackages(vamPath string) error {
 			a.emitScanEvent(libraryPath, "scan:error", err.Error())
 		} else if err == nil {
 			a.emitScanEvent(libraryPath, "scan:complete", true)
+			if a.server != nil {
+				a.server.LibraryContentChanged(libraryPath)
+			}
 		}
 	}()
 
@@ -544,14 +548,14 @@ func (a *App) AddConfiguredLibrary(path string) error {
 	if err != nil {
 		return err
 	}
-	a.UpdateServerLibraries(a.GetConfiguredLibraries())
+	a.librariesChanged()
 	return nil
 }
 
 func (a *App) RemoveConfiguredLibrary(path string) error {
 	err := a.manager.RemoveLibrary(path)
 	if err == nil {
-		a.UpdateServerLibraries(a.GetConfiguredLibraries())
+		a.librariesChanged()
 	}
 	return err
 }
@@ -559,7 +563,7 @@ func (a *App) RemoveConfiguredLibrary(path string) error {
 func (a *App) ReorderConfiguredLibraries(paths []string) error {
 	err := a.manager.SetLibraries(paths)
 	if err == nil {
-		a.UpdateServerLibraries(paths)
+		a.librariesChanged()
 	}
 	return err
 }
@@ -657,10 +661,10 @@ func (a *App) onTrayReady() {
 
 	mQuit := systray.AddMenuItem("Quit", "Quit the application")
 	mQuit.Click(func() {
+		if question := a.questionBeforeClosing(); question != "" && !a.confirmQuitNatively(question) {
+			return
+		}
 		if a.server != nil && a.server.IsRunning() {
-			if !a.confirmQuitNatively() {
-				return
-			}
 			a.server.Stop()
 		}
 

@@ -44,7 +44,7 @@ func TestActivityNamesTheDeviceBehindAPackageChange(t *testing.T) {
 	request, _ := http.NewRequest(http.MethodPost, "/api/toggle", nil)
 	request.RemoteAddr = remotePeer
 
-	s.recordPackage(withDeviceName(request, &auth.User{DeviceName: "Tablet"}), activity.Disabled, filepath.Join("library", "A.B.1.var.disabled"))
+	s.recordPackage(withUser(request, &auth.User{DeviceName: "Tablet"}), activity.Disabled, filepath.Join("library", "A.B.1.var.disabled"))
 
 	entry := s.Activity.Entries()[0]
 	if entry.Device != "Tablet" || entry.Package != "A.B.1" {

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"yavam/pkg/models"
 	"yavam/pkg/utils"
 
 	_ "modernc.org/sqlite" // registers the "sqlite" driver
@@ -242,7 +243,8 @@ func (db *DB) GetLibraries() ([]LibraryRow, error) {
 	rows, err := db.conn.Query(`
 		SELECT id, path, COALESCE(label, ''), COALESCE(password_hash, ''), is_public,
 		       allow_view, allow_write, allow_download, allow_bulk_dl,
-		       bundle_limit_enabled, bundle_max_packages, bundle_count_deps, sort_order
+		       bundle_limit_enabled, bundle_max_packages, bundle_count_deps,
+		       is_locked, include_subfolders, last_scanned_at, sort_order
 		FROM libraries
 		ORDER BY sort_order ASC, path ASC
 	`)
@@ -257,7 +259,8 @@ func (db *DB) GetLibraries() ([]LibraryRow, error) {
 		if err := rows.Scan(
 			&l.ID, &l.Path, &l.Label, &l.PasswordHash, &l.IsPublic,
 			&l.AllowView, &l.AllowWrite, &l.AllowDownload, &l.AllowBulkDL,
-			&l.BundleLimitEnabled, &l.BundleMaxPackages, &l.BundleCountDeps, &l.SortOrder,
+			&l.BundleLimitEnabled, &l.BundleMaxPackages, &l.BundleCountDeps,
+			&l.IsLocked, &l.IncludeSubfolders, &l.LastScannedAt, &l.SortOrder,
 		); err != nil {
 			return nil, err
 		}
@@ -367,7 +370,12 @@ func (db *DB) MigrateLibrariesFromConfig(paths []string) error {
 	defer tx.Rollback()
 
 	for _, p := range paths {
-		if _, err := ensureLibrary(tx, p); err != nil {
+		id, err := ensureLibrary(tx, p)
+		if err != nil {
+			return fmt.Errorf("migrate library %q: %w", p, err)
+		}
+		// These libraries predate the per-library settings: see migration 4.
+		if _, err := tx.Exec("UPDATE libraries SET allow_write = 1 WHERE id = ?", id); err != nil {
 			return fmt.Errorf("migrate library %q: %w", p, err)
 		}
 	}
@@ -497,6 +505,18 @@ func (db *DB) GetPackagesByLibraryPath(path string) ([]PackageRow, error) {
 		out = append(out, p)
 	}
 	return out, rows.Err()
+}
+
+// SummarizeLibrary counts the packages of a library.
+func (db *DB) SummarizeLibrary(path string) (models.LibrarySummary, error) {
+	var summary models.LibrarySummary
+	err := db.conn.QueryRow(`
+		SELECT COUNT(*), COALESCE(SUM(p.size_bytes), 0), COALESCE(SUM(p.is_corrupt), 0)
+		FROM packages p
+		JOIN libraries l ON p.library_id = l.id
+		WHERE l.path_norm = ?
+	`, utils.CanonPath(path)).Scan(&summary.Count, &summary.Bytes, &summary.Corrupt)
+	return summary, err
 }
 
 // ── User metadata repository ────────────────────────────────────────────────────

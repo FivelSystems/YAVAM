@@ -26,6 +26,7 @@ export const CardCaption = ({ pkg, hidePackageNames, hideCreatorNames, children 
                 <div className="flex items-center justify-center gap-1.5 text-[13px] leading-[18px] text-soft">
                     <span className={clsx('min-w-0 truncate', hideCreatorNames && HIDDEN_TEXT)}>{pkg.meta.creator || 'Unknown'}</span>
                     <span className="shrink-0 text-muted">v{pkg.meta.version || '1'}</span>
+                    {pkg.libraryName && <span title={`In ${pkg.libraryName}`} className="min-w-0 max-w-[40%] truncate text-accent-text">{pkg.libraryName}</span>}
                 </div>
             </>
         )}

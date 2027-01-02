@@ -53,6 +53,10 @@ func (m *MockAuthService) RedeemPairingCode(code, deviceName, deviceID string) (
 	return "", auth.ErrInvalidPairingCode
 }
 
+func (m *MockAuthService) VerifyPassword(password string) bool { return password == "main-password" }
+
+func (m *MockAuthService) ConsumePairingCode(code string) bool { return code == "ABCD-EFGH" }
+
 func (m *MockAuthService) PairingStatus() auth.PairingStatus { return auth.PairingStatus{} }
 
 func (m *MockAuthService) ListSessions() ([]auth.User, error) {

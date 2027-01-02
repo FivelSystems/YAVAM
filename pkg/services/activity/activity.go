@@ -27,11 +27,13 @@ const (
 	Enabled       Kind = "enabled"
 	Disabled      Kind = "disabled"
 	Deleted       Kind = "deleted"
+	Installed     Kind = "installed"
+	Downloaded    Kind = "downloaded"
 )
 
 var (
 	failures = []Kind{WrongPassword, WrongCode, Refused}
-	kinds    = append([]Kind{Paired, SignedIn, Disconnected, Enabled, Disabled, Deleted}, failures...)
+	kinds    = append([]Kind{Paired, SignedIn, Disconnected, Enabled, Disabled, Deleted, Installed, Downloaded}, failures...)
 )
 
 const (

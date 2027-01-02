@@ -88,7 +88,7 @@ export const SearchBar = () => {
 
         const licenses = Array.from(new Set(packages.map(p => licenseSlug(p.licenseType)))).sort();
 
-        return { creators, types: Array.from(typeSet).sort(), tags: availableTags, licenses };
+        return { creators, types: Array.from(typeSet).sort(), tags: availableTags, licenses, libraries: [...new Set(packages.flatMap(p => p.libraryName ?? []))] };
     }, [packages, availableTags]);
 
     // Publish terms + free text as one query. Free text filters live as typed;

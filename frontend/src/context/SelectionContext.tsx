@@ -1,6 +1,8 @@
 import React, { createContext, useContext } from 'react';
 import { useSelection, SelectionTargetMode } from '../hooks/useSelection';
+import { useFollowFiles } from '../hooks/useFollowFiles';
 import { useFilterContext } from './FilterContext';
+import { usePackageContext } from './PackageContext';
 import { VarPackage } from '../types';
 import { useLibraryKeybind } from './ScreenContext';
 
@@ -27,7 +29,9 @@ const SelectionContext = createContext<SelectionContextType | undefined>(undefin
 
 export const SelectionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const { filteredPkgs, itemsPerPage, goToPage, currentPage } = useFilterContext();
+    const { packages, loading } = usePackageContext();
     const selectionLogic = useSelection(filteredPkgs, itemsPerPage, goToPage, currentPage);
+    useFollowFiles({ packages, isComplete: !loading && packages.length > 0, ...selectionLogic });
 
     // Keybinds
 

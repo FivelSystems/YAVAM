@@ -1,66 +1,85 @@
-import React, { createContext, useContext, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
+import { useBackgroundScans } from '../hooks/useBackgroundScans';
+import { useLibraryAccess } from '../hooks/useLibraryAccess';
+import { useOtherLibraries } from '../hooks/useOtherLibraries';
 import { usePackages } from '../hooks/usePackages';
+import { VarPackage } from '../types';
 import { useLibraryContext } from './LibraryContext';
 import { useKeybindSubscription } from './KeybindContext';
-import { VarPackage, ScanReason, ScanReport, ScanStages } from '../types';
-import { ScanSlots } from '../utils/slotLedger';
 
-interface PackageContextType {
+interface PackageContextType extends ReturnType<typeof usePackages>, Omit<ReturnType<typeof useBackgroundScans>, 'scanInBackground' | 'stopBackgroundScan'> {
+    /** Everything on screen: the open library and those shown together with it. */
     packages: VarPackage[];
-    /** The library `packages` was loaded for; differs from the active library while a switch is loading. */
-    loadedLibraryPath: string;
-    setPackages: React.Dispatch<React.SetStateAction<VarPackage[]>>;
-    filteredPkgs: VarPackage[];
-    setFilteredPkgs: (pkgs: VarPackage[]) => void;
-    availableTags: string[];
-    setAvailableTags: (tags: string[]) => void;
-    loading: boolean;
-    setLoading: (loading: boolean) => void;
-    scanError: string | null;
-
-    /** Whether the grid is held, placed or live relative to the running scan. */
-    scanSlots: ScanSlots;
-
-    /** The running or last scan of the open library. */
-    scanReport: ScanReport | null;
-
-    /** Per-phase progress of the running scan. */
-    scanStages: ScanStages;
-    setScanStages: (stages: ScanStages) => void;
-
-    scanPackages: (reason?: ScanReason) => Promise<void>;
-    cancelScan: (options?: { resetLoading?: boolean }) => Promise<void>;
-
-    /** Bumps the given paths to the front of the Hard Pass queue. */
-    prioritizePackages: (paths: string[]) => void;
-    /** Bumps a single package to the front of the Hard Pass queue. */
-    prioritizePackage: (path: string) => void;
-
-    creatorStatus: Record<string, 'normal' | 'warning' | 'error'>;
-    typeStatus: Record<string, 'normal' | 'warning' | 'error'>;
-    isCancelling: boolean;
+    /** The open library alone. */
+    libraryPackages: VarPackage[];
+    /** Scans the open library and the ones shown together with it. */
+    refresh: () => void;
+    /** Scans one library, whether it is open or not. */
+    scanLibrary: (path: string) => void;
+    stopScanOf: (path: string) => void;
 }
 
 const PackageContext = createContext<PackageContextType | undefined>(undefined);
 
 export const PackageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const { activeLibraryPath } = useLibraryContext();
-    const packageLogic = usePackages(activeLibraryPath);
+    const { activeLibraryPath, shownLibraries, isMixed, nameOf, libraryOf } = useLibraryContext();
+    const { canEdit, isLocked } = useLibraryAccess();
+    const readablePath = isLocked(activeLibraryPath) ? '' : activeLibraryPath;
+    const canScan = canEdit(activeLibraryPath);
+    const open = usePackages(readablePath, { canScan });
+    const { loading, scanPackages, cancelScan, setPackages: setOpenPackages } = open;
 
-    // Keybind: Refresh
+    const otherPaths = useMemo(() => shownLibraries.filter(path => path !== activeLibraryPath), [shownLibraries, activeLibraryPath]);
+    const { otherPackages, updateOtherPackages, reloadOtherLibrary } = useOtherLibraries(otherPaths);
+    const { scanInBackground, stopBackgroundScan, ...backgroundScans } = useBackgroundScans(loading, reloadOtherLibrary);
+
+    /** Keeps the same object for an unchanged package, so its card is not drawn again. */
+    const named = useRef(new WeakMap<VarPackage, VarPackage>());
+    const packages = useMemo(() => {
+        if (!isMixed) return open.packages;
+        const withName = (pkg: VarPackage) => {
+            const libraryName = nameOf(libraryOf(pkg.filePath));
+            const known = named.current.get(pkg);
+            if (known?.libraryName === libraryName) return known;
+            const next = { ...pkg, libraryName };
+            named.current.set(pkg, next);
+            return next;
+        };
+        // A library inside another one is listed by both.
+        const ownPaths = new Set(open.packages.map(pkg => pkg.filePath));
+        return [...open.packages, ...otherPackages.filter(pkg => !ownPaths.has(pkg.filePath))].map(withName);
+    }, [open.packages, otherPackages, isMixed, nameOf, libraryOf]);
+
+    const setPackages = useCallback((update: React.SetStateAction<VarPackage[]>) => {
+        setOpenPackages(update);
+        updateOtherPackages(update);
+    }, [setOpenPackages, updateOtherPackages]);
+
+    const refresh = useCallback(() => {
+        void scanPackages('requested');
+        scanInBackground(otherPaths.filter(canEdit));
+    }, [scanPackages, scanInBackground, otherPaths, canEdit]);
+
+    const scanLibrary = useCallback((path: string) => {
+        if (path === activeLibraryPath) void scanPackages('requested');
+        else scanInBackground([path]);
+    }, [activeLibraryPath, scanPackages, scanInBackground]);
+
+    const stopScanOf = useCallback((path: string) => {
+        if (path === activeLibraryPath) void cancelScan();
+        else stopBackgroundScan(path);
+    }, [activeLibraryPath, cancelScan, stopBackgroundScan]);
+
     useKeybindSubscription('refresh', () => {
-        if (!packageLogic.loading) {
-            packageLogic.scanPackages('requested');
-        }
-    }, [packageLogic.scanPackages, packageLogic.loading]);
+        if (!loading && canScan) refresh();
+    }, [refresh, loading, canScan]);
 
-    // Auto-scan when library changes
     useEffect(() => {
-        packageLogic.scanPackages('opened');
-    }, [activeLibraryPath]);
+        void scanPackages('opened');
+    }, [readablePath]);
 
     return (
-        <PackageContext.Provider value={packageLogic}>
+        <PackageContext.Provider value={{ ...open, ...backgroundScans, packages, libraryPackages: open.packages, setPackages, refresh, scanLibrary, stopScanOf }}>
             {children}
         </PackageContext.Provider>
     );

@@ -16,14 +16,14 @@ func TestScanForPackages_RootError(t *testing.T) {
 	}
 	defer os.RemoveAll(tmpDir)
 
-	_, err = s.ScanForPackages(tmpDir)
+	_, _, err = s.ScanForPackages(tmpDir, Options{})
 	if err != nil {
 		t.Errorf("Expected nil error for valid path, got %v", err)
 	}
 
 	// 2. Test Invalid Path (should return error now)
 	invalidPath := filepath.Join(tmpDir, "does_not_exist")
-	_, err = s.ScanForPackages(invalidPath)
+	_, _, err = s.ScanForPackages(invalidPath, Options{})
 	if err == nil {
 		t.Error("Expected error for non-existent path, got nil (Error was suppressed!)")
 	} else {

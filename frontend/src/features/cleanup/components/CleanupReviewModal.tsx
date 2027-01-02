@@ -4,7 +4,8 @@ import Modal from '../../../components/ui/Modal';
 import { formatBytes } from '../../../utils/format';
 import { RowPrivacy } from '../../library/components/DependencyRow';
 import { folderOf, packageFileId, PlannedRemoval } from '../cleanupFindings';
-import { CLEANUP_KINDS, countOf } from '../kinds';
+import { CLEANUP_KINDS } from '../kinds';
+import { countOf } from '../../../utils/countOf';
 import { MAIN_FOLDER_LABEL } from './KeepRulePicker';
 import { shownFileName } from '../../../utils/shownName';
 

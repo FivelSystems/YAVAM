@@ -7,6 +7,8 @@ export interface SearchVocabulary {
     types: string[];
     tags: string[];
     licenses: string[];
+    /** Only while several libraries are shown together. */
+    libraries?: string[];
 }
 
 export interface Suggestion {
@@ -31,6 +33,7 @@ export const SEARCHABLE_FIELDS: { field: TokenField; hint: string }[] = [
     { field: 'favorite', hint: 'true / false' },
     { field: 'size', hint: '>100mb, 10mb..1gb' },
     { field: 'license', hint: 'cc-by, pc, fc…' },
+    { field: 'library', hint: 'of the ones shown together' },
 ];
 
 const STATUS_VALUES = STATUS_TERMS.map(term => term.value);
@@ -57,6 +60,7 @@ const valuePool = (field: TokenField, vocab: SearchVocabulary): string[] | null 
         case 'favorite': return FAVORITE_VALUES;
         case 'size': return SIZE_TEMPLATES;
         case 'license': return vocab.licenses;
+        case 'library': return vocab.libraries ?? [];
         default: return null;
     }
 };
@@ -95,6 +99,7 @@ export const getSuggestions = (
     // Field-name completions (`cr` → `creator:`).
     const fields: Suggestion[] = SEARCHABLE_FIELDS
         .filter(f => !term || f.field.startsWith(term))
+        .filter(f => f.field !== 'library' || vocab.libraries?.length)
         .map(f => ({
             kind: 'field',
             field: f.field,

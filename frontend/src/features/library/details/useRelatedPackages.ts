@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useLibraryContext } from '../../../context/LibraryContext';
 import { DependencyLocation, VarPackage } from '../../../types';
 import { resolveDependency } from '../../../utils/dependency';
 import { DependencyGroupItem } from '../components/DependencyGroup';
@@ -16,17 +17,23 @@ const uniqueFamilies = (families: string[]) => {
 
 const localItem = (pkg: VarPackage): DependencyGroupItem => ({ pkg, targetId: pkg.filePath });
 
-const absentItem = (id: string, location?: DependencyLocation): DependencyGroupItem => ({
+const absentItem = (id: string, nameOf: (path: string) => string, location?: DependencyLocation): DependencyGroupItem => ({
     missingId: id,
     targetId: id,
-    external: location?.found ? { libraryLabel: location.libraryLabel, isEnabled: location.isEnabled } : undefined,
+    external: location?.found ? { libraryLabel: nameOf(location.libraryPath), isEnabled: location.isEnabled } : undefined,
 });
 
 /**
  * The package's direct dependencies, in declared order, and the packages that use it. Each one is
- * resolved in the open library first and, on desktop, in the other libraries.
+ * resolved in the package's own library first and, on desktop, in the other libraries.
  */
-export const useRelatedPackages = (pkg: VarPackage, packages: VarPackage[]) => {
+export const useRelatedPackages = (pkg: VarPackage, shownPackages: VarPackage[]) => {
+    const { isMixed, libraryOf, nameOf } = useLibraryContext();
+    const packages = useMemo(() => {
+        if (!isMixed) return shownPackages;
+        const ownLibrary = libraryOf(pkg.filePath);
+        return shownPackages.filter(other => libraryOf(other.filePath) === ownLibrary);
+    }, [pkg.filePath, shownPackages, isMixed, libraryOf]);
     const [locations, setLocations] = useState<Record<string, DependencyLocation>>({});
 
     const dependencies = useMemo(() => Object.keys(pkg.meta?.dependencies ?? {})
@@ -54,7 +61,7 @@ export const useRelatedPackages = (pkg: VarPackage, packages: VarPackage[]) => {
 
     return useMemo(() => {
         const toItem = (related: { id: string; pkg?: VarPackage }) =>
-            related.pkg ? localItem(related.pkg) : absentItem(related.id, locations[related.id]);
+            related.pkg ? localItem(related.pkg) : absentItem(related.id, nameOf, locations[related.id]);
         return { dependencies: dependencies.map(toItem), dependents: dependents.map(toItem) };
-    }, [dependencies, dependents, locations]);
+    }, [dependencies, dependents, locations, nameOf]);
 };

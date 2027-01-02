@@ -149,6 +149,15 @@ func (s *SimpleTokenAuthService) RedeemPairingCode(code, deviceName, deviceID st
 	return token, nil
 }
 
+// ConsumePairingCode uses up the outstanding code without opening a session. It
+// proves that whoever sent it can see the screen of the computer.
+func (s *SimpleTokenAuthService) ConsumePairingCode(code string) bool {
+	submitted := hashPairingCode(code)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.consumePairingCode(submitted)
+}
+
 // consumePairingCode reports whether submitted matches the live code. A match
 // destroys the code; the failure that reaches MaxPairingFailures destroys it
 // too. Callers must hold s.mu for writing.

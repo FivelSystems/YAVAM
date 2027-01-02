@@ -8,6 +8,8 @@ import (
 	"sync"
 	"yavam/pkg/cache"
 	"yavam/pkg/models"
+	"yavam/pkg/scanner"
+	"yavam/pkg/utils"
 )
 
 // activeScan holds state for the currently-running three-phase scan so that
@@ -70,26 +72,49 @@ func (s *defaultLibraryService) ScanFull(
 	onAnalysisDone func([]PackageAnalysis),
 	onStage func(ScanStageProgress),
 ) error {
-	rawPkgs, err := s.scanner.ScanForPackages(rootPath)
+	rawPkgs, isComplete, err := s.scanner.ScanForPackages(rootPath, s.scanOptions(rootPath))
 	if err != nil {
 		return err
 	}
 
 	orc := &scanOrchestrator{
-		thumbCache:     s.thumbCache,
-		db:             s.db,
-		libraryPath:    rootPath,
-		bumpPaths:      make(chan priorityRequest, 64),
-		onDiscovered:   onDiscovered,
-		onScanned:      onScanned,
-		onAnalysisDone: onAnalysisDone,
-		onStage:        onStage,
+		thumbCache:            s.thumbCache,
+		db:                    s.db,
+		libraryPath:           rootPath,
+		isEnumerationComplete: isComplete,
+		bumpPaths:             make(chan priorityRequest, 64),
+		onDiscovered:          onDiscovered,
+		onScanned:             onScanned,
+		onAnalysisDone:        onAnalysisDone,
+		onStage:               onStage,
 	}
 
 	s.active.register(orc)
 	defer s.active.release()
 
 	return orc.runThreePhase(ctx, rawPkgs)
+}
+
+// scanOptions reads which part of the library its owner wants in YAVAM.
+func (s *defaultLibraryService) scanOptions(libraryPath string) scanner.Options {
+	return scanner.Options{TopLevelOnly: !s.includesSubfolders(libraryPath)}
+}
+
+func (s *defaultLibraryService) includesSubfolders(libraryPath string) bool {
+	if s.db == nil {
+		return true
+	}
+	libraries, err := s.db.GetLibraries()
+	if err != nil {
+		return true
+	}
+	target := utils.CanonPath(libraryPath)
+	for _, library := range libraries {
+		if utils.CanonPath(library.Path) == target {
+			return library.IncludeSubfolders
+		}
+	}
+	return true
 }
 
 // Prioritize appends the given paths behind the current priority set of the

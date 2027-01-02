@@ -1,6 +1,6 @@
 import { VarPackage } from '../types';
 
-interface NamePrivacy {
+export interface NamePrivacy {
     hidePackageNames: boolean;
     hideCreatorNames: boolean;
 }

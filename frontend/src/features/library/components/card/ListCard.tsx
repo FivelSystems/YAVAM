@@ -35,6 +35,7 @@ export const ListCard = ({ pkg, source, revealClassName, isOpen, isChecked, isSe
                 <div className="flex items-center text-[13px] leading-[18px] text-soft">
                     <span className={clsx('min-w-0 truncate', rest.hideCreatorNames && HIDDEN_TEXT)}>{pkg.meta.creator || 'Unknown'}</span>
                     <span className="shrink-0 whitespace-pre">{` · v${pkg.meta.version || '1'} · ${formatBytes(pkg.size)}`}</span>
+                    {pkg.libraryName && <span className="min-w-0 truncate whitespace-pre text-accent-text">{` · ${pkg.libraryName}`}</span>}
                 </div>
             </div>
             {isHealthy

@@ -28,7 +28,7 @@ describe('fetchWithAuth 401 handling', () => {
 
         await Promise.all([
             fetchWithAuth('/api/packages'),
-            fetchWithAuth('/api/library/counts'),
+            fetchWithAuth('/api/library/summaries'),
             fetchWithAuth('/api/contents'),
         ]);
 

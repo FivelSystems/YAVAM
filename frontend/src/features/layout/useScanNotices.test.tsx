@@ -14,6 +14,7 @@ const stages: ScanStages = { discovery: { current: 9, total: 9, done: true }, sc
 let scan: { packages: unknown[]; scanReport: ScanReport | null; scanSlots: { phase: string } };
 
 vi.mock('../../context/PackageContext', () => ({ usePackageContext: () => ({ ...scan, scanStages: stages, scanPackages, cancelScan }) }));
+vi.mock('../../context/LibraryContext', () => ({ useLibraryContext: () => ({ nameOf: (path: string) => path.split('/').pop() }) }));
 vi.mock('../../context/FilterContext', () => ({ useFilterContext: () => ({ setSearchQuery }) }));
 vi.mock('../../context/ScreenContext', () => ({ useScreenContext: () => ({ screen: 'library', setScreen }) }));
 

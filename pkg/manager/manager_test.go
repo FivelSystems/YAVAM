@@ -107,7 +107,8 @@ func testManagerWithDB(t *testing.T) (*Manager, func()) {
 		config:   &MockConfigService{cfg: &config.Config{}},
 		DataPath: tempDir,
 	}
-	return m, func() { db.Close(); os.RemoveAll(tempDir) }
+	m.Jobs = m.newJobQueue()
+	return m, func() { m.Jobs.Close(); db.Close(); os.RemoveAll(tempDir) }
 }
 
 // TestLibraryCRUDViaManager covers AddLibrary, GetLibraries, RemoveLibrary, SetLibraries

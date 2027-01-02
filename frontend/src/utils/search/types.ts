@@ -27,7 +27,8 @@ export type TokenField =
     | 'size'
     | 'rating'
     | 'favorite'
-    | 'license';
+    | 'license'
+    | 'library';
 
 export interface SearchToken {
     field: TokenField;

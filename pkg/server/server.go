@@ -13,10 +13,8 @@ import (
 	"sync"
 	"time"
 	"yavam/pkg/manager"
-	"yavam/pkg/models"
 	"yavam/pkg/services/activity"
 	"yavam/pkg/services/auth"
-	"yavam/pkg/services/config"
 	"yavam/pkg/services/library"
 	"yavam/pkg/updater"
 	"yavam/pkg/utils"
@@ -37,14 +35,19 @@ type Server struct {
 	Activity *activity.Journal // what other devices did; optional
 
 	// SSE Clients
-	clients   map[chan string]bool
+	clients   map[chan string]*auth.User // who is behind each open event stream
 	clientsMu sync.Mutex
 
 	// Scan Management
 	scanMu     sync.Mutex
 	scanCancel context.CancelFunc
+	scanOwner  string // the session whose scan runs
 
 	scanWg sync.WaitGroup
+
+	opened  openedLibraries
+	unlocks unlockThrottles
+	bundles bundleTickets
 
 	tickets                *eventTicketStore
 	ticketsInit            sync.Once
@@ -85,7 +88,7 @@ func NewServer(ctx context.Context, m *manager.Manager, authService auth.AuthSer
 		onRestore: onRestore,
 		assets:    assets,
 		version:   version,
-		clients:   make(map[chan string]bool),
+		clients:   make(map[chan string]*auth.User),
 		tickets:   newEventTicketStore(time.Now),
 
 		machineNames:   machineHostNames(),
@@ -160,41 +163,6 @@ func (s *Server) corsMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-// BroadcastScanEvent wraps data in the shared models.ScanEvent envelope so
-// clients can ignore events for a library they are not viewing.
-func (s *Server) BroadcastScanEvent(libraryPath, eventType string, data interface{}) {
-	s.Broadcast(eventType, models.ScanEvent{LibraryPath: libraryPath, Payload: data})
-}
-
-// Broadcast sends a message to all connected SSE clients
-func (s *Server) Broadcast(eventType string, data interface{}) {
-	s.clientsMu.Lock()
-	defer s.clientsMu.Unlock()
-
-	if len(s.clients) == 0 {
-		return
-	}
-
-	payload := map[string]interface{}{
-		"event": eventType,
-		"data":  data,
-	}
-	jsonBytes, err := json.Marshal(payload)
-	if err != nil {
-		fmt.Printf("Error marshalling broadcast: %v\n", err)
-		return
-	}
-	msg := fmt.Sprintf("data: %s\n\n", string(jsonBytes))
-
-	for clientChan := range s.clients {
-		select {
-		case clientChan <- msg:
-		default:
-			// Drop message if channel is full to prevent blocking
-		}
-	}
-}
-
 // Start listens on bindHost:port. bindHost is the already-resolved host (see
 // config.ResolveBindHost), for example "0.0.0.0" for all interfaces.
 func (s *Server) Start(bindHost, port string, libraries []string) error {
@@ -216,9 +184,14 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 		w.Header().Set("Cache-Control", "no-cache")
 		w.Header().Set("Connection", "keep-alive")
 
+		user, err := s.auth.CheckToken(sessionToken)
+		if err != nil {
+			s.writeError(w, "Invalid or Expired Token", http.StatusUnauthorized)
+			return
+		}
 		clientChan := make(chan string, 1000) // Increase buffer
 		s.clientsMu.Lock()
-		s.clients[clientChan] = true
+		s.clients[clientChan] = user
 		s.clientsMu.Unlock()
 
 		defer func() {
@@ -265,18 +238,7 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 	})))
 
 	// Scan Cancel Endpoint
-	mux.Handle("/api/scan/cancel", s.AuthMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		s.scanMu.Lock()
-		if s.scanCancel != nil {
-			s.scanCancel()
-		}
-		s.scanMu.Unlock()
-
-		// Wait for completion
-		s.scanWg.Wait()
-
-		json.NewEncoder(w).Encode(map[string]bool{"success": true})
-	})))
+	mux.Handle("/api/scan/cancel", s.AuthMiddleware(http.HandlerFunc(s.handleScanCancel)))
 
 	// Rate Limiter for Login: 5 attempts per minute
 	loginLimiter := NewRateLimiter(5, 1*time.Minute)
@@ -386,7 +348,7 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 	})))
 
 	// Library Counts Endpoint
-	mux.Handle("/api/library/counts", s.AuthMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	mux.Handle("/api/library/summaries", s.AuthMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "POST" {
 			s.writeError(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
@@ -399,21 +361,19 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 			return
 		}
 
-		// Security Check: Ensure all requested paths are allowed?
-		// Actually, if client requests counts for arbitrary path, it might be info leak.
-		// We should validate each path against s.libraries?
-		// Or trust Manager? Manager gets counts for whatever path.
-		// Let's validate.
-		for _, lib := range req.Libraries {
-			if err := s.manager.ValidatePath(lib); err != nil {
-				s.writeError(w, "Access denied: Invalid library path", 403)
+		libraries := make([]string, 0, len(req.Libraries))
+		for _, path := range req.Libraries {
+			refusal := s.refusalAt(userOf(r), path, viewPackages)
+			if refusal == nil {
+				libraries = append(libraries, path)
+			} else if refusal.code != codeLibraryLocked {
+				s.writeRefusal(w, refusal)
 				return
 			}
 		}
 
-		counts := s.manager.GetLibraryCounts(req.Libraries)
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(counts)
+		json.NewEncoder(w).Encode(s.manager.SummarizeLibraries(libraries))
 	})))
 
 	// Verify Endpoint
@@ -446,87 +406,20 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 		}
 
 		// Broadcast revoked event to force clients to logout immediately
+		s.SessionEnded(req.ID)
 		s.Broadcast("auth:revoked", map[string]string{"id": req.ID})
 
 		json.NewEncoder(w).Encode(map[string]bool{"success": true})
 	})))
 
-	mux.Handle("/api/packages", s.AuthMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-		w.Header().Set("Pragma", "no-cache")
-		w.Header().Set("Expires", "0")
-		w.Header().Set("Content-Type", "application/json")
-
-		// Allow client to request a specific library, default to activePath
-		targetPath := r.URL.Query().Get("path")
-
-		if targetPath == "" {
-			s.writeError(w, "No library path selected", 400)
-			return
-		}
-
-		// Refused before the running scan is cancelled and without a scan:error
-		// broadcast, so one bad request cannot disturb every connected client.
-		if !s.manager.IsConfiguredLibrary(targetPath) {
-			s.logRefusal(libraryRefusalPrefix+utils.SanitizeForLog(targetPath), fmt.Sprintf("Access denied. Target is not a configured library: %s", utils.SanitizeForLog(targetPath)))
-			s.writeError(w, "Access denied to this library path", 403)
-			return
-		}
-
-		// Cancel previous scan if running (wait for it)
-		s.scanMu.Lock()
-		if s.scanCancel != nil {
-			s.scanCancel()
-		}
-		s.scanMu.Unlock()
-		s.scanWg.Wait()
-
-		s.scanMu.Lock()
-		// Wrap request context but allow manual cancellation
-		ctx, cancel := context.WithCancel(r.Context())
-		s.scanCancel = cancel
-		s.scanMu.Unlock()
-
-		s.scanWg.Add(1)
-		defer s.scanWg.Done()
-
-		libraryPath, _ := s.manager.ResolveLibrary(targetPath)
-		var pkgs []models.VarPackage
-		err := s.manager.ScanFull(
-			ctx,
-			targetPath,
-			// Phase 1 — Light Pass: file discovered
-			func(pkg models.VarPackage) {
-				pkgs = append(pkgs, pkg)
-				s.BroadcastScanEvent(libraryPath, "package:discovered", pkg)
-			},
-			// Phase 2 — Hard Pass: full metadata
-			func(pkg models.VarPackage) {
-				s.BroadcastScanEvent(libraryPath, "package:scanned", pkg)
-			},
-			// Phase 3 — Link Pass: batch analysis
-			func(analyses []library.PackageAnalysis) {
-				s.BroadcastScanEvent(libraryPath, "scan:analysis:complete", analyses)
-			},
-			// Stage progress
-			func(sp library.ScanStageProgress) {
-				s.BroadcastScanEvent(libraryPath, "scan:stage", sp)
-			},
-		)
-		if errors.Is(err, context.Canceled) {
-			return
-		}
-		if err != nil {
-			s.BroadcastScanEvent(libraryPath, "scan:error", err.Error())
-			s.writeError(w, err.Error(), 500)
-			return
-		}
-
-		// Notify completion so frontend stops spinner
-		s.BroadcastScanEvent(libraryPath, "scan:complete", true)
-
-		json.NewEncoder(w).Encode(pkgs)
-	})))
+	mux.Handle("/api/packages", s.AuthMiddleware(http.HandlerFunc(s.handleScan)))
+	mux.Handle("/api/library/packages", s.AuthMiddleware(http.HandlerFunc(s.handleLibraryPackages)))
+	mux.Handle("/api/actions/plan", s.AuthMiddleware(http.HandlerFunc(s.handleActionPlan)))
+	mux.Handle("/api/actions/start", s.AuthMiddleware(http.HandlerFunc(s.handleActionStart)))
+	mux.Handle("/api/actions/download", s.AuthMiddleware(http.HandlerFunc(s.handleActionDownload)))
+	mux.HandleFunc("/api/bundle", s.handleBundle)
+	mux.Handle("/api/jobs", s.AuthMiddleware(http.HandlerFunc(s.handleJobs)))
+	mux.Handle("/api/library/unlock", s.AuthMiddleware(http.HandlerFunc(s.handleLibraryUnlock)))
 
 	// Disk Space Endpoint
 	mux.Handle("/api/disk-space", s.AuthMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -539,15 +432,7 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 			s.writeError(w, "No library path selected", 400)
 			return
 		}
-
-		if targetPath == "" {
-			s.writeError(w, "No library path selected", 400)
-			return
-		}
-
-		// Security: Ensure targetPath is in allowed libraries
-		if err := s.manager.ValidatePath(targetPath); err != nil {
-			s.writeError(w, "Access denied", 403)
+		if !s.permits(w, r, viewPackages, targetPath) {
 			return
 		}
 
@@ -569,14 +454,7 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 			return
 		}
 
-		// If activePath is empty and filePath is not in libraries, this might fail blindly or allow if logic is flawed.
-		// If activePath is empty, strings.HasPrefix check for it might behave oddly?
-		// strings.HasPrefix("anything", "") is TRUE.
-		// So we MUST check if activePath is empty before allowing based on it.
-
-		// Security Check
-		if err := s.manager.ValidatePath(filePath); err != nil {
-			s.writeError(w, "Access denied", 403)
+		if !s.permits(w, r, viewPackages, filePath) {
 			return
 		}
 
@@ -587,7 +465,7 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 		}
 
 		w.Header().Set("Content-Type", "image/jpeg")
-		w.Header().Set("Cache-Control", "public, max-age=86400")
+		w.Header().Set("Cache-Control", "private, max-age=86400")
 		w.Write(thumbData)
 	})))
 
@@ -604,9 +482,7 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 			return
 		}
 
-		// Security Check
-		if err := s.manager.ValidatePath(req.FilePath); err != nil {
-			s.writeError(w, "Access denied", 403)
+		if !s.permits(w, r, viewPackages, req.FilePath) {
 			return
 		}
 
@@ -622,44 +498,24 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 
 	// Config Endpoint
 	mux.Handle("/api/config", s.AuthMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == "POST" {
-			// Update Config
-			var req map[string]interface{}
-			if !s.decodeJSONBody(w, r, &req) {
-				return
-			}
-
-			err := s.manager.UpdateConfig(func(cfg *config.Config) {
-				// Update Public Access
-				if val, ok := req["publicAccess"]; ok {
-					if v, ok := val.(bool); ok {
-						cfg.PublicAccess = v
-					}
-				}
-			})
-
-			if err != nil {
-				s.writeError(w, "Failed to update config: "+err.Error(), 500)
-				return
-			}
-
-			w.WriteHeader(http.StatusOK)
-			json.NewEncoder(w).Encode(map[string]bool{"success": true})
+		if r.Method != http.MethodGet {
+			s.writeError(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-
-		// GET Request
+		libraries := s.librariesFor(userOf(r))
+		paths := make([]string, 0, len(libraries))
+		for _, library := range libraries {
+			paths = append(paths, library.Path)
+		}
 		cfg := s.manager.GetConfig()
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"webMode": true,
-			// config.json's own Libraries field is stale (zeroed post-SQLite
-			// migration); the DB is the source of truth, same as App.GetConfig
-			// already does for the desktop bridge.
-			"libraries":    s.manager.GetLibraries(),
-			"version":      s.version,
-			"publicAccess": cfg.PublicAccess,
-			"setupDone":    cfg.SetupDone,
+			"webMode":         true,
+			"libraries":       paths,
+			"librarySettings": libraries,
+			"version":         s.version,
+			"publicAccess":    cfg.PublicAccess,
+			"setupDone":       cfg.SetupDone,
 		})
 	})))
 
@@ -696,6 +552,10 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 		targetLib := req.LibraryPath
 		if targetLib == "" {
 			s.writeError(w, "Library path is required", 400)
+			return
+		}
+
+		if !s.permits(w, r, changePackages, req.FilePath) {
 			return
 		}
 
@@ -805,16 +665,7 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 			return
 		}
 
-		// Security Check
-		// Ensure targetLib is allowed library
-		if err := s.manager.ValidatePath(targetLib); err != nil {
-			s.writeError(w, "Security violation: Invalid library", 403)
-			return
-		}
-
-		// Ensure file path is allowed (redundant if checking parent, but safer)
-		if err := s.manager.ValidatePath(req.FilePath); err != nil {
-			s.writeError(w, "Security violation: Invalid file path", 403)
+		if !s.permits(w, r, changePackages, targetLib, req.FilePath) {
 			return
 		}
 
@@ -845,8 +696,12 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 			return
 		}
 
+		if !s.permits(w, r, changePackages, destPath) || !s.permits(w, r, downloadPackages, req.FilePaths...) {
+			return
+		}
+
 		collisions, err := s.manager.CopyPackagesToLibrary(req.FilePaths, destPath, req.Overwrite, func(current, total int, filename string, status string) {
-			s.Broadcast("install-progress", map[string]interface{}{
+			s.SendToSession(sessionID(userOf(r)), "install-progress", map[string]interface{}{
 				"current":  current,
 				"total":    total,
 				"filename": filename,
@@ -892,9 +747,7 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 			return
 		}
 
-		// Security Check
-		if err := s.manager.ValidatePath(targetPath); err != nil {
-			s.writeError(w, "Access denied: Invalid library path", 403)
+		if !s.permits(w, r, viewPackages, targetPath) {
 			return
 		}
 
@@ -935,28 +788,17 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 
 	// Custom File Serving Logic
 	mux.Handle("/files/", s.AuthMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Expected format: /files/encodedpath OR /files/?path=... (cleaner to key off valid paths)
-		// Simplest: The frontend requests the file by partial path, but we need to know WHICH library.
-		// Actually, the package struct usually contains "filePath". In web mode, we might need to send absolute path?
-		// If we send absolute path, we just check if it starts with any of allowed libraries.
-
-		// relPath := strings.TrimPrefix(r.URL.Path, "/files/")
-		// Warning: This implies the client sends relative path?
-		// Or if the client sends "/files/C:/Users/..." unescaped?
-		// Let's assume the client might send a query param or we map it.
-		// Better: frontend constructs url like `/files/?path=${pkg.filePath}`
-
 		targetFile := r.URL.Query().Get("path")
 		if targetFile == "" {
-			// Fallback to URL path logic if query is missing (legacy)
-			// But stripping prefix from absolute path is messy.
 			http.NotFound(w, r)
 			return
 		}
 
-		// Security Check: targetFile must be inside one of the libraries
-		if err := s.manager.ValidatePath(targetFile); err != nil {
-			s.writeError(w, "Access denied: File not in allowed libraries", 403)
+		if !s.permits(w, r, downloadPackages, targetFile) {
+			return
+		}
+		if _, isPackage := utils.PackageIdentity(filepath.Base(targetFile)); !isPackage {
+			s.writeError(w, messageLibraryDenied, http.StatusForbidden)
 			return
 		}
 

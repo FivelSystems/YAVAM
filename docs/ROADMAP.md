@@ -40,6 +40,7 @@ Every capability carries a status, shown in its header and the tables below:
 | 🔨 | [SQLite foundation + card rework](roadmap/sqlite-foundation.md) | 2.0 | Foundational. Finishing the P0 regression below. |
 | 🔨 | [Smart search + sidebar redesign](roadmap/search.md) | 2.0 | Search bar, filters and navigation menu are on `main`; the creator view is next. |
 | 🔨 | [Appearance & themes](roadmap/theming.md) | 1.4, 2.0 | The new look, themes and theme editor ship in 1.4. |
+| 🔨 | [Advanced library management](roadmap/library-management.md) | 1.4 | Names, rules per library, libraries shown together, background work. |
 | 🔨 | Update channels (Stable/Unstable) | — | Off-roadmap; landed on `main`, verifying. See [RELEASING.md](RELEASING.md). |
 
 ## Next
@@ -49,7 +50,6 @@ In this order; the single steps are tracked in
 
 | Status | Capability | Targets | Notes |
 |---|---|---|---|
-| 📋 | [Advanced library management](roadmap/library-management.md) | 2.0 | Security-sensitive; needs a review. |
 | 📋 | [Pocket system + action modal](roadmap/pockets.md) | 2.0 | Centralises every bulk action; high risk. |
 | 📋 | [Hub integration + Discover + Cleanup](roadmap/hub-cleanup.md) | 2.0 | Builds on pockets. A first Cleanup screen is on `main`. |
 | 📋 | [Favourites, ratings, license filter](roadmap/ratings-favorites.md) | 2.0 | Thin layer on the same DB. |

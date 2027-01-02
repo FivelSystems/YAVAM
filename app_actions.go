@@ -1,0 +1,69 @@
+package main
+
+import (
+	"github.com/wailsapp/wails/v2/pkg/runtime"
+
+	"yavam/pkg/models"
+	"yavam/pkg/services/actions"
+	"yavam/pkg/services/jobs"
+)
+
+// connectManager passes on what changes in the background to whoever it concerns.
+func (a *App) connectManager() {
+	a.manager.OnJobsChanged = func(owner string) {
+		if owner == jobs.Host {
+			runtime.EventsEmit(a.ctx, "jobs:changed", a.manager.Jobs.List(jobs.Host))
+			return
+		}
+		a.server.JobsChanged(owner)
+	}
+	a.manager.OnLibraryChanged = func(libraryPath string) {
+		runtime.EventsEmit(a.ctx, "library:changed", models.ScanEvent{LibraryPath: libraryPath})
+		a.server.LibraryContentChanged(libraryPath)
+	}
+}
+
+// PlanAction works out what a bulk action would do, without doing it.
+func (a *App) PlanAction(request actions.Request) (*actions.Plan, error) {
+	return a.manager.PlanAction(a.manager.HostViewer(), request)
+}
+
+// StartAction runs a bulk action for the copies the user confirmed and returns
+// the job.
+func (a *App) StartAction(request actions.Request, confirmed []string) (string, error) {
+	return a.manager.StartAction(a.manager.HostViewer(), request, confirmed, nil)
+}
+
+// SaveAsZip asks where to save the packages and returns the job, or "" if the
+// user changed their mind.
+func (a *App) SaveAsZip(request actions.Request, confirmed []string) (string, error) {
+	bundle, err := a.manager.PrepareBundle(a.manager.HostViewer(), request, confirmed)
+	if err != nil {
+		return "", err
+	}
+	target, err := a.askWhereToSave(bundle.Name)
+	if err != nil || target == "" {
+		return "", err
+	}
+	return a.manager.SaveBundle(jobs.Host, bundle, target, ""), nil
+}
+
+// GetJobs returns the jobs started at this computer.
+func (a *App) GetJobs() []jobs.Status {
+	return a.manager.Jobs.List(jobs.Host)
+}
+
+// GetUnfinishedJobs returns what would be cut off if YAVAM closed now, including
+// the jobs of other devices.
+func (a *App) GetUnfinishedJobs() []jobs.Status {
+	return a.manager.Jobs.Unfinished()
+}
+
+// StopJob ends a job after undoing the file it is working on.
+func (a *App) StopJob(id string) error { return a.manager.Jobs.Stop(jobs.Host, id) }
+
+// ContinueJob does what an ended job left undone.
+func (a *App) ContinueJob(id string) error { return a.manager.Jobs.Continue(jobs.Host, id) }
+
+// DismissJob forgets an ended job.
+func (a *App) DismissJob(id string) { a.manager.Jobs.Dismiss(jobs.Host, id) }

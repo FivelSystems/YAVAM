@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, HTMLMotionProps } from 'framer-motion';
 import { CloseButton } from './CloseButton';
@@ -13,6 +13,8 @@ interface ModalProps extends Omit<HTMLMotionProps<"div">, "title"> {
     description?: string;
     size?: ModalSize;
     showCloseButton?: boolean;
+    /** The content brings its own padding and scrolling. */
+    isFlush?: boolean;
     children: React.ReactNode;
     footer?: React.ReactNode;
 }
@@ -32,11 +34,13 @@ const Modal = ({
     description,
     size = 'md',
     showCloseButton = true,
+    isFlush = false,
     children,
     footer,
     className,
     ...props
 }: ModalProps) => {
+    const titleId = useId();
 
     // Lock body scroll
     useEffect(() => {
@@ -81,6 +85,9 @@ const Modal = ({
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.95, y: 20 }}
                         transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby={title ? titleId : undefined}
                         className={clsx(
                             "bg-surface shadow-floating overflow-hidden flex flex-col relative z-50 w-full",
                             size === 'full' ? sizeClasses.full : `rounded-3xl max-h-[90vh] ${sizeClasses[size]}`,
@@ -93,7 +100,7 @@ const Modal = ({
                             <div className="flex items-center justify-between px-5 sm:px-7 pt-5 pb-3 shrink-0">
                                 {title && (
                                     <div>
-                                        <h2 className="text-2xl font-semibold text-content">{title}</h2>
+                                        <h2 id={titleId} className="text-2xl font-semibold text-content">{title}</h2>
                                         {description && <p className="text-sm text-soft mt-1">{description}</p>}
                                     </div>
                                 )}
@@ -105,15 +112,16 @@ const Modal = ({
 
                         {/* Scrollable Content */}
                         <div className={clsx(
-                            "flex-1 overflow-y-auto custom-scrollbar",
-                            size === 'full' ? "p-0" : "px-5 sm:px-7 py-4"
+                            "flex-1 min-h-0",
+                            !isFlush && "overflow-y-auto custom-scrollbar",
+                            !isFlush && size !== 'full' && "px-5 sm:px-7 py-4"
                         )}>
                             {children}
                         </div>
 
                         {/* Footer */}
                         {footer && (
-                            <div className="px-5 sm:px-7 py-4 border-t border-line/60 shrink-0 flex items-center justify-end gap-3">
+                            <div className="px-5 sm:px-7 py-4 border-t border-line/60 shrink-0 flex flex-wrap items-center justify-end gap-3">
                                 {footer}
                             </div>
                         )}

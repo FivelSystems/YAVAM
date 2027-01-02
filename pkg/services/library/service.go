@@ -38,13 +38,27 @@ type LibraryService interface {
 
 	// ── Read Operations ───────────────────────────────────────────────────────
 
-	GetCounts(libraries []string) map[string]int
+	// Summarize reads the index, not the folders. Unknown libraries are left out.
+	Summarize(libraries []string) map[string]models.LibrarySummary
 	GetPackageContents(pkgPath string) ([]models.PackageContent, error)
 	GetThumbnail(pkgPath string) ([]byte, error)
 
 	// GetCachedPackages returns a library's packages reconstructed from the DB
 	// index for instant (cache-first) grid paint, before a fresh scan reconciles.
-	GetCachedPackages(libraryPath string) ([]models.VarPackage, error)
+	// Packages inside excludedFolders are left out, and nothing is compared with them.
+	GetCachedPackages(libraryPath string, excludedFolders ...string) ([]models.VarPackage, error)
+
+	// IndexedPackages is GetCachedPackages without the analysis of every package.
+	IndexedPackages(libraryPath string, excludedFolders ...string) ([]models.VarPackage, error)
+
+	// ListFiles lists the package files of a library from the disk. isComplete is
+	// false if a part of it could not be read.
+	ListFiles(libraryPath string) (files []models.VarPackage, isComplete bool, err error)
+
+	// Reindex updates the index for single files after an action changed them, so
+	// that no full scan is needed. Paths may name files that appeared, changed,
+	// were enabled or disabled, or are gone.
+	Reindex(libraryPath string, paths []string) error
 
 	// LocateDependencies resolves dependency/dependent ids to the library holding
 	// each, so the details panel can label and jump to cross-library packages.

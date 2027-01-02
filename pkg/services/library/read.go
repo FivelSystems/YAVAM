@@ -6,12 +6,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 	"yavam/pkg/database"
 	"yavam/pkg/models"
+	"yavam/pkg/utils"
 )
 
 // GetPackageContents scans a .var file and returns a list of its displayable contents
@@ -176,7 +178,36 @@ func (s *defaultLibraryService) GetThumbnail(pkgPath string) ([]byte, error) {
 // graph and runs the SAME LinkPass a live scan uses, so cached and freshly
 // scanned analysis (duplicates, orphans, missing deps) are identical. Returns
 // (nil, nil) when persistence is unavailable or the library is unscanned.
-func (s *defaultLibraryService) GetCachedPackages(libraryPath string) ([]models.VarPackage, error) {
+func (s *defaultLibraryService) GetCachedPackages(libraryPath string, excludedFolders ...string) ([]models.VarPackage, error) {
+	pkgs, err := s.IndexedPackages(libraryPath, excludedFolders...)
+	if err != nil || len(pkgs) == 0 {
+		return pkgs, err
+	}
+	analyses := AnalyzePackages(pkgs, s.db)
+	byPath := make(map[string]PackageAnalysis, len(analyses))
+	for _, a := range analyses {
+		byPath[a.FilePath] = a
+	}
+	for i := range pkgs {
+		if a, ok := byPath[pkgs[i].FilePath]; ok {
+			pkgs[i].MissingDeps = a.MissingDeps
+			pkgs[i].IsDuplicate = a.IsDuplicate
+			pkgs[i].IsExactDuplicate = a.IsExactDuplicate
+			pkgs[i].IsRemovable = a.IsRemovable
+			pkgs[i].ReferencedBy = a.ReferencedBy
+			pkgs[i].ObsoletedBy = a.ObsoletedBy
+		}
+	}
+	return pkgs, nil
+}
+
+func (s *defaultLibraryService) ListFiles(libraryPath string) ([]models.VarPackage, bool, error) {
+	return s.scanner.ScanForPackages(libraryPath, s.scanOptions(libraryPath))
+}
+
+// IndexedPackages reads packages, what they depend on and the user's ratings from
+// the index.
+func (s *defaultLibraryService) IndexedPackages(libraryPath string, excludedFolders ...string) ([]models.VarPackage, error) {
 	if s.db == nil || libraryPath == "" {
 		return nil, nil
 	}
@@ -204,6 +235,9 @@ func (s *defaultLibraryService) GetCachedPackages(libraryPath string) ([]models.
 	pkgs := make([]models.VarPackage, 0, len(rows))
 	for _, r := range rows {
 		p := rowToPackage(r, libraryPath)
+		if isInsideAny(p.FilePath, excludedFolders) {
+			continue
+		}
 		if ds := declaredByKey[strings.ToLower(r.PackageKey)]; len(ds) > 0 {
 			m := make(map[string]interface{}, len(ds))
 			for _, d := range ds {
@@ -217,23 +251,16 @@ func (s *defaultLibraryService) GetCachedPackages(libraryPath string) ([]models.
 		}
 		pkgs = append(pkgs, p)
 	}
+	return pkgs, nil
+}
 
-	analyses := AnalyzePackages(pkgs, s.db)
-	byPath := make(map[string]PackageAnalysis, len(analyses))
-	for _, a := range analyses {
-		byPath[a.FilePath] = a
-	}
-	for i := range pkgs {
-		if a, ok := byPath[pkgs[i].FilePath]; ok {
-			pkgs[i].MissingDeps = a.MissingDeps
-			pkgs[i].IsDuplicate = a.IsDuplicate
-			pkgs[i].IsExactDuplicate = a.IsExactDuplicate
-			pkgs[i].IsRemovable = a.IsRemovable
-			pkgs[i].ReferencedBy = a.ReferencedBy
-			pkgs[i].ObsoletedBy = a.ObsoletedBy
+func isInsideAny(path string, folders []string) bool {
+	for _, folder := range folders {
+		if utils.IsInsideFolder(path, folder) {
+			return true
 		}
 	}
-	return pkgs, nil
+	return false
 }
 
 // rowToPackage reconstructs a VarPackage from a stored index row. The absolute
@@ -282,16 +309,20 @@ func unmarshalStringSlice(s string) []string {
 	return out
 }
 
-func (s *defaultLibraryService) GetCounts(libraries []string) map[string]int {
-	results := make(map[string]int)
-
-	// This was concurrent in manager
-	// We can keep it concurrent or simple sequential since it's just calling scanner.CountPackages
-	for _, lib := range libraries {
-		c, _ := s.scanner.CountPackages(lib)
-		results[lib] = c
+func (s *defaultLibraryService) Summarize(libraries []string) map[string]models.LibrarySummary {
+	summaries := make(map[string]models.LibrarySummary, len(libraries))
+	if s.db == nil {
+		return summaries
 	}
-	return results
+	for _, path := range libraries {
+		summary, err := s.db.SummarizeLibrary(path)
+		if err != nil {
+			log.Printf("[Library] Could not summarize a library: %v", err)
+			continue
+		}
+		summaries[path] = summary
+	}
+	return summaries
 }
 
 func titleCase(s string) string {

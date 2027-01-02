@@ -26,7 +26,7 @@ func TestGuestSuppliedPathIsSanitisedBeforeValidation(t *testing.T) {
 	s, logs := startAuthServer(t, &MockAuthService{validToken: "valid"}, &config.Config{Libraries: []string{"C:/Allowed"}, PublicAccess: true})
 	hostile := "C:/Secrets\r\n[12:00:00] forged" + string(rune(0x200B)) + string(rune(0x202E))
 
-	route := "/api/packages?path=" + url.QueryEscape(hostile)
+	route := "/api/library/packages?path=" + url.QueryEscape(hostile)
 	for _, headers := range []map[string]string{nil, {"Authorization": "Bearer valid"}} {
 		if w := do(s, http.MethodGet, route, "", loopbackPeer, headers); w.Code != http.StatusForbidden {
 			t.Fatalf("expected 403, got %d", w.Code)

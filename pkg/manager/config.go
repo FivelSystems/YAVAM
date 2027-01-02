@@ -1,8 +1,12 @@
 package manager
 
 import (
+	"errors"
 	"fmt"
 	"log"
+	"path/filepath"
+
+	"yavam/pkg/database"
 )
 
 // Library CRUD — all operations delegate to the SQLite DB.
@@ -43,11 +47,34 @@ func (m *Manager) AddLibrary(path string) error {
 	return m.db.UpsertLibrary(path)
 }
 
+// AddFolder adds a readable folder as a new library under a name of its own.
+func (m *Manager) AddFolder(path, label string) error {
+	if err := requireFolder(path); err != nil {
+		return err
+	}
+	path = filepath.Clean(path)
+	if m.IsConfiguredLibrary(path) {
+		return database.ErrLibraryExists
+	}
+	if err := m.AddLibrary(path); err != nil {
+		return err
+	}
+	added, _ := m.LibraryAt(path)
+	added.Label = label
+	if err := m.UpdateLibrary(added); err != nil {
+		return errors.Join(err, m.RemoveLibrary(path))
+	}
+	return nil
+}
+
 // RemoveLibrary removes a library and all its associated package records, and
 // stops any scan still running on it.
 func (m *Manager) RemoveLibrary(path string) error {
 	if m.db == nil {
 		return fmt.Errorf("database not available")
+	}
+	if m.Jobs.Uses(path) {
+		return ErrLibraryBusy
 	}
 	if err := m.db.DeleteLibrary(path); err != nil {
 		return err

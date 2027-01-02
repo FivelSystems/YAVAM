@@ -8,12 +8,12 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
 
 	"yavam/pkg/database"
 	"yavam/pkg/models"
 	"yavam/pkg/services/config"
+	"yavam/pkg/services/jobs"
 	"yavam/pkg/services/library"
 	"yavam/pkg/services/system"
 	"yavam/pkg/utils"
@@ -29,6 +29,12 @@ type Manager struct {
 	config   config.ConfigService
 	scans    scanRegistry
 
+	// Jobs is all long work on packages.
+	Jobs *jobs.Queue
+	// OnJobsChanged and OnLibraryChanged tell the interface. Set them before use.
+	OnJobsChanged    func(owner string)
+	OnLibraryChanged func(libraryPath string)
+
 	// cleanupMu keeps two cleanups from each deleting the copy the other keeps.
 	cleanupMu sync.Mutex
 }
@@ -43,6 +49,7 @@ func (m *Manager) UpdateConfig(fn func(*config.Config)) error {
 
 // Close cleans up resources including the database connection.
 func (m *Manager) Close() error {
+	m.Jobs.Close()
 	if m.db != nil {
 		if err := m.db.Close(); err != nil {
 			log.Printf("[Manager] DB close error: %v", err)
@@ -79,6 +86,7 @@ func NewManager(sys system.SystemService, lib library.LibraryService, cfg config
 		config:   cfg,
 		DataPath: dataPath,
 	}
+	m.Jobs = m.newJobQueue()
 
 	// Imports the library list left in config.json by builds that predate the
 	// database; the DB is the only home of the list from then on.
@@ -95,6 +103,14 @@ func NewManager(sys system.SystemService, lib library.LibraryService, cfg config
 	}
 
 	return m
+}
+
+func (m *Manager) newJobQueue() *jobs.Queue {
+	return jobs.NewQueue(func(owner string) {
+		if m.OnJobsChanged != nil {
+			m.OnJobsChanged(owner)
+		}
+	})
 }
 
 // ScanFull runs the three-phase scan and delegates to LibraryService.
@@ -138,8 +154,7 @@ func (m *Manager) ResolveLibrary(path string) (string, bool) {
 	best, bestLength := "", -1
 	for _, library := range m.GetLibraries() {
 		canonLibrary := utils.CanonPath(library)
-		contains := target == canonLibrary || strings.HasPrefix(target, canonLibrary+string(os.PathSeparator))
-		if contains && len(canonLibrary) > bestLength {
+		if utils.IsInsideFolder(target, canonLibrary) && len(canonLibrary) > bestLength {
 			best, bestLength = library, len(canonLibrary)
 		}
 	}
@@ -165,8 +180,8 @@ func (m *Manager) GetPackageContents(pkgPath string) ([]models.PackageContent, e
 
 // GetCachedPackages returns a library's packages from the DB index for instant
 // (cache-first) grid paint, before a background scan reconciles with disk.
-func (m *Manager) GetCachedPackages(libraryPath string) ([]models.VarPackage, error) {
-	return m.library.GetCachedPackages(libraryPath)
+func (m *Manager) GetCachedPackages(libraryPath string, excludedFolders ...string) ([]models.VarPackage, error) {
+	return m.library.GetCachedPackages(libraryPath, excludedFolders...)
 }
 
 // LocateDependencies resolves dependency/dependent ids to the library holding each.
@@ -220,23 +235,7 @@ func (m *Manager) ValidatePath(path string) error {
 	if path == "" {
 		return fmt.Errorf("path is empty")
 	}
-	cleanTarget := utils.CanonPath(path)
-
-	libs := m.GetLibraries()
-	allowed := false
-	for _, lib := range libs {
-		cleanLib := utils.CanonPath(lib)
-		if cleanTarget == cleanLib {
-			allowed = true
-			break
-		}
-		if strings.HasPrefix(cleanTarget, cleanLib+string(os.PathSeparator)) {
-			allowed = true
-			break
-		}
-	}
-
-	if !allowed {
+	if _, isInside := m.ResolveLibrary(path); !isInside {
 		return ErrPathNotAllowed
 	}
 	return nil
@@ -404,8 +403,8 @@ func (m *Manager) IsConfigured() bool {
 	return m.config.IsConfigured()
 }
 
-func (m *Manager) GetLibraryCounts(libraries []string) map[string]int {
-	return m.library.GetCounts(libraries)
+func (m *Manager) SummarizeLibraries(libraries []string) map[string]models.LibrarySummary {
+	return m.library.Summarize(libraries)
 }
 
 type DiskSpaceInfo struct {

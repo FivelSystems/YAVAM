@@ -8,7 +8,6 @@ declare global {
                 App: {
                     ScanPackages(path: string): Promise<void>;
                     CancelScan(): Promise<void>;
-                    GetLibraryCounts(paths: string[]): Promise<Record<string, number>>;
                     GetPackageThumbnail(filePath: string): Promise<string>;
                     GetPackageContents(filePath: string): Promise<any[]>;
                     GetPackageContents(filePath: string): Promise<any[]>;

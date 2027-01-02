@@ -1,3 +1,4 @@
+import { ReactNode } from 'react';
 import clsx from 'clsx';
 import { AnimatePresence } from 'framer-motion';
 import { Toast, ToastBody } from '../../components/ui/Toast';
@@ -5,8 +6,8 @@ import { useToasts } from '../../context/ToastContext';
 import { useMenuNames } from '../../hooks/useMenuNames';
 import { ScanToastBody } from './ScanToast';
 
-/** Messages appear beside the navigation, above the page numbers and the selection bar. */
-export const ToastContainer = () => {
+/** Messages, and below them the running work given as children, appear beside the navigation, above the page numbers and the selection bar. */
+export const ToastContainer = ({ children }: { children?: ReactNode }) => {
     const { toasts, removeToast } = useToasts();
     const { hasNames } = useMenuNames();
 
@@ -26,6 +27,8 @@ export const ToastContainer = () => {
                     return <Toast key={toast.id} toast={toast} onRemove={removeToast}><Body toast={toast} onRemove={removeToast} /></Toast>;
                 })}
             </AnimatePresence>
+            {/* A dialog already has all the attention, and its buttons are where this would be. */}
+            <div className="contents [body:has([aria-modal=true])_&]:hidden">{children}</div>
         </div>
     );
 };

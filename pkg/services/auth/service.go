@@ -71,6 +71,12 @@ type AuthService interface {
 	// RedeemPairingCode consumes a pairing code and returns a session token
 	RedeemPairingCode(code, deviceName, deviceID string) (string, error)
 
+	// VerifyPassword checks the admin password without opening a session
+	VerifyPassword(password string) bool
+
+	// ConsumePairingCode uses up a pairing code without opening a session
+	ConsumePairingCode(code string) bool
+
 	// PairingStatus reports whether a pairing code is outstanding, never the code itself
 	PairingStatus() PairingStatus
 }

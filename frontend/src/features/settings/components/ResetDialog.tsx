@@ -3,6 +3,7 @@ import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 import Modal from '../../../components/ui/Modal';
 import { describeBackendError } from '../../../utils/passwordRules';
+import { BlockedNote, useUnfinishedJobs } from '../../jobs/BlockedNote';
 import { SettingError } from './SettingRow';
 
 const CONFIRMATION_WORD = 'reset';
@@ -16,6 +17,7 @@ export const ResetDialog = ({ isOpen, onClose }: ResetDialogProps) => {
     const [typed, setTyped] = useState('');
     const [error, setError] = useState('');
     const [isResetting, setIsResetting] = useState(false);
+    const jobs = useUnfinishedJobs(isOpen);
 
     const close = () => {
         setTyped('');
@@ -45,7 +47,7 @@ export const ResetDialog = ({ isOpen, onClose }: ResetDialogProps) => {
             footer={
                 <>
                     <Button variant="secondary" onClick={close}>Cancel</Button>
-                    <Button variant="dangerFill" onClick={reset} loading={isResetting} disabled={typed.trim().toLowerCase() !== CONFIRMATION_WORD}>Erase and restart</Button>
+                    <Button variant="dangerFill" onClick={reset} loading={isResetting} disabled={jobs.length > 0 || typed.trim().toLowerCase() !== CONFIRMATION_WORD}>Erase and restart</Button>
                 </>
             }
         >
@@ -57,6 +59,7 @@ export const ResetDialog = ({ isOpen, onClose }: ResetDialogProps) => {
                     <span>Type <b className="text-content">{CONFIRMATION_WORD}</b> to confirm.</span>
                     <Input value={typed} onChange={event => setTyped(event.target.value)} autoComplete="off" spellCheck={false} />
                 </label>
+                <BlockedNote jobs={jobs} />
                 {error && <SettingError>{error}</SettingError>}
             </div>
         </Modal>

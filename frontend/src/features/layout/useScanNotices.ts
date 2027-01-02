@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { useFilterContext } from '../../context/FilterContext';
+import { useLibraryContext } from '../../context/LibraryContext';
 import { usePackageContext } from '../../context/PackageContext';
 import { useScreenContext } from '../../context/ScreenContext';
 import { useToasts } from '../../context/ToastContext';
 import { ScanReport } from '../../types';
-import { libraryName } from '../../utils/libraryName';
 import { describeScanProblem } from '../../utils/scanProgress';
 
 const SCAN_TOAST_ID = 'scan';
@@ -23,6 +23,7 @@ const describeTotal = ({ total, isFirst }: ScanReport): string =>
 /** Announces the running scan in one toast and turns that toast into the result. */
 export const useScanNotices = () => {
     const { packages, scanReport, scanSlots, scanPackages } = usePackageContext();
+    const { nameOf } = useLibraryContext();
     const { setSearchQuery } = useFilterContext();
     const { screen, setScreen } = useScreenContext();
     const { showToast, removeToast } = useToasts();
@@ -36,7 +37,7 @@ export const useScanNotices = () => {
         if (!scanReport || !isRunning || isToldOnPage) return;
         const announce = () => {
             wasAnnounced.current = true;
-            showToast({ id: SCAN_TOAST_ID, type: 'progress', isScan: true, message: `Scanning ${libraryName(scanReport.library)}` });
+            showToast({ id: SCAN_TOAST_ID, type: 'progress', isScan: true, message: `Scanning ${nameOf(scanReport.library)}` });
         };
         if (scanReport.reason === 'requested') {
             announce();
@@ -54,7 +55,7 @@ export const useScanNotices = () => {
         const clear = () => removeToast(SCAN_TOAST_ID);
         if (!scanReport) return clear();
 
-        const name = libraryName(scanReport.library);
+        const name = nameOf(scanReport.library);
         const scanAgain = () => { void scanPackages('requested'); };
         const say = (toast: Omit<Parameters<typeof showToast>[0], 'id'>) => showToast({ id: SCAN_TOAST_ID, ...toast });
 

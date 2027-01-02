@@ -147,4 +147,16 @@ CREATE TABLE dependencies (
 CREATE INDEX idx_dependencies_dep_family ON dependencies(dependency_family);
 CREATE INDEX idx_dependencies_dependent  ON dependencies(dependent_key);
 `,
+	// Version 4 — library settings become effective.
+	//
+	// Until now every signed-in device could change packages in every library,
+	// whatever allow_write said, so existing libraries keep that and only new ones
+	// start without it. last_scanned_at is the end of the last scan that read the
+	// whole library; 0 means its index cannot be trusted to be complete.
+	`
+ALTER TABLE libraries ADD COLUMN is_locked          BOOLEAN NOT NULL DEFAULT 0;
+ALTER TABLE libraries ADD COLUMN include_subfolders BOOLEAN NOT NULL DEFAULT 1;
+ALTER TABLE libraries ADD COLUMN last_scanned_at    INTEGER NOT NULL DEFAULT 0;
+UPDATE libraries SET allow_write = 1;
+`,
 }
