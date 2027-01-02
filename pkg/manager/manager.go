@@ -236,6 +236,9 @@ func (m *Manager) InstallPackage(files []string, vamPath string, onProgress func
 	if err := m.ValidatePath(vamPath); err != nil {
 		return nil, err
 	}
+	if err := m.requireAdding(vamPath); err != nil {
+		return nil, err
+	}
 	installed, err := m.library.Install(files, vamPath, false, func(c, t int, f string) {
 		if onProgress != nil {
 			onProgress(c, t)
@@ -348,6 +351,9 @@ func (m *Manager) CopyPackagesToLibrary(filePaths []string, destLibPath string, 
 		return nil, err
 	}
 	if err := m.ValidatePaths(filePaths); err != nil {
+		return nil, err
+	}
+	if err := m.requireAdding(destLibPath); err != nil {
 		return nil, err
 	}
 	fmt.Printf("[Manager] CopyPackagesToLibrary called. Overwrite: %v, Count: %d\n", overwrite, len(filePaths))

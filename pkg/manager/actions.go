@@ -104,6 +104,13 @@ func (m *Manager) PlanAction(viewer Viewer, request actions.Request) (*actions.P
 	if err := m.addOffers(catalog, request); err != nil {
 		return nil, err
 	}
+	if request.Mode == actions.Install {
+		for _, target := range request.Targets {
+			if m.PauseOf(target).IsRefused {
+				catalog.PauseAdding(target)
+			}
+		}
+	}
 	return catalog.Build(request)
 }
 

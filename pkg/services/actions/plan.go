@@ -47,6 +47,8 @@ const (
 	SkippedByUser   Reason = "skipped"
 	StillUsed       Reason = "used" // others depend on it; see Users
 	NotPermitted    Reason = "not-permitted"
+	// AddingPaused means that the game would not load packages from this library.
+	AddingPaused    Reason = "adding-paused"
 	OnlyFromCreator Reason = "from-creator"
 	// NotOffered means that the Hub does not hand out this very file for free (any more).
 	NotOffered Reason = "not-offered"

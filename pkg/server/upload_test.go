@@ -92,6 +92,22 @@ func TestUpload_RejectsOtherExtensionsWithoutCreatingFiles(t *testing.T) {
 	}
 }
 
+func TestUpload_RefusedWhereTheGameLoadsNothing(t *testing.T) {
+	folder := t.TempDir()
+	s := startUploadTestServer(t, folder)
+	for _, name := range []string{"AddonPackages", "Custom", "Saves"} {
+		if err := os.Mkdir(filepath.Join(folder, name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if status := postUpload(t, s, folder, "A.Look.1.var"); status != http.StatusConflict {
+		t.Errorf("status %d", status)
+	}
+	if got := listDir(t, folder); len(got) != 3 {
+		t.Errorf("files were added: %v", got)
+	}
+}
+
 func TestUpload_OneInvalidFileRejectsWholeRequest(t *testing.T) {
 	library := t.TempDir()
 	s := startUploadTestServer(t, library)

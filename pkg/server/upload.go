@@ -55,7 +55,7 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !s.permits(w, r, changePackages, targetPath) {
+	if !s.permits(w, r, changePackages, targetPath) || !s.acceptsPackages(w, targetPath) {
 		return
 	}
 
@@ -182,7 +182,6 @@ func libraryIdentities(libraryPath string, options scanner.Options) (map[string]
 	}
 	return identities, nil
 }
-
 
 // saveUpload creates the destination exclusively and removes it again if the
 // copy fails, so no partial file is left behind.

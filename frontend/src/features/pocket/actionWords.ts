@@ -36,6 +36,7 @@ export const REASONS: Record<CopyReason, string> = {
     skipped: 'Skipped by you',
     used: 'Used by others',
     'not-permitted': 'Not allowed here',
+    'adding-paused': 'Adding is paused here',
     'from-creator': 'Get it from its creator',
     'not-offered': 'Not on the VaM Hub at no cost right now',
     'own-files': 'Used by your own files',

@@ -702,7 +702,7 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 			return
 		}
 
-		if !s.permits(w, r, changePackages, destPath) || !s.permits(w, r, downloadPackages, req.FilePaths...) {
+		if !s.permits(w, r, changePackages, destPath) || !s.permits(w, r, downloadPackages, req.FilePaths...) || !s.acceptsPackages(w, destPath) {
 			return
 		}
 

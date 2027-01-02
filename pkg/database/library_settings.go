@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 
 	"yavam/pkg/utils"
 )
@@ -64,6 +66,32 @@ func (db *DB) MoveLibrary(from, to string) error {
 		`UPDATE libraries SET path = ?, path_norm = ?, last_scanned_at = 0 WHERE path_norm = ?`,
 		to, target, utils.CanonPath(from),
 	)
+}
+
+// FoldersNamed returns the folders with this name, below the top of the library, that
+// hold packages. They are relative to the library, with forward slashes.
+func (db *DB) FoldersNamed(libraryID int64, name string) ([]string, error) {
+	rows, err := db.conn.Query(
+		`SELECT rel_path FROM packages WHERE library_id = ? AND INSTR(LOWER(rel_path), ?) > 0`,
+		libraryID, "/"+strings.ToLower(name)+"/",
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var folders []string
+	for rows.Next() {
+		var relPath string
+		if err := rows.Scan(&relPath); err != nil {
+			return nil, err
+		}
+		parts := strings.Split(relPath, "/")
+		at := slices.IndexFunc(parts[1:], func(part string) bool { return strings.EqualFold(part, name) })
+		if folder := strings.Join(parts[:at+2], "/"); at >= 0 && !slices.Contains(folders, folder) {
+			folders = append(folders, folder)
+		}
+	}
+	return folders, rows.Err()
 }
 
 // MarkLibraryScanned records whether the index of a library is complete.

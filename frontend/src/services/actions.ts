@@ -5,7 +5,7 @@ import type { OwnFilesState, OwnUse } from './ownFiles';
 export type ActionMode = 'enable' | 'disable' | 'delete' | 'install' | 'download';
 /** `locked` copies cannot take part, `available` ones exist as well but nobody asked to touch them. */
 export type CopyState = 'run' | 'skip' | 'locked' | 'available';
-export type CopyReason = '' | 'already-there' | 'already-enabled' | 'already-disabled' | 'corrupt' | 'skipped' | 'used' | 'not-permitted' | 'from-creator' | 'not-offered' | 'own-files' | 'own-files-unread';
+export type CopyReason = '' | 'already-there' | 'already-enabled' | 'already-disabled' | 'corrupt' | 'skipped' | 'used' | 'not-permitted' | 'adding-paused' | 'from-creator' | 'not-offered' | 'own-files' | 'own-files-unread';
 
 export interface PlannedPackage {
     filePath: string;

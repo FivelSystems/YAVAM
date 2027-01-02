@@ -55,6 +55,7 @@ type Library struct {
 
 type library struct {
 	models.Library
+	isPaused bool
 	packages []*Package
 	own      []*Package
 	byKey    map[string][]*Package

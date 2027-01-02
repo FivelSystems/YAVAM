@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"yavam/pkg/manager"
 	"yavam/pkg/models"
 	"yavam/pkg/services/auth"
 	"yavam/pkg/utils"
@@ -25,6 +26,7 @@ const (
 const (
 	codeLibraryLocked = "library-locked"
 	codeNotPermitted  = "not-permitted"
+	codeAddingPaused  = "adding-paused"
 
 	messageLibraryDenied = "Access denied to this library path"
 	messageLibraryLocked = "This library is locked"
@@ -143,6 +145,16 @@ func (s *Server) writeRefusal(w http.ResponseWriter, refusal *accessRefusal) {
 		"message": refusal.message,
 		"code":    refusal.code,
 	})
+}
+
+// acceptsPackages answers the request with a refusal and returns false if the game
+// would not load packages from the library.
+func (s *Server) acceptsPackages(w http.ResponseWriter, libraryPath string) bool {
+	if !s.manager.PauseOf(libraryPath).IsRefused {
+		return true
+	}
+	s.writeRefusal(w, &accessRefusal{status: http.StatusConflict, code: codeAddingPaused, message: manager.ErrAddingPaused.Error()})
+	return false
 }
 
 // closedFoldersIn returns the libraries inside libraryPath that user cannot see

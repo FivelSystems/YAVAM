@@ -11,10 +11,12 @@ import (
 )
 
 const (
-	executable     = "VaM.exe"
-	packagesFolder = "AddonPackages"
-	customFolder   = "Custom"
-	savesFolder    = "Saves"
+	// PackagesFolder is the only folder the game loads packages from.
+	PackagesFolder = "AddonPackages"
+
+	executable   = "VaM.exe"
+	customFolder = "Custom"
+	savesFolder  = "Saves"
 )
 
 // Kind is what a folder is to the game.
@@ -27,7 +29,7 @@ const (
 	Game Kind = "game"
 	// Content is, or lies in, the folders of a game that hold the user's own files.
 	Content Kind = "content"
-	// Above is the folder directly around a game.
+	// Above is a folder around a game.
 	Above Kind = "above"
 	// Scenes holds own files like a game does, but there is no game.
 	Scenes Kind = "scenes"
@@ -105,7 +107,7 @@ func look(path string) Check {
 	}
 	if game, place := gameAround(path); game != "" {
 		switch {
-		case strings.EqualFold(place, packagesFolder):
+		case strings.EqualFold(place, PackagesFolder):
 			return Check{Kind: Fine}
 		case strings.EqualFold(place, customFolder), strings.EqualFold(place, savesFolder):
 			return refuse(Content, packagesOf(game))
@@ -129,6 +131,24 @@ func look(path string) Check {
 	return Check{Kind: Fine}
 }
 
+// Around is the answer for a folder in which these AddonPackages folders were found,
+// at any depth. Those that do not belong to a game do not count.
+func Around(packageFolders []string) Check {
+	var found []string
+	for _, folder := range packageFolders {
+		if isGame(filepath.Dir(folder)) {
+			found = append(found, folder)
+		}
+	}
+	switch len(found) {
+	case 0:
+		return Check{Kind: Fine}
+	case 1:
+		return refuse(Above, found[0])
+	}
+	return refuse(Above, "")
+}
+
 func refuse(kind Kind, suggestion string) Check {
 	advice := " Choose a folder with .var files."
 	if suggestion != "" {
@@ -141,7 +161,7 @@ func isGame(folder string) bool {
 	if info, err := os.Stat(filepath.Join(folder, executable)); err == nil && info.Mode().IsRegular() {
 		return true
 	}
-	return isFolder(filepath.Join(folder, packagesFolder)) && isFolder(filepath.Join(folder, customFolder)) && isFolder(filepath.Join(folder, savesFolder))
+	return isFolder(filepath.Join(folder, PackagesFolder)) && isFolder(filepath.Join(folder, customFolder)) && isFolder(filepath.Join(folder, savesFolder))
 }
 
 // gameAround returns the nearest game that path lies in, and the name of the game's
@@ -176,7 +196,7 @@ func gamesIn(path string) []string {
 }
 
 func packagesOf(game string) string {
-	if folder := filepath.Join(game, packagesFolder); isFolder(folder) {
+	if folder := filepath.Join(game, PackagesFolder); isFolder(folder) {
 		return folder
 	}
 	return ""
