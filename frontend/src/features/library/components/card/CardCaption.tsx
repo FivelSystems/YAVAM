@@ -2,9 +2,11 @@ import { ReactNode } from 'react';
 import clsx from 'clsx';
 import { VarPackage } from '../../../../types';
 
+export type CaptionedPackage = Pick<VarPackage, 'fileName' | 'libraryName'> & { meta: Pick<VarPackage['meta'], 'packageName' | 'creator' | 'version'> };
+
 interface CardCaptionProps {
     /** Without it the space is kept and nothing is written. */
-    pkg?: VarPackage;
+    pkg?: CaptionedPackage;
     hidePackageNames: boolean;
     hideCreatorNames: boolean;
     children?: ReactNode;

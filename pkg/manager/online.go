@@ -1,0 +1,176 @@
+package manager
+
+import (
+	"context"
+	"errors"
+	"log"
+	"os"
+	"path/filepath"
+	"time"
+
+	"yavam/pkg/hub"
+	"yavam/pkg/services/actions"
+	"yavam/pkg/services/config"
+	"yavam/pkg/services/discover"
+	"yavam/pkg/services/jobs"
+	"yavam/pkg/utils"
+)
+
+// onlinePlanLimit bounds how long a plan waits for the Hub.
+const onlinePlanLimit = 2 * time.Minute
+
+// ErrOnlineOff is returned for anything that would contact the Hub before the
+// person at the computer allowed it.
+var ErrOnlineOff = errors.New("looking online is turned off")
+
+// packageSource is where the files of online packages come from.
+type packageSource interface {
+	discover.Hub
+	Download(ctx context.Context, id string, part *os.File, progress func(received int64)) error
+	TryAgain()
+}
+
+// online is everything that needs the Hub. Nothing in it runs before it is asked.
+type online struct {
+	source  packageSource
+	service *discover.Service
+}
+
+func newOnline(source packageSource) *online {
+	return &online{source: source, service: discover.NewService(source)}
+}
+
+// IsOnline reports whether YAVAM may contact the Hub.
+func (m *Manager) IsOnline() bool {
+	return m.config != nil && m.config.Get().OnlineEnabled
+}
+
+// SetOnline lets YAVAM contact the Hub, or stops that.
+func (m *Manager) SetOnline(isEnabled bool) error {
+	return m.UpdateConfig(func(cfg *config.Config) { cfg.OnlineEnabled = isEnabled })
+}
+
+func (m *Manager) onlineCatalogFor(viewer Viewer) (*actions.Catalog, error) {
+	if !m.IsOnline() {
+		return nil, ErrOnlineOff
+	}
+	return m.catalogFor(viewer)
+}
+
+// BrowseOnline returns one page of online packages.
+func (m *Manager) BrowseOnline(ctx context.Context, viewer Viewer, query discover.Query) (discover.Page, error) {
+	catalog, err := m.onlineCatalogFor(viewer)
+	if err != nil {
+		return discover.Page{}, err
+	}
+	return m.online.service.Browse(ctx, catalog, query)
+}
+
+// CountOnline says how much a library could get online.
+func (m *Manager) CountOnline(ctx context.Context, viewer Viewer, library string) (discover.Counts, error) {
+	catalog, err := m.onlineCatalogFor(viewer)
+	if err != nil {
+		return discover.Counts{}, err
+	}
+	return m.online.service.Counts(ctx, catalog, library)
+}
+
+// DescribeOnline returns everything about one online package.
+func (m *Manager) DescribeOnline(ctx context.Context, viewer Viewer, library, id string) (discover.Detail, error) {
+	catalog, err := m.onlineCatalogFor(viewer)
+	if err != nil {
+		return discover.Detail{}, err
+	}
+	return m.online.service.Detail(ctx, catalog, library, id)
+}
+
+// FindMissing says where the dependencies can be had that a package's library
+// lacks. Only with isOnline is the Hub asked.
+func (m *Manager) FindMissing(ctx context.Context, viewer Viewer, path string, isOnline bool) ([]discover.Needed, error) {
+	if isOnline && !m.IsOnline() {
+		return nil, ErrOnlineOff
+	}
+	catalog, err := m.catalogFor(viewer)
+	if err != nil {
+		return nil, err
+	}
+	return m.online.service.FindMissing(ctx, catalog, path, isOnline)
+}
+
+// TryHubAgain is for when the user does not want to wait after a failure.
+func (m *Manager) TryHubAgain() { m.online.source.TryAgain() }
+
+// addOffers tells the catalog about the online packages of a request. Only an
+// installation depends on the Hub; anything else goes on without it.
+func (m *Manager) addOffers(catalog *actions.Catalog, request actions.Request) error {
+	if !m.IsOnline() {
+		if request.Mode == actions.Install && len(request.Offers) > 0 && len(request.Paths) == 0 {
+			return ErrOnlineOff
+		}
+		return nil
+	}
+	if request.Mode == actions.Delete {
+		catalog.AddOffers(m.online.service.KnownOffers(catalog.IDsAt(request.Paths)))
+	}
+	if len(request.Offers) == 0 {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), onlinePlanLimit)
+	defer cancel()
+	isInstalling := request.Mode == actions.Install
+	offers, err := m.online.service.Offers(ctx, catalog, request.Offers, isInstalling && request.IncludeDependencies)
+	if err != nil {
+		if isInstalling {
+			return err
+		}
+		log.Printf("[Manager] Planning without online packages: %v", err)
+	}
+	catalog.AddOffers(offers)
+	return nil
+}
+
+// downloadItem gets a package from the Hub.
+func (m *Manager) downloadItem(row *actions.Row, c *actions.Copy) jobs.Item {
+	target := filepath.Join(c.Library, row.Package.FileName)
+	if c.Replaces != "" {
+		target = c.Replaces
+	}
+	id := row.Package.Online.ID
+	return jobs.Item{
+		Name: row.Package.FileName, Key: target, Size: c.Size, Changes: target,
+		Run: func(ctx context.Context, progress func(int64)) error {
+			if !m.IsOnline() {
+				return jobs.Because(jobs.Offline, ErrOnlineOff)
+			}
+			return m.writePackage(c, target, func(part *os.File) error {
+				return hubTrouble(ctx, m.online.source.Download(ctx, id, part, progress))
+			})
+		},
+	}
+}
+
+func hubTrouble(ctx context.Context, err error) error {
+	switch {
+	case err == nil || ctx.Err() != nil:
+		return err
+	case errors.Is(err, hub.ErrUnreachable):
+		return jobs.Because(jobs.Offline, err)
+	case errors.Is(err, hub.ErrNotOffered):
+		return jobs.Because(jobs.Gone, err)
+	case errors.Is(err, hub.ErrDamaged):
+		return jobs.Because(jobs.Damaged, err)
+	}
+	return err
+}
+
+// writePackage makes the file of a planned copy. An unreadable file in its place
+// goes to the Recycle Bin once the new one is complete.
+func (m *Manager) writePackage(c *actions.Copy, target string, write func(part *os.File) error) error {
+	if _, err := os.Lstat(utils.ToggledPackagePath(target)); err == nil {
+		return jobs.Because(jobs.Taken, errors.New("the package is already there"))
+	}
+	if c.Replaces == "" {
+		return jobs.WriteNew(target, write)
+	}
+	return jobs.WriteInPlaceOf(target, write, func() error { return m.deleteUnchanged(c.Replaces, c.ReplacesSize) })
+}

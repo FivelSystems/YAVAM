@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"yavam/pkg/database"
+	"yavam/pkg/hub"
 	"yavam/pkg/models"
 	"yavam/pkg/services/config"
 	"yavam/pkg/services/jobs"
@@ -29,6 +30,7 @@ type Manager struct {
 	config   config.ConfigService
 	scans    scanRegistry
 	index    indexCache
+	online   *online
 
 	// Jobs is all long work on packages.
 	Jobs *jobs.Queue
@@ -86,6 +88,7 @@ func NewManager(sys system.SystemService, lib library.LibraryService, cfg config
 		db:       db,
 		config:   cfg,
 		DataPath: dataPath,
+		online:   newOnline(hub.NewCatalogue()),
 	}
 	m.Jobs = m.newJobQueue()
 

@@ -18,7 +18,7 @@ export interface PlannedPackage {
     isEnabled: boolean;
     isCorrupt: boolean;
     /** Only for packages that are not on this computer yet. */
-    online?: { resourceId: string; imageUrl: string; canDownload: boolean };
+    online?: { id: string; resourceId: number; imageUrl: string; canDownload: boolean };
 }
 
 /** A package that depends on another one. */
@@ -86,7 +86,7 @@ export interface ActionPlan {
 export interface ActionRequest {
     mode: ActionMode | 'look';
     paths: string[];
-    /** Resource ids of packages that can be downloaded. */
+    /** Names of packages that can be downloaded, such as `Creator.Name.3`. */
     offers: string[];
     targets: string[];
     /** The targets that were ticked, as opposed to those the packages came from. */

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useMemo, useState } from 'react';
 import { useKeybindSubscription } from './KeybindContext';
 
-export type Screen = 'library' | 'cleanup' | 'settings';
+export type Screen = 'library' | 'discover' | 'cleanup' | 'settings';
 
 interface ScreenContextType {
     screen: Screen;

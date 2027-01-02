@@ -24,6 +24,7 @@ const ENTRIES: SettingEntry[] = [
     { section: 'privacy', title: 'Blur', words: 'strength images' },
     { section: 'privacy', title: 'Hide package names too' },
     { section: 'privacy', title: 'Hide creator names too' },
+    { section: 'privacy', title: 'Look for packages online', words: 'discover hub internet web download', isHostOnly: true },
     { section: 'libraries', title: 'Your libraries', words: 'folder path addonpackages add remove order', isHostOnly: true },
     { section: 'web-server', title: 'Run the web server', words: 'remote phone tablet browser network lan address url', isHostOnly: true },
     { section: 'web-server', title: 'Activity', words: 'log history wrong password refused connections', isHostOnly: true },

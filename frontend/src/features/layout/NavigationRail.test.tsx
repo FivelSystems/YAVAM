@@ -17,6 +17,12 @@ vi.mock('../../context/LibraryContext', () => ({
 }));
 vi.mock('../../context/PackageContext', () => ({ usePackageContext: () => ({ scanReport: null }) }));
 vi.mock('../pocket/PocketContext', () => ({ usePocket: () => fakePocket }));
+vi.mock('../discover/DiscoverContext', () => ({
+    useOnlineCategories: () => {
+        const [type, setType] = useState('');
+        return { isActive: (candidate: string) => candidate === type, isShowingAll: !type, showAll: () => setType(''), pick: setType };
+    },
+}));
 const openWindow = vi.fn();
 vi.mock('../library-manager/LibraryWindowContext', () => ({ useLibraryWindow: () => ({ window: null, open: openWindow }) }));
 
@@ -81,12 +87,12 @@ describe('NavigationRail', () => {
         expect(query).toBe('creator:someone');
     });
 
-    it.each(['Creators', 'Discover'])('marks %s as coming soon and does nothing when pressed', label => {
+    it('marks a planned screen as coming soon and does nothing when pressed', () => {
         query = 'type:scene';
         renderRail();
-        const planned = button(`${label}, coming soon`);
+        const planned = button('Creators, coming soon');
         expect(planned.getAttribute('aria-disabled')).toBe('true');
-        expect(planned.title).toBe(`${label}: coming soon`);
+        expect(planned.title).toBe('Creators: coming soon');
         fireEvent.click(planned);
         expect(query).toBe('type:scene');
     });
@@ -174,6 +180,20 @@ describe('NavigationRail', () => {
         fireEvent.click(button(label));
         expect(isPressed(label)).toBe(true);
         expect(button('Cleanup').getAttribute('aria-current')).toBeNull();
+    });
+
+    it('picks categories for what is online while Discover is open, apart from those of the library', () => {
+        query = 'type:scene';
+        renderRail();
+        fireEvent.click(button('Discover'));
+        expect(isPressed('Scenes')).toBe(false);
+        fireEvent.click(button('Hair'));
+        expect(isPressed('Hair')).toBe(true);
+        expect(button('Discover').getAttribute('aria-current')).toBe('page');
+
+        fireEvent.click(button('Library'));
+        expect(query).toBe('type:scene');
+        expect(isPressed('Scenes')).toBe(true);
     });
 
     it('says how much is in the pocket and opens it', () => {

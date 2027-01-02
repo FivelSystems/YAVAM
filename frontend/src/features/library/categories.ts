@@ -13,11 +13,18 @@ export const CATEGORIES: { type: string; label: string; Icon: LucideIcon }[] = [
     { type: 'Plugin', label: 'Plugins', Icon: Plug },
 ];
 
+export interface CategoryShortcuts {
+    isActive: (type: string) => boolean;
+    isShowingAll: boolean;
+    showAll: () => void;
+    pick: (type: string, e: Pick<React.MouseEvent, 'ctrlKey' | 'metaKey'>) => void;
+}
+
 /**
  * Picking a category shows only that one, and picking the only active one shows everything.
  * Ctrl+click (Cmd+click on macOS) adds a category to the picked ones or removes it.
  */
-export const useCategoryShortcuts = () => {
+export const useCategoryShortcuts = (): CategoryShortcuts => {
     const { searchQuery, setSearchQuery } = useFilterContext();
     const queryWithoutCategory = clearField(searchQuery, 'type');
     const isActive = (type: string) => hasToken(searchQuery, 'type', type);
@@ -25,7 +32,7 @@ export const useCategoryShortcuts = () => {
         isActive,
         isShowingAll: !hasField(searchQuery, 'type'),
         showAll: () => setSearchQuery(queryWithoutCategory),
-        pick: (type: string, e: Pick<React.MouseEvent, 'ctrlKey' | 'metaKey'>) => {
+        pick: (type, e) => {
             if (e.ctrlKey || e.metaKey) return setSearchQuery(toggleToken(searchQuery, 'type', type));
             const isOnlyActive = isActive(type) && !hasField(removeToken(searchQuery, 'type', type), 'type');
             setSearchQuery(isOnlyActive ? queryWithoutCategory : addToken(queryWithoutCategory, 'type', type));

@@ -10,9 +10,9 @@ import { formatBytes } from '../../utils/format';
 import { countOf } from '../../utils/countOf';
 import { useAuth } from '../auth/AuthContext';
 import { LibrarySwitcher } from '../layout/LibrarySwitcher';
-import { RowPrivacy } from '../library/components/DependencyRow';
+import { RowPrivacy } from '../library/components/RelationRow';
 import { PlannedRemoval, planRemovals } from './cleanupFindings';
-import { CleanupNotice } from './components/CleanupNotice';
+import { ScreenNotice } from '../../components/common/ScreenNotice';
 import { CleanupProgressModal } from './components/CleanupProgressModal';
 import { CleanupReviewModal } from './components/CleanupReviewModal';
 import { FindingList } from './components/FindingList';
@@ -99,16 +99,16 @@ export const CleanupScreen = ({ privacy }: { privacy: RowPrivacy }) => {
     const label = activeLibraryPath ? nameOf(activeLibraryPath) : 'No library';
 
     const renderBody = () => {
-        if (isGuest) return <CleanupNotice Icon={Lock} title="Only looking around"><p>Sign in to clean up this library.</p></CleanupNotice>;
-        if (!activeLibraryPath) return <CleanupNotice Icon={ScanSearch} title="No library open"><p>Open a library to clean it up.</p></CleanupNotice>;
-        if (!canEdit(activeLibraryPath)) return <CleanupNotice Icon={Lock} title="Only looking around"><p>This device may not change this library. That is set on the computer that runs YAVAM.</p></CleanupNotice>;
-        if (loading) return <CleanupNotice Icon={ScanSearch} title="Waiting for the scan"><p>Every package has to be read before anything can be suggested.</p></CleanupNotice>;
+        if (isGuest) return <ScreenNotice Icon={Lock} title="Only looking around"><p>Sign in to clean up this library.</p></ScreenNotice>;
+        if (!activeLibraryPath) return <ScreenNotice Icon={ScanSearch} title="No library open"><p>Open a library to clean it up.</p></ScreenNotice>;
+        if (!canEdit(activeLibraryPath)) return <ScreenNotice Icon={Lock} title="Only looking around"><p>This device may not change this library. That is set on the computer that runs YAVAM.</p></ScreenNotice>;
+        if (loading) return <ScreenNotice Icon={ScanSearch} title="Waiting for the scan"><p>Every package has to be read before anything can be suggested.</p></ScreenNotice>;
         if (!isLibraryKnown) {
             return (
-                <CleanupNotice Icon={ScanSearch} title="The last scan did not finish">
+                <ScreenNotice Icon={ScanSearch} title="The last scan did not finish">
                     <p>Every package has to be read before anything can be suggested.</p>
                     <Button icon={<RefreshCw size={16} />} onClick={() => void scanPackages('requested')}>Scan again</Button>
-                </CleanupNotice>
+                </ScreenNotice>
             );
         }
         return <CleanupWorkspace key={activeLibraryPath} libraryPath={activeLibraryPath} privacy={privacy} onReview={setRemovals} />;

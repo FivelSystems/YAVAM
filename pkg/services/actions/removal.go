@@ -103,6 +103,7 @@ func (r *Removal) addBroken(c *Copy, seen map[string]bool) {
 }
 
 func (p *planner) isOfferedAgain(pkg *Package) bool {
-	offer := p.offers[pkg.family]
-	return offer != nil && offer.Online.CanDownload && offer.key == pkg.key
+	return slices.ContainsFunc(p.offers[pkg.family], func(offer *Package) bool {
+		return offer.Online.CanDownload && offer.key == pkg.key
+	})
 }

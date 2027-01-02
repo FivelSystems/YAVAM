@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import { FolderInput } from 'lucide-react';
 import { VarPackage } from '../../../types';
 import { PACKAGE_STATUS } from '../../../constants';
@@ -6,13 +5,7 @@ import { getPackageStatus } from '../utils';
 import type { DependencyGroupItem } from './DependencyGroup';
 import { PackageThumbnail } from './PackageThumbnail';
 import { packageNameParts } from './packageNameParts';
-
-export interface RowPrivacy {
-    censorThumbnails: boolean;
-    blurAmount: number;
-    hidePackageNames: boolean;
-    hideCreatorNames: boolean;
-}
+import { RELATION_PICTURE, RelationRow, RowPrivacy } from './RelationRow';
 
 interface DependencyRowProps {
     item: DependencyGroupItem;
@@ -50,24 +43,17 @@ const RowStatus = ({ item }: { item: DependencyGroupItem }) => {
 export const DependencyRow = ({ item, privacy, onClick, onContextMenu }: DependencyRowProps) => {
     const { pkg, missingId } = item;
     const { name, creator, version } = packageNameParts(item);
-    const isNameHidden = privacy.hidePackageNames || privacy.hideCreatorNames;
-
     return (
-        <button
+        <RelationRow
+            picture={<PackageThumbnail pkg={pkg} privacy={privacy} className={RELATION_PICTURE} />}
+            name={name}
+            creator={creator}
+            version={version}
+            title={missingId ?? pkg?.fileName}
+            status={<RowStatus item={item} />}
+            privacy={privacy}
             onClick={onClick}
             onContextMenu={onContextMenu && pkg ? e => { e.preventDefault(); onContextMenu(pkg, e); } : undefined}
-            title={isNameHidden ? undefined : missingId ?? pkg?.fileName}
-            className="w-full min-h-[52px] px-1.5 -mx-1.5 box-content flex items-center gap-3 rounded-lg text-left hover:bg-content/10 transition-colors"
-        >
-            <PackageThumbnail pkg={pkg} privacy={privacy} className="w-[42px] h-[42px] shrink-0 rounded-md" />
-            <span className="flex-1 min-w-0">
-                <span className={clsx('block truncate font-display text-[15px] leading-5 text-content', privacy.hidePackageNames && 'opacity-0 select-none')}>{name}</span>
-                <span className="block truncate text-xs text-muted">
-                    <span className={clsx(privacy.hideCreatorNames && 'opacity-0 select-none')}>{creator}</span>
-                    {version && ` · ${/^\d/.test(version) ? `v${version}` : version}`}
-                </span>
-            </span>
-            <span className="contents text-xs"><RowStatus item={item} /></span>
-        </button>
+        />
     );
 };

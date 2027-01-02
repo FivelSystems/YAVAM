@@ -35,7 +35,9 @@ type Package struct {
 
 // Offer is where a package can be downloaded.
 type Offer struct {
-	ResourceID string `json:"resourceId"`
+	// ID is the file name without its suffix, such as "Creator.Name.3".
+	ID         string `json:"id"`
+	ResourceID int    `json:"resourceId"`
 	ImageURL   string `json:"imageUrl"`
 	// CanDownload is false for packages that only their creator hands out.
 	CanDownload bool `json:"canDownload"`
@@ -64,12 +66,12 @@ type Catalog struct {
 	libraries []*library
 	byPath    map[string]*Package
 	// offers are packages that can be downloaded, by family.
-	offers map[string]*Package
+	offers map[string][]*Package
 }
 
 // NewCatalog indexes the libraries. Offers may be empty.
 func NewCatalog(sources []Library, offers []Package) *Catalog {
-	catalog := &Catalog{byPath: make(map[string]*Package), offers: make(map[string]*Package, len(offers))}
+	catalog := &Catalog{byPath: make(map[string]*Package), offers: make(map[string][]*Package, len(offers))}
 	for _, source := range sources {
 		indexed := &library{
 			Library: source.Library,
@@ -85,15 +87,17 @@ func NewCatalog(sources []Library, offers []Package) *Catalog {
 		}
 		catalog.libraries = append(catalog.libraries, indexed)
 	}
+	catalog.AddOffers(offers)
+	return catalog
+}
+
+// AddOffers makes packages known that can be downloaded.
+func (c *Catalog) AddOffers(offers []Package) {
 	for i := range offers {
 		offer := &offers[i]
 		offer.complete(nil)
-		known := catalog.offers[offer.family]
-		if known == nil || offer.version > known.version {
-			catalog.offers[offer.family] = offer
-		}
+		c.offers[offer.family] = append(c.offers[offer.family], offer)
 	}
-	return catalog
 }
 
 func (l *library) add(pkg *Package) {

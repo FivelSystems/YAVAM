@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { CleanupKind } from '../../../types';
-import { RowPrivacy } from '../../library/components/DependencyRow';
+import { RowPrivacy } from '../../library/components/RelationRow';
 import { Finding } from '../cleanupFindings';
 import { CLEANUP_KINDS } from '../kinds';
 import { CleanupSelection } from '../useCleanupSelection';
-import { CleanupNotice } from './CleanupNotice';
+import { ScreenNotice } from '../../../components/common/ScreenNotice';
 import { DuplicateCard } from './DuplicateCard';
 import { FindingTile } from './FindingTile';
 
@@ -28,7 +28,7 @@ export const FindingList = ({ kind, selection, libraryPath, privacy }: FindingLi
     if (total === 0) {
         const isTidy = Object.values(byKind).every(found => found.length === 0);
         const label = CLEANUP_KINDS.find(({ id }) => id === kind)!.label.toLowerCase();
-        return <CleanupNotice Icon={Sparkles} title={isTidy ? 'All tidy' : `No ${label}`}><p>{isTidy ? 'There is nothing to clean up in this library.' : 'Nothing to do here.'}</p></CleanupNotice>;
+        return <ScreenNotice Icon={Sparkles} title={isTidy ? 'All tidy' : `No ${label}`}><p>{isTidy ? 'There is nothing to clean up in this library.' : 'Nothing to do here.'}</p></ScreenNotice>;
     }
 
     return (

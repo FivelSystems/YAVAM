@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { Moon } from 'lucide-react';
 import { VarPackage } from '../../../../types';
 import { packageProblem } from '../../details/packageProblem';
+import { QUIET_STICKER, STICKER_SHAPE } from './cardShape';
 
 /** What needs attention about a package, or that it is disabled. A healthy package has no sticker. */
 export const CardSticker = ({ pkg, className }: { pkg: VarPackage; className?: string }) => {
@@ -12,8 +13,8 @@ export const CardSticker = ({ pkg, className }: { pkg: VarPackage; className?: s
         <span
             title={problem?.note}
             className={clsx(
-                'inline-flex items-center gap-1 rounded-lg font-display font-semibold leading-none whitespace-nowrap shadow-sticker transition-transform duration-300 ease-spring',
-                problem ? clsx(problem.fillClassName, 'text-status-ink border-edge') : 'bg-float text-content border-soft',
+                STICKER_SHAPE,
+                problem ? clsx(problem.fillClassName, 'text-status-ink border-edge') : QUIET_STICKER,
                 className,
             )}
         >

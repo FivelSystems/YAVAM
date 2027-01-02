@@ -91,6 +91,8 @@ type Status struct {
 	Bytes     int64     `json:"bytes"`
 	BytesDone int64     `json:"bytesDone"`
 	StartedAt int64     `json:"startedAt"` // Unix milliseconds; 0 before it starts
+	// Downloads names the files an unfinished online job still has to get.
+	Downloads []string `json:"downloads,omitempty"`
 }
 
 type job struct {
@@ -310,10 +312,25 @@ func (q *Queue) List(owner string) []Status {
 	list := []Status{}
 	for _, candidate := range q.jobs {
 		if candidate.Owner == owner {
-			list = append(list, candidate.status)
+			status := candidate.status
+			status.Downloads = candidate.downloads()
+			list = append(list, status)
 		}
 	}
 	return list
+}
+
+func (j *job) downloads() []string {
+	if j.Lane != Online || j.status.State == Ended {
+		return nil
+	}
+	var names []string
+	for index, item := range j.Items {
+		if !j.finished[index] {
+			names = append(names, item.Name)
+		}
+	}
+	return names
 }
 
 // Unfinished returns the jobs of everyone that are waiting or running.

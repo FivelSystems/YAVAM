@@ -8,6 +8,7 @@ import (
 
 	"yavam/pkg/database"
 	"yavam/pkg/models"
+	"yavam/pkg/utils"
 )
 
 // familyOf is a package's version-agnostic identity, "creator.name" lower-cased.
@@ -122,13 +123,6 @@ func betterCopy(a, b database.PackageLocation) bool {
 	return av > bv
 }
 
-// isBuiltinDependency reports ids that ship with VaM and should never count as
-// missing (they are not distributed as .var files).
-func isBuiltinDependency(declared string) bool {
-	d := strings.ToLower(declared)
-	return d == "everlaster.core.latest" || strings.HasPrefix(d, "system.")
-}
-
 // DependencyGraph is the cross-library view used to resolve dependencies and
 // reverse ("used by") lookups, loaded once from the SQLite index.
 type DependencyGraph struct {
@@ -216,7 +210,7 @@ func (g *DependencyGraph) missingDepsOf(p models.VarPackage) []string {
 	}
 	var missing []string
 	for declared := range p.Meta.Dependencies {
-		if isBuiltinDependency(declared) {
+		if utils.IsBuiltinDependency(declared) {
 			continue
 		}
 		if !g.presentFamilies[depFamily(declared)] {

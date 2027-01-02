@@ -19,6 +19,7 @@ export const TROUBLES: Record<Trouble, { short: string; note: string }> = {
     taken: { short: 'Another file has that name', note: 'Another file already has that name there.' },
     'no-bin': { short: 'This drive has no Recycle Bin', note: 'The drive has no Recycle Bin, and YAVAM never deletes for good.' },
     denied: { short: 'No access', note: 'Windows does not let YAVAM change them.' },
+    damaged: { short: 'The download was not complete', note: 'What arrived was not a complete package, so nothing was saved.' },
     unlisted: { short: 'Done, but the list is out of date', note: 'The files are done, but the list could not be updated. Scan the library again.' },
     full: { short: 'No space left', note: '' },
     offline: { short: 'The source stopped answering', note: '' },

@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeDiscover } from '../../../test/fakeDiscover';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { fakePocket } from '../../../test/fakePocket';
 import { VarPackage } from '../../../types';
 import { PackageMenu } from './PackageMenu';
+
+vi.mock('../../../features/discover/DiscoverContext', () => ({ useDiscover: () => fakeDiscover }));
 
 const LIBRARY = 'C:/lib', OTHER = 'C:/other';
 const makePackage = (path: string, extra: Partial<VarPackage> = {}) =>

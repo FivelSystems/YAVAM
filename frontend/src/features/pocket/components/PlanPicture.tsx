@@ -4,7 +4,7 @@ import { Box } from 'lucide-react';
 import { PlannedPackage } from '../../../services/actions';
 import { VarPackage } from '../../../types';
 import { PackageThumbnail } from '../../library/components/PackageThumbnail';
-import { getBlurStyle } from '../../library/utils';
+import { OnlinePicture } from '../../discover/components/OnlinePicture';
 import { CardPrivacy } from '../../library/components/card/cardTypes';
 
 type Pictured = Pick<PlannedPackage, 'filePath'> & Partial<Pick<PlannedPackage, 'isCorrupt' | 'online'>>;
@@ -14,11 +14,7 @@ export const PlanPicture = ({ pkg, privacy, className, iconSize = 24 }: { pkg: P
     const { filePath, isCorrupt = false } = pkg;
     const file = useMemo(() => ({ filePath, hasThumbnail: Boolean(filePath) && !isCorrupt }) as VarPackage, [filePath, isCorrupt]);
     if (pkg.online?.imageUrl) {
-        return (
-            <span className={clsx('block overflow-hidden bg-raised', className)}>
-                <img src={pkg.online.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" style={getBlurStyle(privacy.censorThumbnails, privacy.blurAmount)} className="w-full h-full object-cover" />
-            </span>
-        );
+        return <OnlinePicture source={pkg.online.imageUrl} privacy={privacy} className={className} iconSize={iconSize} />;
     }
     return <PackageThumbnail pkg={file} privacy={privacy} className={clsx(isCorrupt && 'bg-hatch', className)} fallback={<Box size={iconSize} className="opacity-50" />} />;
 };

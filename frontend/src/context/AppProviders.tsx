@@ -10,6 +10,7 @@ import { SelectionProvider } from './SelectionContext';
 import { ActionProvider } from './ActionContext';
 import { ToastProvider } from './ToastContext';
 import { JobsProvider } from './JobsContext';
+import { DiscoverProvider } from '../features/discover/DiscoverContext';
 import { PocketProvider } from '../features/pocket/PocketContext';
 import { LibraryWindowProvider } from '../features/library-manager/LibraryWindowContext';
 
@@ -41,6 +42,7 @@ export const AppProviders = combineProviders(
     PackageProvider,   // Level 2: Data
     JobsProvider,
     PocketProvider,
+    DiscoverProvider,
     FilterProvider,    // Level 3: UI State
     SelectionProvider,
     ActionProvider     // Level 4: Ops (Depend on everything)

@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import clsx from 'clsx';
-import { motion } from 'framer-motion';
-import { Box, ChevronLeft, ChevronRight, Copy, LocateFixed, MoreHorizontal, PocketKnife, Power, X } from 'lucide-react';
+import { Box, Copy, LocateFixed, MoreHorizontal, PocketKnife, Power } from 'lucide-react';
 import { VarPackage } from '../../../types';
 import { usePackageContext } from '../../../context/PackageContext';
 import { useActionContext } from '../../../context/ActionContext';
@@ -13,10 +12,12 @@ import { Button } from '../../../components/ui/Button';
 import { RatingFavoriteControl } from '../../../components/ui/RatingFavoriteControl';
 import { formatBytes } from '../../../utils/format';
 import { findIdenticalCopies } from '../../../utils/packageCopies';
+import { useDiscover } from '../../discover/DiscoverContext';
 import { usePocket } from '../../pocket/PocketContext';
 import { DependencyGroup } from '../components/DependencyGroup';
 import { CarouselImage, ImageCarouselModal } from '../components/ImageCarouselModal';
 import { getBlurStyle } from '../utils';
+import { ACTION_SIZE, AmbientLight, DETAILS_SCROLL, DetailsNote, DetailsShell, ICON_BUTTON, PICTURE_AREA, SQUARE_ACTION } from './DetailsShell';
 import { PackageContent, usePackageContents } from './usePackageContents';
 import { packageProblem } from './packageProblem';
 import { useRelatedPackages } from './useRelatedPackages';
@@ -46,31 +47,6 @@ interface PackageDetailsPanelProps {
 }
 
 const HIDDEN_TEXT = 'opacity-0 select-none';
-const ICON_BUTTON = 'w-11 h-11 md:w-9 md:h-9 place-items-center rounded-full text-soft hover:text-content hover:bg-content/10 disabled:opacity-30 disabled:pointer-events-none transition duration-200 ease-spring playful:hover:scale-110';
-const ACTION_SIZE = 'h-12 rounded-pill text-base';
-const SQUARE_ACTION = 'w-12 px-0 shrink-0';
-
-const PanelHeader = ({ pkg, isOffScreen, onPrevious, onNext, onLocate, onClose }: PackageDetailsPanelProps) => (
-    <header className="relative shrink-0 h-[54px] px-3 flex items-center gap-1">
-        <button className={clsx(ICON_BUTTON, 'grid')} aria-label="Previous package" title="Previous package" disabled={!onPrevious} onClick={onPrevious}><ChevronLeft size={18} /></button>
-        <button className={clsx(ICON_BUTTON, 'grid')} aria-label="Next package" title="Next package" disabled={!onNext} onClick={onNext}><ChevronRight size={18} /></button>
-        <span className="flex-1" />
-        <button
-            className={clsx(ICON_BUTTON, 'hidden md:grid', isOffScreen && 'text-accent-text')}
-            aria-label="Show in grid"
-            title={isOffScreen ? 'Show in grid (it is on another page)' : 'Show in grid'}
-            onClick={() => onLocate(pkg)}
-        >
-            <LocateFixed size={17} />
-        </button>
-        <button className={clsx(ICON_BUTTON, 'grid')} aria-label="Close details" title="Close details" onClick={onClose}><X size={18} /></button>
-    </header>
-);
-
-/** The open image lights the panel from behind. Blurred small and scaled up, which is far cheaper to draw than a large blur. */
-const AmbientLight = ({ source }: { source: string }) => (
-    <img src={source} alt="" aria-hidden="true" className="absolute -z-10 -top-5 left-1/2 w-[110px] h-[130px] -ml-[55px] object-cover origin-top scale-[5] blur-[14px] saturate-150 opacity-40 pointer-events-none" />
-);
 
 const ContentsWithoutPreview = ({ items, isNameHidden }: { items: PackageContent[]; isNameHidden: boolean }) => {
     const sorted = [...items].sort((a, b) => a.type.localeCompare(b.type) || a.fileName.localeCompare(b.fileName));
@@ -97,6 +73,7 @@ const PackageActions = ({ pkg, onShowMenu }: Pick<PackageDetailsPanelProps, 'pkg
     const { libraryOf } = useLibraryContext();
     const access = useLibraryAccess();
     const { act, isInPocket, addToPocket, dropFromPocket } = usePocket();
+    const { findMissingFor } = useDiscover();
     const library = libraryOf(pkg.filePath);
     const canEdit = access.canEdit(library);
     const isPocketed = isInPocket(pkg);
@@ -117,6 +94,7 @@ const PackageActions = ({ pkg, onShowMenu }: Pick<PackageDetailsPanelProps, 'pkg
             case 'corrupt': return { label: 'Delete…', variant: 'dangerFill', run: () => act('delete', [pkg]) };
             case 'duplicate': return { label: 'Keep only this copy…', variant: 'primary', run: () => act('delete', findIdenticalCopies(pkg, packages).filter(copy => libraryOf(copy.filePath) === library)) };
             case 'obsolete': return { label: `Delete v${pkg.meta.version}…`, variant: 'primary', run: () => act('delete', [pkg]) };
+            case 'missing': return { label: 'Find missing…', variant: 'primary', run: () => findMissingFor(pkg) };
             default: return null;
         }
     };
@@ -196,8 +174,8 @@ const PackageDetails = ({ pkg, privacy, isCreatorFiltered, onToggleCreatorFilter
     return (
         <>
             {selected && !censorThumbnails && <AmbientLight source={selected.src} />}
-            <div className="relative flex-1 min-h-0 overflow-y-auto custom-scrollbar pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-[18px]">
-                <div className="relative aspect-square w-full md:max-h-[44vh] md:rounded-[calc(26px*var(--round))] overflow-hidden bg-raised shadow-picture">
+            <div className={DETAILS_SCROLL}>
+                <div className={PICTURE_AREA}>
                     {selected ? (
                         <button className="block w-full h-full cursor-zoom-in" aria-label="See it larger" onClick={() => setIsViewerOpen(true)}>
                             <img src={selected.src} alt="" style={blurStyle} className={clsx('w-full h-full object-cover', censorThumbnails && 'scale-125')} />
@@ -235,10 +213,7 @@ const PackageDetails = ({ pkg, privacy, isCreatorFiltered, onToggleCreatorFilter
                 <PackageActions pkg={pkg} onShowMenu={onShowMenu} />
 
                 {problem && (
-                    <div role="note" className="rounded-lg bg-content/10 px-4 py-3 text-sm">
-                        <p className={clsx('flex items-center gap-1.5 font-display font-semibold', problem.className)}><problem.icon size={14} />{problem.label}</p>
-                        <p className="text-soft">{problem.note}</p>
-                    </div>
+                    <DetailsNote Icon={problem.icon} title={problem.label} className={problem.className}>{problem.note}</DetailsNote>
                 )}
 
                 {previews.length > 1 && (
@@ -289,17 +264,26 @@ const PackageDetails = ({ pkg, privacy, isCreatorFiltered, onToggleCreatorFilter
     );
 };
 
-/** Details of one package: docked beside the grid, over it in narrow windows, and full screen on phones. */
-export const PackageDetailsPanel = (props: PackageDetailsPanelProps) => (
-    <motion.aside
-        aria-label="Package details"
-        initial={{ x: 32, opacity: 0 }}
-        animate={{ x: 0, opacity: 1 }}
-        exit={{ x: 32, opacity: 0 }}
-        transition={{ duration: 0.18, ease: 'easeOut' }}
-        className="fixed inset-0 w-full z-50 md:absolute md:inset-y-3 md:left-auto md:right-3 md:w-[400px] md:z-20 md:rounded-3xl min-[1100px]:relative min-[1100px]:inset-auto min-[1100px]:my-3 min-[1100px]:mr-3 min-[1600px]:w-[440px] isolate shrink-0 flex flex-col overflow-hidden bg-surface md:shadow-panel"
-    >
-        <PanelHeader {...props} />
-        <PackageDetails key={props.pkg.filePath} {...props} />
-    </motion.aside>
-);
+/** Details of one package of a library. */
+export const PackageDetailsPanel = (props: PackageDetailsPanelProps) => {
+    const { pkg, isOffScreen, onPrevious, onNext, onClose, onLocate } = props;
+    return (
+        <DetailsShell
+            onPrevious={onPrevious}
+            onNext={onNext}
+            onClose={onClose}
+            buttons={(
+                <button
+                    className={clsx(ICON_BUTTON, 'hidden md:grid', isOffScreen && 'text-accent-text')}
+                    aria-label="Show in grid"
+                    title={isOffScreen ? 'Show in grid (it is on another page)' : 'Show in grid'}
+                    onClick={() => onLocate(pkg)}
+                >
+                    <LocateFixed size={17} />
+                </button>
+            )}
+        >
+            <PackageDetails key={pkg.filePath} {...props} />
+        </DetailsShell>
+    );
+};

@@ -419,6 +419,11 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 	mux.Handle("/api/actions/download", s.AuthMiddleware(http.HandlerFunc(s.handleActionDownload)))
 	mux.HandleFunc("/api/bundle", s.handleBundle)
 	mux.Handle("/api/jobs", s.AuthMiddleware(http.HandlerFunc(s.handleJobs)))
+	mux.Handle("/api/online/status", s.AuthMiddleware(http.HandlerFunc(s.handleOnlineStatus)))
+	mux.Handle("/api/online/browse", s.AuthMiddleware(onlineHandler(s, s.manager.BrowseOnline)))
+	mux.Handle("/api/online/count", s.AuthMiddleware(s.handleOnlineCount()))
+	mux.Handle("/api/online/detail", s.AuthMiddleware(s.handleOnlineDetail()))
+	mux.Handle("/api/online/missing", s.AuthMiddleware(s.handleFindMissing()))
 	mux.Handle("/api/library/unlock", s.AuthMiddleware(http.HandlerFunc(s.handleLibraryUnlock)))
 
 	// Disk Space Endpoint

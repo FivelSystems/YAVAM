@@ -18,28 +18,31 @@ const copyBufferSize = 1 << 20
 // CopyFile copies source to target without ever showing half a file there, and
 // without replacing one. The time of the last change is kept.
 func CopyFile(ctx context.Context, source, target string, progress func(bytes int64)) error {
-	return writeNew(target, func(part *os.File) error {
-		from, err := os.Open(source)
-		if err != nil {
-			return err
-		}
-		defer from.Close()
-		if err := CopyStream(ctx, part, from, progress); err != nil {
-			return err
-		}
-		info, err := from.Stat()
-		if err != nil {
-			return err
-		}
-		// Losing the time of the original is no reason to lose the copy.
-		_ = os.Chtimes(part.Name(), info.ModTime(), info.ModTime())
-		return nil
-	})
+	return WriteNew(target, func(part *os.File) error { return CopyInto(ctx, part, source, progress) })
+}
+
+// CopyInto fills part with the content of source and the time of its last change.
+func CopyInto(ctx context.Context, part *os.File, source string, progress func(bytes int64)) error {
+	from, err := os.Open(source)
+	if err != nil {
+		return err
+	}
+	defer from.Close()
+	if err := CopyStream(ctx, part, from, progress); err != nil {
+		return err
+	}
+	info, err := from.Stat()
+	if err != nil {
+		return err
+	}
+	// Losing the time of the original is no reason to lose the copy.
+	_ = os.Chtimes(part.Name(), info.ModTime(), info.ModTime())
+	return nil
 }
 
 // WriteWhole creates target from what write produces. If write fails, nothing is left.
 func WriteWhole(target string, write func(file io.Writer) error) error {
-	return writeNew(target, func(part *os.File) error { return write(part) })
+	return WriteNew(target, func(part *os.File) error { return write(part) })
 }
 
 // ReplaceWhole is WriteWhole for a target that may exist and is only replaced
@@ -48,11 +51,23 @@ func ReplaceWhole(target string, write func(file io.Writer) error) error {
 	return writePart(target, func(part *os.File) error { return write(part) }, os.Rename)
 }
 
-func writeNew(target string, write func(part *os.File) error) error {
+// WriteNew is WriteWhole for writers that also read back what they wrote.
+func WriteNew(target string, write func(part *os.File) error) error {
 	if _, err := os.Lstat(target); err == nil {
 		return &fs.PathError{Op: "create", Path: target, Err: fs.ErrExist}
 	}
 	return writePart(target, write, MoveWithoutReplacing)
+}
+
+// WriteInPlaceOf is WriteNew for a target that exists. Once the new file is
+// complete, retire takes the old one away.
+func WriteInPlaceOf(target string, write func(part *os.File) error, retire func() error) error {
+	return writePart(target, write, func(from, to string) error {
+		if err := retire(); err != nil {
+			return err
+		}
+		return MoveWithoutReplacing(from, to)
+	})
 }
 
 func writePart(target string, write func(part *os.File) error, move func(from, to string) error) (err error) {

@@ -1,7 +1,8 @@
 # VaM Hub integration + Discover + Cleanup view
 
-> **Status:** 📋 Todo · **Horizon:** Next · **Targets:** 2.0 · **Depends on:** [pockets](pockets.md).
+> **Status:** 🔨 Building · **Horizon:** Now · **Targets:** 1.4, 2.0 · **Depends on:** [pockets](pockets.md).
 > [Roadmap index](../ROADMAP.md) · **Spec (cleanup feeder):** [design/pocket-system.md](../design/pocket-system.md) ·
+> **Spec (Discover):** [design/discover.md](../design/discover.md) ·
 > **Spec (Hub HTTP surface):** [design/vam-hub-api.md](../design/vam-hub-api.md).
 
 Connect YAVAM to the VaM Hub to resolve missing dependencies, discover content, and
@@ -9,13 +10,14 @@ reclaim disk space — all reviewed through the same pocket modal.
 
 ## Delivers
 
-- **Missing → Hub lookup.** Missing dependency IDs are batched against the Hub and
-  cached; each shows as "Available on Hub" (download), "External link" (opens
-  Patreon/MEGA in the browser), or "Not on Hub".
-- **Discover mode.** Browse the Hub inside YAVAM's filter UI, same card layout as
-  local packages, with an Installed / Outdated / Not installed badge.
-- **External sources.** VaM Hub and direct HTTPS URLs supported; WebDAV/Nextcloud
-  feasible; Google Drive, MEGA, and torrents out of scope.
+- **Find missing.** A package with missing dependencies offers to get them, first from
+  the other libraries and then, when asked, from the VaM Hub. Built for 1.4.
+- **Discover.** Browse the Hub inside YAVAM with the same cards, search and side panel as
+  the library. Shows what is installed, missing or has an update, and installs through
+  the pocket. Nothing is looked up online before the user allows it. Built for 1.4, as a
+  beta.
+- **Other sources.** Undecided. WebDAV/Nextcloud is feasible; Google Drive, MEGA, and
+  torrents are out of scope.
 - **Library Cleanup view.** Finds duplicates, obsoletes, corrupt files, and
   freely-available-online content, then loads a proposed plan into the pocket for
   review — never executes directly. A first version for duplicates, old versions and

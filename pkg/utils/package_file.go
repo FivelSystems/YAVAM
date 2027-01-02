@@ -42,6 +42,13 @@ func PackageIdentity(fileName string) (identity string, ok bool) {
 	return "", false
 }
 
+// IsBuiltinDependency reports ids that ship with VaM and should never count as
+// missing (they are not distributed as .var files).
+func IsBuiltinDependency(declared string) bool {
+	id := strings.ToLower(declared)
+	return id == "everlaster.core.latest" || strings.HasPrefix(id, "system.")
+}
+
 // ToggledPackagePath returns the disabled counterpart of an enabled package file,
 // or the other way round, and "" for anything that is not a package file.
 func ToggledPackagePath(path string) string {

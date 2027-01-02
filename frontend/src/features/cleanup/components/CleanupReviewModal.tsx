@@ -2,7 +2,7 @@ import { AlertTriangle } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import Modal from '../../../components/ui/Modal';
 import { formatBytes } from '../../../utils/format';
-import { RowPrivacy } from '../../library/components/DependencyRow';
+import { RowPrivacy } from '../../library/components/RelationRow';
 import { folderOf, packageFileId, PlannedRemoval } from '../cleanupFindings';
 import { CLEANUP_KINDS } from '../kinds';
 import { countOf } from '../../../utils/countOf';

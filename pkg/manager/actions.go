@@ -78,6 +78,9 @@ func (m *Manager) PlanAction(viewer Viewer, request actions.Request) (*actions.P
 	if err != nil {
 		return nil, err
 	}
+	if err := m.addOffers(catalog, request); err != nil {
+		return nil, err
+	}
 	return catalog.Build(request)
 }
 
@@ -113,7 +116,7 @@ func (m *Manager) StartAction(viewer Viewer, request actions.Request, confirmed 
 	case actions.Delete:
 		itemFor = m.deleteItem
 	case actions.Install:
-		itemFor = installItem
+		itemFor = m.installItem
 	default:
 		return "", actions.ErrUnknownMode
 	}
@@ -126,6 +129,9 @@ func (m *Manager) StartAction(viewer Viewer, request actions.Request, confirmed 
 	for _, row := range plan.Rows {
 		for _, c := range row.Copies {
 			job.Items = append(job.Items, itemFor(row, c))
+			if row.Package.Online != nil {
+				job.Lane = jobs.Online
+			}
 			if !slices.Contains(job.Targets, c.Library) {
 				job.Targets = append(job.Targets, c.Library)
 			}
@@ -169,16 +175,21 @@ func toggleItem(row *actions.Row, c *actions.Copy) jobs.Item {
 func (m *Manager) deleteItem(row *actions.Row, c *actions.Copy) jobs.Item {
 	item := itemOf(row, c)
 	item.Run = func(context.Context, func(int64)) error {
-		info, err := os.Lstat(c.Path)
-		if err != nil {
-			return err
-		}
-		if info.Size() != c.Size {
-			return jobs.Because(jobs.Changed, errors.New("the file changed since it was last read"))
-		}
-		return m.trashExactly(c.Path)
+		return m.deleteUnchanged(c.Path, c.Size)
 	}
 	return item
+}
+
+// deleteUnchanged deletes a file only if it still is what the user saw.
+func (m *Manager) deleteUnchanged(path string, size int64) error {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return err
+	}
+	if info.Size() != size {
+		return jobs.Because(jobs.Changed, errors.New("the file changed since it was last read"))
+	}
+	return m.trashExactly(path)
 }
 
 func (m *Manager) trashExactly(path string) error {
@@ -192,23 +203,22 @@ func (m *Manager) trashExactly(path string) error {
 	return err
 }
 
-func installItem(row *actions.Row, c *actions.Copy) jobs.Item {
+func (m *Manager) installItem(row *actions.Row, c *actions.Copy) jobs.Item {
+	if row.Package.Online != nil {
+		return m.downloadItem(row, c)
+	}
 	target := filepath.Join(c.Library, filepath.Base(c.Path))
+	if c.Replaces != "" {
+		target = c.Replaces
+	}
 	item := itemOf(row, c)
 	item.Changes = target
 	item.Run = func(ctx context.Context, progress func(int64)) error {
-		return copyPackage(ctx, c.Path, target, progress)
+		return m.writePackage(c, target, func(part *os.File) error {
+			return jobs.CopyInto(ctx, part, c.Path, progress)
+		})
 	}
 	return item
-}
-
-// copyPackage also refuses if the library holds the same package enabled where
-// this one is disabled, or the other way round.
-func copyPackage(ctx context.Context, source, target string, progress func(int64)) error {
-	if _, err := os.Lstat(utils.ToggledPackagePath(target)); err == nil {
-		return jobs.Because(jobs.Taken, errors.New("the package is already there"))
-	}
-	return jobs.CopyFile(ctx, source, target, progress)
 }
 
 // packageFilesChanged updates the index of every library that holds the files and

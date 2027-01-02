@@ -10,7 +10,7 @@ import (
 // planInstall covers copying packages into other libraries, from this computer or
 // from an online source.
 func (p *planner) planInstall() {
-	isDownloading := slices.ContainsFunc(p.picked, func(pkg *Package) bool { return pkg.Online != nil })
+	mayDownload := len(p.Offers) > 0
 
 	var visit func(pkg *Package, parent, wanted string)
 	visit = func(pkg *Package, parent, wanted string) {
@@ -32,7 +32,7 @@ func (p *planner) planInstall() {
 		}
 		var needs []need
 		for _, declared := range pkg.dependencies {
-			found := p.dependencyAnywhere(pkg, declared, isDownloading)
+			found := p.dependencyAnywhere(pkg, declared, mayDownload)
 			if found == nil {
 				row.Missing++
 				continue
@@ -57,8 +57,11 @@ func (p *planner) planInstall() {
 func (p *planner) copyInto(library *library, pkg *Package, isDependency bool, wanted string) *Copy {
 	c := &Copy{Key: library.Path + "|" + pkg.key, Library: library.Path, Path: pkg.Path, Size: pkg.Size, State: Run, Users: []*User{}, pkg: pkg}
 	isPresent := slices.ContainsFunc(library.byKey[pkg.key], func(other *Package) bool {
-		return pkg.Online == nil || !other.IsCorrupt
+		return pkg.IsCorrupt || !other.IsCorrupt || p.byPath[utils.CanonPath(other.Path)] != other
 	})
+	if unreadable := library.byKey[pkg.key]; !isPresent && len(unreadable) > 0 {
+		c.Replaces, c.ReplacesSize = unreadable[0].Path, unreadable[0].Size
+	}
 	// A dependency is served by any version that fits.
 	isServed := isDependency && newest(library.byFamily[pkg.family], func(other *Package) bool {
 		return isReadable(other) && other.satisfies(wanted)
@@ -103,9 +106,9 @@ func (p *planner) dependencyAnywhere(pkg *Package, declared string, mayDownload 
 		}
 	}
 	fits := func(candidate *Package) bool { return isReadable(candidate) && candidate.satisfies(wanted) }
-	offer := p.offers[family]
-	if !mayDownload {
-		offer = nil
+	var offers []*Package
+	if mayDownload {
+		offers = p.offers[family]
 	}
 
 	for _, library := range libraries {
@@ -113,7 +116,7 @@ func (p *planner) dependencyAnywhere(pkg *Package, declared string, mayDownload 
 			return found
 		}
 	}
-	if offer != nil && offer.satisfies(wanted) {
+	if offer := newest(offers, fits); offer != nil {
 		return offer
 	}
 	for _, library := range libraries {
@@ -121,7 +124,7 @@ func (p *planner) dependencyAnywhere(pkg *Package, declared string, mayDownload 
 			return found
 		}
 	}
-	return offer
+	return newest(offers, isReadable)
 }
 
 // planDownload covers saving copies outside the libraries.

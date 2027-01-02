@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { Check, EyeOff, FileWarning } from 'lucide-react';
 import { formatBytes } from '../../../utils/format';
 import { PackageThumbnail } from '../../library/components/PackageThumbnail';
-import { RowPrivacy } from '../../library/components/DependencyRow';
+import { RowPrivacy } from '../../library/components/RelationRow';
 import { Finding } from '../cleanupFindings';
 import { shownName } from '../../../utils/shownName';
 

@@ -1,4 +1,5 @@
-import { Archive, CheckSquare, ClipboardCopy, Copy, Download, FolderInput, FolderOpen, Layers, LucideIcon, Moon, PocketKnife, Power, Scissors, Sparkles, Trash2 } from 'lucide-react';
+import { Archive, CheckSquare, ClipboardCopy, Copy, Download, FolderInput, FolderOpen, Layers, Moon, PocketKnife, Power, Scissors, Sparkles, Trash2, Unplug } from 'lucide-react';
+import { ActionMenuItem } from '../../../components/ui/ActionMenu';
 import { useActionContext } from '../../../context/ActionContext';
 import { useLibraryContext } from '../../../context/LibraryContext';
 import { usePackageContext } from '../../../context/PackageContext';
@@ -7,18 +8,10 @@ import { useLibraryAccess } from '../../../hooks/useLibraryAccess';
 import { isHost } from '../../../services/host';
 import { VarPackage } from '../../../types';
 import { findIdenticalCopies, isInLibraryRoot } from '../../../utils/packageCopies';
+import { useDiscover } from '../../discover/DiscoverContext';
 import { usePocket } from '../../pocket/PocketContext';
 
-export interface PackageMenuItem {
-    key: string;
-    Icon: LucideIcon;
-    label: string;
-    shortcut?: string;
-    tone?: 'go' | 'duplicate' | 'warning' | 'danger';
-    run: () => void;
-}
-
-const only = (isShown: boolean, item: PackageMenuItem) => (isShown ? [item] : []);
+const only = (isShown: boolean, item: ActionMenuItem) => (isShown ? [item] : []);
 
 /** The package the menu was opened on, or the whole selection when it is part of one. */
 export const useMenuTargets = (pkg: VarPackage | null): VarPackage[] => {
@@ -32,12 +25,13 @@ export const useMenuTargets = (pkg: VarPackage | null): VarPackage[] => {
  * Everything that can be done with packages, in groups, for the right-click menu and the sheet on phones.
  * What this device may not do is left out. Names that end in dots open a window first.
  */
-export const usePackageMenuItems = (targets: VarPackage[]): PackageMenuItem[][] => {
+export const usePackageMenuItems = (targets: VarPackage[]): ActionMenuItem[][] => {
     const { packages } = usePackageContext();
     const { libraries, libraryOf } = useLibraryContext();
     const { isSelecting, toggleSelected } = useSelectionContext();
     const { handleOpenFolder, handleCopyPath, handleCopyFiles, handleCutFile } = useActionContext();
     const { addToPocket, dropFromPocket, isInPocket, act } = usePocket();
+    const { findMissingFor } = useDiscover();
     const access = useLibraryAccess();
     if (targets.length === 0) return [];
 
@@ -64,6 +58,7 @@ export const usePackageMenuItems = (targets: VarPackage[]): PackageMenuItem[][] 
         [
             ...only(canEdit && disabled.length > 0, { key: 'enable', Icon: Power, tone: 'go', label: `Enable${isSingle ? '' : ` ${disabled.length.toLocaleString()}`}…`, shortcut: isSingle ? 'T' : undefined, run: () => act('enable', disabled) }),
             ...only(canEdit && enabled.length > 0, { key: 'disable', Icon: Moon, label: `Disable${isSingle ? '' : ` ${enabled.length.toLocaleString()}`}…`, shortcut: isSingle ? 'T' : undefined, run: () => act('disable', enabled) }),
+            ...only(isSingle && canEdit && Boolean(pkg.missingDeps?.length), { key: 'find-missing', Icon: Unplug, label: 'Find missing dependencies…', run: () => findMissingFor(pkg) }),
             ...only(canInstall, { key: 'install', Icon: FolderInput, label: 'Install to other libraries…', shortcut: 'I', run: () => act('install', targets) }),
             ...only(canDownload, { key: 'download', Icon: isHost() ? Archive : Download, label: isHost() ? 'Save as ZIP…' : 'Download…', run: () => act('download', targets) }),
         ],

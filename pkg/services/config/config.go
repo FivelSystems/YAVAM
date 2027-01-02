@@ -35,6 +35,9 @@ type Config struct {
 	LastSeenVersion string              `json:"lastSeenVersion"`
 	UpdateChannel    string              `json:"updateChannel"` // "stable" (default) | "unstable"
 	PrivacyMode      bool                `json:"privacyMode"`
+	// OnlineEnabled allows contacting the Virt-A-Mate Hub. Off until the person at
+	// the computer turns it on.
+	OnlineEnabled bool `json:"onlineEnabled"`
 	Keybinds         map[string][]string `json:"keybinds,omitempty"` // ID -> ["CTRL", "F"]
 
 	// UI Preferences
