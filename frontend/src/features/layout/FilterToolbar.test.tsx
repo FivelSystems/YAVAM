@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { buildMatcher, parseSearchQuery } from '../../utils/search';
+import { fakePocket, fullAccess } from '../../test/fakePocket';
 import { FilterToolbar } from './FilterToolbar';
 
 const shared = vi.hoisted(() => ({
@@ -32,12 +33,9 @@ vi.mock('../../context/PackageContext', () => ({
 vi.mock('../../context/KeybindContext', () => ({
     useKeybindSubscription: (_id: string, callback: (e: any) => void) => { shared.pressShortcut = callback; },
 }));
-const handleSidebarAction = vi.fn();
-vi.mock('../../context/ActionContext', () => ({
-    useActionContext: () => ({ handleSidebarAction, handleDeleteClick: vi.fn() }),
-}));
-vi.mock('../../context/LibraryContext', () => ({ useLibraryContext: () => ({ activeLibraryPath: 'C:/lib' }) }));
-vi.mock('../../hooks/useLibraryAccess', () => ({ useLibraryAccess: () => ({ canEdit: () => true }) }));
+vi.mock('../pocket/PocketContext', () => ({ usePocket: () => fakePocket }));
+vi.mock('../../context/LibraryContext', () => ({ useLibraryContext: () => ({ activeLibraryPath: 'C:/lib', libraries: ['C:/lib'], libraryOf: () => 'C:/lib' }) }));
+vi.mock('../../hooks/useLibraryAccess', () => ({ useLibraryAccess: () => fullAccess }));
 vi.mock('./LibrarySwitcher', () => ({ LibrarySwitcher: () => <button>Libraries</button> }));
 
 const pkg = (name: string, overrides: object = {}) => ({
@@ -58,7 +56,7 @@ describe('FilterToolbar', () => {
     beforeEach(() => {
         shared.query = '';
         shared.packages = [pkg('Fine'), pkg('Off', { isEnabled: false })];
-        handleSidebarAction.mockClear();
+        fakePocket.act.mockClear();
     });
     // @ts-ignore
     afterEach(() => { delete window.matchMedia; });
@@ -168,8 +166,8 @@ describe('FilterToolbar', () => {
     it('runs a bulk action from the right-click menu of a filter value', () => {
         render(toolbar);
         fireEvent.contextMenu(openFilters().getByRole('button', { name: 'Creator, 2' }));
-        press(screen.getByRole('menuitem', { name: 'Disable All' }));
-        expect(handleSidebarAction).toHaveBeenCalledWith('disable-all', 'creator', 'Creator');
+        press(screen.getByRole('menuitem', { name: 'Disable 1…' }));
+        expect(fakePocket.act).toHaveBeenCalledWith('disable', [shared.packages[0]]);
     });
 
     it('opens with the shortcut, then leaves the key to move inside the panel', () => {

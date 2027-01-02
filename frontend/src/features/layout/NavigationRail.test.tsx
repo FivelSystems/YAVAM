@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ScreenProvider } from '../../context/ScreenContext';
+import { fakePocket } from '../../test/fakePocket';
 import { NavigationRail } from './NavigationRail';
 
 let query = '';
@@ -15,6 +16,7 @@ vi.mock('../../context/LibraryContext', () => ({
     useLibraryContext: () => ({ libraries: ['C:\\VaM\\Main'], shownLibraries: ['C:\\VaM\\Main'], activeLibraryPath: 'C:\\VaM\\Main', isMixed: false, nameOf: () => 'Main' }),
 }));
 vi.mock('../../context/PackageContext', () => ({ usePackageContext: () => ({ scanReport: null }) }));
+vi.mock('../pocket/PocketContext', () => ({ usePocket: () => fakePocket }));
 const openWindow = vi.fn();
 vi.mock('../library-manager/LibraryWindowContext', () => ({ useLibraryWindow: () => ({ window: null, open: openWindow }) }));
 
@@ -79,7 +81,7 @@ describe('NavigationRail', () => {
         expect(query).toBe('creator:someone');
     });
 
-    it.each(['Creators', 'Discover', 'Pocket'])('marks %s as coming soon and does nothing when pressed', label => {
+    it.each(['Creators', 'Discover'])('marks %s as coming soon and does nothing when pressed', label => {
         query = 'type:scene';
         renderRail();
         const planned = button(`${label}, coming soon`);
@@ -172,6 +174,14 @@ describe('NavigationRail', () => {
         fireEvent.click(button(label));
         expect(isPressed(label)).toBe(true);
         expect(button('Cleanup').getAttribute('aria-current')).toBeNull();
+    });
+
+    it('says how much is in the pocket and opens it', () => {
+        fakePocket.pocketCount = 2;
+        renderRail();
+        fireEvent.click(button('Pocket, 2 packages'));
+        expect(fakePocket.openPocket).toHaveBeenCalled();
+        fakePocket.pocketCount = 0;
     });
 
     it('opens the settings', () => {

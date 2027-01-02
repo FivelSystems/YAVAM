@@ -6,11 +6,14 @@ import { useKeybind, useKeybindSubscription } from '../../context/KeybindContext
 import { useScreenContext } from '../../context/ScreenContext';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import { useMenuNames } from '../../hooks/useMenuNames';
+import { countOf } from '../../utils/countOf';
 import { CATEGORIES, useCategoryShortcuts } from '../library/categories';
+import { usePocket } from '../pocket/PocketContext';
 import { LibrarySwitcher } from './LibrarySwitcher';
 import { useNameBubble } from './useNameBubble';
 
 const SWIPE_PX = 24;
+const MOST_SHOWN = 999;
 
 const BUBBLE_SPRING = { type: 'spring', stiffness: 420, damping: 32 } as const;
 
@@ -37,14 +40,16 @@ interface NavButtonProps {
     isCurrent?: boolean;
     /** A planned screen. Stays focusable, so its tooltip and label also reach keyboard and screen reader users. */
     isComingSoon?: boolean;
+    /** How many packages wait behind the button. */
+    count?: number;
 }
 
-const NavButton = ({ label, Icon, hasName, onClick, isCurrent = false, isComingSoon = false }: NavButtonProps) => (
+const NavButton = ({ label, Icon, hasName, onClick, isCurrent = false, isComingSoon = false, count = 0 }: NavButtonProps) => (
     <button
         onClick={onClick}
         aria-current={isCurrent ? 'page' : undefined}
         aria-disabled={isComingSoon || undefined}
-        aria-label={isComingSoon ? `${label}, coming soon` : label}
+        aria-label={isComingSoon ? `${label}, coming soon` : count > 0 ? `${label}, ${countOf(count, 'package')}` : label}
         data-name={isComingSoon ? `${label}: coming soon` : label}
         title={isComingSoon && hasName ? `${label}: coming soon` : undefined}
         className={clsx(
@@ -56,7 +61,10 @@ const NavButton = ({ label, Icon, hasName, onClick, isCurrent = false, isComingS
         )}
     >
         {isCurrent && <CurrentBubble />}
-        <Icon size={21} className="shrink-0" />
+        <span className="relative shrink-0">
+            <Icon size={21} />
+            {count > 0 && <span key={count} className="absolute -top-2 left-3 min-w-[18px] h-[18px] px-1 grid place-items-center rounded-full bg-accent text-accent-ink text-[11px] leading-none font-bold tabular-nums playful:animate-pop">{count > MOST_SHOWN ? `${MOST_SHOWN}+` : count}</span>}
+        </span>
         {hasName && <span className="max-w-full truncate max-md:text-[10.5px] max-md:leading-[14px]">{label}</span>}
     </button>
 );
@@ -119,6 +127,7 @@ export const NavigationRail = () => {
     const isDesktopApp = Boolean(window.go);
     const { screen, setScreen } = useScreenContext();
     const { showAll } = useCategoryShortcuts();
+    const { pocketCount, openPocket } = usePocket();
     const { hasNames, setHasNames } = useMenuNames();
     const { definitions } = useKeybind();
     const { handlers, nameBubble } = useNameBubble(!isPhone && !hasNames);
@@ -154,7 +163,7 @@ export const NavigationRail = () => {
             <NavButton label="Discover" Icon={Compass} hasName={hasNames} isComingSoon />
             <NavButton label="Cleanup" Icon={Sparkles} hasName={hasNames} onClick={() => setScreen('cleanup')} isCurrent={screen === 'cleanup'} />
             {!isPhone && <><RailDivider /><CategoryShortcuts hasNames={hasNames} /></>}
-            <NavButton label="Pocket" Icon={PocketKnife} hasName={hasNames} isComingSoon />
+            <NavButton label="Pocket" Icon={PocketKnife} hasName={hasNames} count={pocketCount} onClick={() => openPocket()} />
             <NavButton label="Settings" Icon={Settings} hasName={hasNames} onClick={() => setScreen('settings')} isCurrent={screen === 'settings'} />
             {!isPhone && (
                 <button

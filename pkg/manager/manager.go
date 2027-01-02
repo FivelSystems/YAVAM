@@ -28,6 +28,7 @@ type Manager struct {
 	DataPath string
 	config   config.ConfigService
 	scans    scanRegistry
+	index    indexCache
 
 	// Jobs is all long work on packages.
 	Jobs *jobs.Queue

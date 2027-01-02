@@ -2,6 +2,11 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import PackageCard from './PackageCard';
 import { VarPackage } from '../../types';
+import { fakePocket, fullAccess } from '../../test/fakePocket';
+
+vi.mock('../pocket/PocketContext', () => ({ usePocket: () => fakePocket }));
+vi.mock('../../context/LibraryContext', () => ({ useLibraryContext: () => ({ libraryOf: () => 'C:/lib' }) }));
+vi.mock('../../hooks/useLibraryAccess', () => ({ useLibraryAccess: () => fullAccess }));
 
 const makePkg = (overrides: Partial<VarPackage> = {}): VarPackage => ({
     filePath: 'C:/lib/Creator.Pkg.1.var',

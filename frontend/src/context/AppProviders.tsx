@@ -10,6 +10,7 @@ import { SelectionProvider } from './SelectionContext';
 import { ActionProvider } from './ActionContext';
 import { ToastProvider } from './ToastContext';
 import { JobsProvider } from './JobsContext';
+import { PocketProvider } from '../features/pocket/PocketContext';
 import { LibraryWindowProvider } from '../features/library-manager/LibraryWindowContext';
 
 // Utility to flatten Provider nesting
@@ -39,6 +40,7 @@ export const AppProviders = combineProviders(
     LibraryWindowProvider,
     PackageProvider,   // Level 2: Data
     JobsProvider,
+    PocketProvider,
     FilterProvider,    // Level 3: UI State
     SelectionProvider,
     ActionProvider     // Level 4: Ops (Depend on everything)

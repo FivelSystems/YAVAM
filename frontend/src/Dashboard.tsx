@@ -7,15 +7,14 @@ import { FilterToolbar } from './features/layout/FilterToolbar';
 import { PackageLayout } from './features/layout/PackageLayout';
 import { CloseAppDialog } from './features/system/CloseAppDialog';
 import { SystemModals } from './features/system/SystemModals';
-import { PackageActionModals } from './features/packages/PackageActionModals';
-import { GlobalDialogs } from './components/common/GlobalDialogs';
+import { PocketWindow } from './features/pocket/PocketWindow';
+import { PackageMenu } from './features/library/menu/PackageMenu';
+import { usePackageShortcuts } from './features/library/menu/usePackageShortcuts';
+import { UploadModal } from './features/upload/UploadModal';
 import { ToastContainer } from './features/layout/ToastContainer';
 import { useScanNotices } from './features/layout/useScanNotices';
 import { EmptyState } from './features/layout/EmptyState';
 import DragDropOverlay from './features/upload/DragDropOverlay';
-import ContextMenu from './components/ui/ContextMenu';
-import { ActionSheet } from './components/ui/ActionSheet';
-import { useActionContext } from './context/ActionContext';
 import { useToasts } from './context/ToastContext';
 
 // Contexts
@@ -120,22 +119,18 @@ const DashboardContent = () => {
         loading, isCancelling, packages, scanPackages
     } = usePackageContext();
     const {
-        activeLibraryPath, needsSetup, setNeedsSetup, addLibrary
+        libraries, activeLibraryPath, needsSetup, setNeedsSetup, addLibrary
     } = useLibraryContext();
     const {
         filteredPkgs, locatePackage, resolvedLocate
     } = useFilterContext();
     const {
-        clearSelection, contextMenu, setContextMenu, selectedIds, selectedPackage, setSelectedPackage, setIsDetailsPanelOpen
+        clearSelection, selectedPackage, setSelectedPackage, setIsDetailsPanelOpen
     } = useSelectionContext();
 
-    const {
-        handleBulkToggle, handleOpenFolder, setInstallModal, handleCopyPath,
-        handleCopyFiles, handleCutFile, handleDeleteClick, handleInstantMerge, handleSingleResolve,
-        setPackageRating, setPackageFavorite
-    } = useActionContext();
     const { screen, setScreen } = useScreenContext();
     useScanNotices();
+    usePackageShortcuts();
 
     // Drag & Drop (Upload)
     const {
@@ -248,77 +243,8 @@ const DashboardContent = () => {
 
             {/* -- Modals -- */}
 
-            {contextMenu.open && contextMenu.pkg && contextMenu.mode === 'anchored' && (
-                <ContextMenu
-                    x={contextMenu.x}
-                    y={contextMenu.y}
-                    pkg={contextMenu.pkg}
-                    selectedCount={selectedIds.has(contextMenu.pkg.filePath) ? selectedIds.size : 1}
-                    onClose={() => setContextMenu({ ...contextMenu, open: false })}
-                    onToggle={(p) => handleBulkToggle(p)}
-                    onOpenFolder={handleOpenFolder}
-                    onDownload={(p) => {
-                        let targets = [p];
-                        if (selectedIds.has(p.filePath) && selectedIds.size > 1) {
-                            targets = packages.filter(pkg => selectedIds.has(pkg.filePath));
-                        }
-                        setInstallModal({ open: true, pkgs: targets });
-                    }}
-                    onCopyPath={handleCopyPath}
-                    onCopyFiles={(pkgs) => {
-                        // If they clicked "Copy Selected Files" on a package that is selected, copy all selected
-                        const pkg = pkgs[0];
-                        if (pkg && selectedIds.has(pkg.filePath) && selectedIds.size > 1) {
-                            const targets = packages.filter(p => selectedIds.has(p.filePath));
-                            handleCopyFiles(targets);
-                        } else {
-                            handleCopyFiles(pkgs);
-                        }
-                    }}
-                    onCutFile={handleCutFile}
-                    onDelete={handleDeleteClick}
-                    onMerge={(p) => handleInstantMerge(p, false)}
-                    onMergeInPlace={(p) => handleInstantMerge(p, true)}
-                    onResolve={handleSingleResolve}
-                    onSetRating={setPackageRating}
-                    onSetFavorite={setPackageFavorite}
-                />
-            )}
-
-            {/* Mobile presentation of the same actions — stays mounted (unlike
-                ContextMenu) so its slide-up/down exit animation can play; `pkg`
-                going null is what closes it. */}
-            <ActionSheet
-                pkg={contextMenu.open && contextMenu.mode === 'sheet' ? contextMenu.pkg : null}
-                selectedCount={contextMenu.pkg && selectedIds.has(contextMenu.pkg.filePath) ? selectedIds.size : 1}
-                onClose={() => setContextMenu({ ...contextMenu, open: false })}
-                onToggle={(p) => handleBulkToggle(p)}
-                onOpenFolder={handleOpenFolder}
-                onDownload={(p) => {
-                    let targets = [p];
-                    if (selectedIds.has(p.filePath) && selectedIds.size > 1) {
-                        targets = packages.filter(pkg => selectedIds.has(pkg.filePath));
-                    }
-                    setInstallModal({ open: true, pkgs: targets });
-                }}
-                onCopyPath={handleCopyPath}
-                onCopyFiles={(pkgs) => {
-                    const pkg = pkgs[0];
-                    if (pkg && selectedIds.has(pkg.filePath) && selectedIds.size > 1) {
-                        const targets = packages.filter(p => selectedIds.has(p.filePath));
-                        handleCopyFiles(targets);
-                    } else {
-                        handleCopyFiles(pkgs);
-                    }
-                }}
-                onCutFile={handleCutFile}
-                onDelete={handleDeleteClick}
-                onMerge={(p) => handleInstantMerge(p, false)}
-                onMergeInPlace={(p) => handleInstantMerge(p, true)}
-                onResolve={handleSingleResolve}
-                onSetRating={setPackageRating}
-                onSetFavorite={setPackageFavorite}
-            />
+            <PackageMenu privacy={shownPrivacy} />
+            <PocketWindow privacy={shownPrivacy} />
 
             <SystemModals
                 showUpdateModal={showUpdateModal} setShowUpdateModal={setShowUpdateModal}
@@ -326,15 +252,16 @@ const DashboardContent = () => {
                 whatsNew={whatsNew} setWhatsNew={setWhatsNew}
             />
 
-            <PackageActionModals
-                isUploadModalOpen={isUploadModalOpen}
-                setIsUploadModalOpen={setIsUploadModalOpen}
-                uploadQueue={uploadQueue}
-                setUploadQueue={setUploadQueue}
-                onUploadSuccess={() => { clearSelection(); scanPackages(); }}
+            <UploadModal
+                isOpen={isUploadModalOpen}
+                onClose={() => setIsUploadModalOpen(false)}
+                initialFiles={uploadQueue}
+                onAppendFiles={() => setUploadQueue([])}
+                libraries={libraries}
+                initialLibrary={activeLibraryPath}
+                onSuccess={() => { clearSelection(); scanPackages(); }}
             />
 
-            <GlobalDialogs />
             <CloseAppDialog />
 
             {loading && (

@@ -1,6 +1,9 @@
 import clsx from 'clsx';
-import { Heart, LucideIcon, MoreHorizontal, Power } from 'lucide-react';
+import { Heart, LucideIcon, MoreHorizontal, PocketKnife, Power } from 'lucide-react';
+import { useLibraryContext } from '../../../../context/LibraryContext';
+import { useLibraryAccess } from '../../../../hooks/useLibraryAccess';
 import { VarPackage } from '../../../../types';
+import { usePocket } from '../../../pocket/PocketContext';
 
 interface QuickButtonProps {
     label: string;
@@ -35,23 +38,46 @@ export interface QuickActionHandlers {
 }
 
 /** The most used actions, shown on the picture while a mouse points at the card. Touch screens open the action sheet instead. */
-export const CardQuickActions = ({ pkg, onToggleFavorite, onToggleEnabled, onContextMenu }: { pkg: VarPackage } & QuickActionHandlers) => (
-    <div className="hidden md:[@media(hover:hover)]:flex absolute z-10 inset-x-2 bottom-2.5 justify-center gap-1.5">
-        <QuickButton
-            label="Favourite"
-            isPressed={!!pkg.isFavorite}
-            Icon={Heart}
-            onClick={() => onToggleFavorite(pkg, !pkg.isFavorite)}
-            className={pkg.isFavorite ? 'text-heart [&>svg]:fill-current' : undefined}
-        />
-        {onToggleEnabled && !pkg.isCorrupt && (
+export const CardQuickActions = ({ pkg, onToggleFavorite, onToggleEnabled, onContextMenu }: { pkg: VarPackage } & QuickActionHandlers) => {
+    const { libraryOf } = useLibraryContext();
+    const { canEdit, canDownload } = useLibraryAccess();
+    const { isInPocket, addToPocket, dropFromPocket } = usePocket();
+    const library = libraryOf(pkg.filePath);
+    const isPocketed = isInPocket(pkg);
+    return (
+        <div className="hidden md:[@media(hover:hover)]:flex absolute z-10 inset-x-2 bottom-2.5 justify-center gap-1.5">
             <QuickButton
-                label={pkg.isEnabled ? 'Disable' : 'Enable'}
-                Icon={Power}
-                onClick={() => onToggleEnabled(pkg)}
-                className={pkg.isEnabled ? undefined : 'text-go'}
+                label="Favourite"
+                isPressed={!!pkg.isFavorite}
+                Icon={Heart}
+                onClick={() => onToggleFavorite(pkg, !pkg.isFavorite)}
+                className={pkg.isFavorite ? 'text-heart [&>svg]:fill-current' : undefined}
             />
-        )}
-        <QuickButton label="More actions" Icon={MoreHorizontal} onClick={e => onContextMenu(e, pkg)} />
-    </div>
-);
+            {(canEdit(library) || canDownload(library) || isPocketed) && (
+                <QuickButton
+                    label={isPocketed ? 'Take out of the pocket' : 'Add to pocket'}
+                    isPressed={isPocketed}
+                    Icon={PocketKnife}
+                    onClick={() => (isPocketed ? dropFromPocket([pkg.filePath]) : addToPocket([pkg]))}
+                    className={isPocketed ? 'text-accent-text' : undefined}
+                />
+            )}
+            {onToggleEnabled && canEdit(library) && !pkg.isCorrupt && (
+                <QuickButton
+                    label={pkg.isEnabled ? 'Disable' : 'Enable'}
+                    Icon={Power}
+                    onClick={() => onToggleEnabled(pkg)}
+                    className={pkg.isEnabled ? undefined : 'text-go'}
+                />
+            )}
+            <QuickButton label="More actions" Icon={MoreHorizontal} onClick={e => onContextMenu(e, pkg)} />
+        </div>
+    );
+};
+
+/** Shows that a package waits in the pocket. */
+export const PocketMark = ({ pkg, className }: { pkg: VarPackage; className?: string }) => {
+    const { isInPocket } = usePocket();
+    if (!isInPocket(pkg)) return null;
+    return <span role="img" aria-label="In the pocket" title="In the pocket" className={clsx('grid place-items-center w-[26px] h-[26px] rounded-full bg-accent text-accent-ink shadow-sticker playful:animate-pop', className)}><PocketKnife size={14} /></span>;
+};

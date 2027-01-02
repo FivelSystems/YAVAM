@@ -1,5 +1,7 @@
 # Design: Package card rework (phase 3)
 
+> **Superseded parts:** the package menu and its phone sheet are now `features/library/menu/PackageMenu.tsx`. `ContextMenu`, `ActionSheet` and `usePackageActionItems` below refer to the code it replaced.
+>
 > **Status:** Superseded in part. The cards were rebuilt in
 > `frontend/src/features/library/components/card/`; where this document differs, the
 > code is current.

@@ -1,5 +1,7 @@
 # Anchored menu primitive
 
+> **Superseded parts:** the package menu and its phone sheet are now `features/library/menu/PackageMenu.tsx`, built on the components described here. `ContextMenu` and `ActionSheet` below refer to the code they replaced.
+>
 > **Status:** Done — implemented per the [Architecture decision](#architecture-decision) (issue #94).
 > `Sidebar.tsx` and `FilterDropdown.tsx`, named throughout, have since been replaced by the
 > navigation rail and the search bar's Filters panel. `SidebarGroupMenu` is now opened from

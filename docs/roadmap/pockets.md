@@ -1,24 +1,24 @@
-# Pocket system + unified action modal
+# Pocket
 
-> **Status:** 📋 Todo · **Horizon:** Next · **Targets:** 2.0 · **Risk:** high.
+> **Status:** 🔨 Building · **Horizon:** Now · **Targets:** 1.4.
 > [Roadmap index](../ROADMAP.md) · **Spec:** [design/pocket-system.md](../design/pocket-system.md).
 
-Replace scattered bulk actions with one model: a **pocket** (a curated set of
-packages plus optional dependencies) and a single modal where every bulk operation
-is configured, reviewed, and executed. One confirmation surface for enable, disable,
-delete, install, uninstall, and (web-only) download.
-
-[Zip bundling](../design/zip-bundling.md) is the on-ramp — it shares the
-closure-and-stream core a pocket download reuses.
+Bulk work used to be spread over several windows, each with its own rules. Now packages
+can be collected in a **pocket** while browsing, across pages, searches and libraries,
+and every bulk action is set up, reviewed and started in one window.
 
 ## Delivers
 
-- A session-scoped pocket holding anything from one package to whole libraries,
-  without loading it all into memory.
-- The unified action modal: mode dropdown, Include-dependencies toggle,
-  mode-specific options, and a colour-coded preview of exactly what will happen.
-- Remappable hotkeys, and a context-menu bridge that turns right-click actions into
-  "configure and open the modal" shortcuts rather than direct executions.
+- A pocket that keeps its content between visits, separately on each device.
+- One window for downloading, enabling, disabling, installing and deleting, which shows
+  every package it would touch before anything happens.
+- Dependencies that come along on request, and packages that other packages still need
+  staying where they are unless chosen otherwise.
+- Shortcuts that can be changed, and menu entries that open the same window with the
+  action already chosen.
+- Work that continues in the background, and a clear answer about what did not succeed.
 
-Storage model, deduplication, modal layout, and hotkeys are in the
-[spec](../design/pocket-system.md).
+## Later
+
+- Packages from [Discover](hub-cleanup.md) in the same pocket.
+- Named pockets, if one turns out not to be enough.

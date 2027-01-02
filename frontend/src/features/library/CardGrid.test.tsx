@@ -1,7 +1,12 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { VarPackage } from '../../types';
+import { fakePocket, fullAccess } from '../../test/fakePocket';
 import CardGrid from './CardGrid';
+
+vi.mock('../pocket/PocketContext', () => ({ usePocket: () => fakePocket }));
+vi.mock('../../context/LibraryContext', () => ({ useLibraryContext: () => ({ libraryOf: () => 'C:/lib' }) }));
+vi.mock('../../hooks/useLibraryAccess', () => ({ useLibraryAccess: () => fullAccess }));
 
 const noop = () => {};
 

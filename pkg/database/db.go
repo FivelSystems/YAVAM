@@ -749,6 +749,14 @@ func (db *DB) FindPackagesByFamilies(families []string) ([]PackageLocation, erro
 	return out, nil
 }
 
+// ChangeCount grows with every row that is written. It holds for the whole
+// database, because all of YAVAM shares one connection.
+func (db *DB) ChangeCount() (int64, error) {
+	var count int64
+	err := db.conn.QueryRow("SELECT total_changes()").Scan(&count)
+	return count, err
+}
+
 // GetDeclaredDependencies returns each dependent package's raw declared
 // dependency ids, keyed by dependent_key. Used to rebuild Meta.Dependencies when
 // reconstructing packages for the cached grid.

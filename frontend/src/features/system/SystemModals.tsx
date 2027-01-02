@@ -1,9 +1,6 @@
 import React from 'react';
 import { UpgradeModal } from '../packages/UpgradeModal';
 import { WhatsNewModal } from '../../components/modals/WhatsNewModal';
-import { OptimizationModal } from '../settings/OptimizationModal';
-import { OptimizationProgressModal } from '../settings/OptimizationProgressModal';
-import { useActionContext } from '../../context/ActionContext';
 
 interface SystemModalsProps {
     showUpdateModal: boolean;
@@ -19,11 +16,6 @@ export const SystemModals: React.FC<SystemModalsProps> = ({
     showUpdateModal, setShowUpdateModal, updateInfo, isUpdating, handleUpdate,
     whatsNew, setWhatsNew,
 }) => {
-    const {
-        optimizationData, setOptimizationData, handleConfirmOptimization,
-        optimizationProgress, setOptimizationProgress
-    } = useActionContext();
-
     return (
         <>
             {/* Upgrade Modal */}
@@ -47,26 +39,6 @@ export const SystemModals: React.FC<SystemModalsProps> = ({
                 }}
                 content={whatsNew.content}
                 version={whatsNew.version}
-            />
-
-            {/* Optimization Modals (From Context) */}
-            <OptimizationModal
-                isOpen={optimizationData.open}
-                onClose={() => setOptimizationData({ ...optimizationData, open: false })}
-                mergePlan={optimizationData.mergePlan}
-                resolveGroups={optimizationData.resolveGroups}
-                onConfirm={handleConfirmOptimization}
-            />
-
-            <OptimizationProgressModal
-                isOpen={optimizationProgress.open}
-                onClose={() => setOptimizationProgress({ ...optimizationProgress, open: false })}
-                current={optimizationProgress.current}
-                total={optimizationProgress.total}
-                currentFile={optimizationProgress.currentFile}
-                spaceSaved={optimizationProgress.spaceSaved}
-                completed={optimizationProgress.completed}
-                errors={optimizationProgress.errors}
             />
         </>
     );

@@ -1,5 +1,5 @@
 import { CleanupItem, CleanupKind, VarPackage } from '../../types';
-import { comparableFamily, copyKey, groupBy, versionNumber } from '../../utils/optimizationPlan';
+import { comparableFamily, copyKey, groupBy, versionNumber } from '../../utils/packageCopies';
 
 /** Which copy of a duplicate is suggested for keeping. */
 export type KeepRule = 'folder' | 'newest' | 'oldest';

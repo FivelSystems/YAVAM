@@ -43,10 +43,40 @@ export const DEFAULT_KEYBINDS: KeybindDefinition[] = [
         defaultKeys: ["CTRL", "A"]
     },
     {
+        id: "pocket_add",
+        label: "Add Selected to Pocket",
+        category: "actions",
+        defaultKeys: ["A"]
+    },
+    {
+        id: "pocket_remove",
+        label: "Take Selected out of Pocket",
+        category: "actions",
+        defaultKeys: ["SHIFT", "A"]
+    },
+    {
+        id: "toggle_selected",
+        label: "Enable or Disable Selected",
+        category: "actions",
+        defaultKeys: ["T"]
+    },
+    {
+        id: "install_selected",
+        label: "Install Selected to Other Libraries",
+        category: "actions",
+        defaultKeys: ["I"]
+    },
+    {
         id: "delete_selected",
         label: "Delete Selected",
         category: "actions",
         defaultKeys: ["DELETE"]
+    },
+    {
+        id: "delete_with_dependencies",
+        label: "Delete Selected with Dependencies",
+        category: "actions",
+        defaultKeys: ["SHIFT", "I"]
     },
     {
         id: "copy_file_to_clipboard",

@@ -1,16 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fakePocket, fullAccess } from '../../../test/fakePocket';
 import { VarPackage } from '../../../types';
 import { PackageDetailsPanel, PanelPrivacy } from './PackageDetailsPanel';
 
 const actions = {
-    togglePackage: vi.fn(), handleDeleteClick: vi.fn(), handleSingleResolve: vi.fn(),
+    togglePackage: vi.fn(),
     handleCopyPath: vi.fn(), setPackageRating: vi.fn(), setPackageFavorite: vi.fn(),
 };
 let packages: VarPackage[] = [];
 vi.mock('../../../context/ActionContext', () => ({ useActionContext: () => actions }));
-vi.mock('../../../context/LibraryContext', () => ({ useLibraryContext: () => ({ isMixed: false, nameOf: (path: string) => path.split(/[\\/]/).pop() }) }));
+vi.mock('../../../context/LibraryContext', () => ({ useLibraryContext: () => ({ isMixed: false, libraryOf: () => 'C:/lib', nameOf: (path: string) => path.split(/[\\/]/).pop() }) }));
 vi.mock('../../../context/PackageContext', () => ({ usePackageContext: () => ({ packages }) }));
+
+vi.mock('../../pocket/PocketContext', () => ({ usePocket: () => fakePocket }));
+vi.mock('../../../hooks/useLibraryAccess', () => ({ useLibraryAccess: () => fullAccess }));
 
 const makePackage = (name: string, extra: Partial<VarPackage> = {}): VarPackage => ({
     filePath: `C:/lib/Maker.${name}.1.var`, fileName: `Maker.${name}.1.var`, size: 1024,
@@ -54,15 +58,32 @@ describe('PackageDetailsPanel', () => {
         const pkg = makePackage('Broken', { isCorrupt: true });
         show(pkg);
         fireEvent.click(button('Delete…'));
-        expect(actions.handleDeleteClick).toHaveBeenCalledWith(pkg, [pkg]);
+        expect(fakePocket.act).toHaveBeenCalledWith('delete', [pkg]);
+        expect(screen.queryByRole('button', { name: 'Enable' })).toBeNull();
     });
 
-    it.each([['Duplicate', { isDuplicate: true, isExactDuplicate: true }], ['Obsolete', { isDuplicate: true }]])('explains and resolves a package that is %s', (label, flags) => {
-        const pkg = makePackage('Twice', flags);
+    it('removes an old version', () => {
+        const pkg = makePackage('Old', { isDuplicate: true });
         show(pkg);
-        expect(screen.getByRole('note').textContent).toContain(label);
-        fireEvent.click(button('Choose which to keep…'));
-        expect(actions.handleSingleResolve).toHaveBeenCalledWith(pkg);
+        expect(screen.getByRole('note').textContent).toContain('Obsolete');
+        fireEvent.click(button('Delete v1…'));
+        expect(fakePocket.act).toHaveBeenCalledWith('delete', [pkg]);
+    });
+
+    it('keeps the open copy of a duplicate and removes the others', () => {
+        const twin = makePackage('Twice', { filePath: 'C:/lib/sub/Maker.Twice.1.var', isDuplicate: true, isExactDuplicate: true });
+        packages = [twin];
+        show(makePackage('Twice', { isDuplicate: true, isExactDuplicate: true }));
+        expect(screen.getByRole('note').textContent).toContain('Duplicate');
+        fireEvent.click(button('Keep only this copy…'));
+        expect(fakePocket.act).toHaveBeenCalledWith('delete', [twin]);
+    });
+
+    it('puts the package in the pocket', () => {
+        const pkg = makePackage('Fine');
+        show(pkg);
+        fireEvent.click(button('Add to pocket'));
+        expect(fakePocket.addToPocket).toHaveBeenCalledWith([pkg]);
     });
 
     it('says how many dependencies are missing', () => {

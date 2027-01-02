@@ -3,6 +3,7 @@ import { CheckCircle2, MoreVertical } from 'lucide-react';
 import { formatBytes } from '../../../../utils/format';
 import { packageProblem } from '../../details/packageProblem';
 import { CardPicture } from './CardPicture';
+import { PocketMark } from './CardQuickActions';
 import { CardSticker } from './CardSticker';
 import { CardTick } from './CardTick';
 import { CardBodyProps } from './cardTypes';
@@ -38,6 +39,7 @@ export const ListCard = ({ pkg, source, revealClassName, isOpen, isChecked, isSe
                     {pkg.libraryName && <span className="min-w-0 truncate whitespace-pre text-accent-text">{` · ${pkg.libraryName}`}</span>}
                 </div>
             </div>
+            <PocketMark pkg={pkg} className="shrink-0" />
             {isHealthy
                 ? <CheckCircle2 size={16} aria-label="Healthy" className="shrink-0 text-muted max-md:hidden" />
                 : <CardSticker pkg={pkg} className="shrink-0 h-6 px-2.5 text-xs border-2 -rotate-[1.5deg]" />}
