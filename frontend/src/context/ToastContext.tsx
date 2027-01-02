@@ -21,9 +21,9 @@ const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 const generateId = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
 
-/** Running work is never pushed out by newer messages. */
+/** Running work and questions are never pushed out by newer messages. */
 const trimOldest = (toasts: ToastItem[], limit: number): ToastItem[] => {
-    const messages = toasts.filter(toast => toast.type !== 'progress');
+    const messages = toasts.filter(toast => toast.type !== 'progress' && !toast.question);
     const surplus = new Set(messages.slice(0, Math.max(0, messages.length - limit)));
     return surplus.size > 0 ? toasts.filter(toast => !surplus.has(toast)) : toasts;
 };

@@ -6,6 +6,7 @@ import { useAuth } from './features/auth/AuthContext';
 import { CleanupScreen } from './features/cleanup/CleanupScreen';
 import { DiscoverScreen } from './features/discover/DiscoverScreen';
 import { FindMissingDialog } from './features/discover/FindMissingDialog';
+import { RefusedNameNotice } from './features/settings/RefusedNameNotice';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { FilterToolbar } from './features/layout/FilterToolbar';
 import { PackageLayout } from './features/layout/PackageLayout';
@@ -56,7 +57,7 @@ const DashboardContent = () => {
         hidePackageNames: censorThumbnails && hidePackageNames,
         hideCreatorNames: censorThumbnails && hideCreatorNames,
     };
-    const { isLocked } = useLibraryAccess();
+    const { isLocked, canEdit } = useLibraryAccess();
 
     // -- Modal State --
     const [showUpdateModal, setShowUpdateModal] = useState(false);
@@ -267,6 +268,7 @@ const DashboardContent = () => {
                 onAppendFiles={() => setUploadQueue([])}
                 libraries={libraries}
                 initialLibrary={activeLibraryPath}
+                canAddTo={path => canEdit(path) && !isLocked(path)}
                 nameOf={nameOf}
                 onSuccess={() => { clearSelection(); scanPackages(); }}
             />
@@ -280,6 +282,7 @@ const DashboardContent = () => {
             )}
 
             {needsSetup && isHost() && <SetupDialog />}
+            {isHost() && <RefusedNameNotice />}
             <LibraryWindows />
             <JobResultDialog privacy={shownPrivacy} />
             <ToastContainer><JobsCard privacy={shownPrivacy} /></ToastContainer>

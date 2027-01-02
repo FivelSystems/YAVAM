@@ -89,7 +89,7 @@ export const WebServerSection = ({ privacy, showsAdvanced = false }: WebServerSe
                     <>
                         <PasswordSetting hasPassword={state.hasCustomPassword} onChanged={refresh} />
                         <ReachableFromSetting bindAddress={state.serverBindAddress} refresh={refresh} />
-                        <AllowedNamesSetting names={state.allowedNames} refusedName={state.refusedName} refresh={refresh} />
+                        <AllowedNamesSetting names={state.names} />
                         <SettingToggle
                             title="Allow the password on other devices"
                             note="It is sent unencrypted over your network, so someone listening there could read it. Pairing with a code is safer."

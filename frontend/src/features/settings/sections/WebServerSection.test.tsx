@@ -13,8 +13,7 @@ const remoteState = (overrides: Record<string, unknown> = {}) => ({
     hasCustomPassword: true,
     allowRemotePasswordLogin: false,
     serverBindAddress: 'all',
-    allowedNames: [] as string[],
-    refusedName: '',
+    names: { allowed: [] as string[], refused: [] as string[], waiting: [] as string[] },
     pairing: { active: false, expiresAt: '' },
     ...overrides,
 });
@@ -36,7 +35,7 @@ const installApp = (state = remoteState(), isRunning = true) => {
         CreatePairingCode: vi.fn(),
         SetAllowRemotePasswordLogin: done(),
         SetServerBindAddress: done(),
-        AllowServerName: done(), ForgetServerName: done(),
+        AllowServerName: done(), ForgetServerName: done(), SettleServerNames: done(),
     };
     vi.stubGlobal('go', { main: { App: app } });
     vi.stubGlobal('runtime', { EventsOn: (name: string, listener: (data: unknown) => void) => { (listeners[name] ??= []).push(listener); } });
@@ -69,33 +68,38 @@ describe('WebServerSection', () => {
     });
 
     describe('other names', () => {
-        it('offers a name as soon as a device is refused for it', async () => {
+        const names = (allowed: string[], refused: string[] = [], waiting: string[] = []) => remoteState({ names: { allowed, refused, waiting } });
+
+        it('lists refused names as soon as a device used them, and answers the notification about them', async () => {
             const app = installApp();
             await open();
-            expect(screen.queryByText(/was refused/)).toBeNull();
+            expect(screen.queryByText(/refused because/)).toBeNull();
 
-            app.GetRemoteAccessState.mockResolvedValue(remoteState({ refusedName: 'home' }));
+            app.GetRemoteAccessState.mockResolvedValue(names([], ['home', 'nas.lan'], ['home']));
             await act(async () => events['server:activity:changed'](undefined));
-            expect(screen.getByText(/tried to open YAVAM as/)).toHaveTextContent('home');
+            expect(screen.getByRole('list', { name: 'Refused names' })).toHaveTextContent('home');
+            expect(app.SettleServerNames).toHaveBeenCalledWith(['home'], false);
 
-            app.GetRemoteAccessState.mockResolvedValue(remoteState({ allowedNames: ['home'] }));
-            await press('Allow this name');
+            app.GetRemoteAccessState.mockResolvedValue(names(['home'], ['nas.lan']));
+            await press('Allow home');
             expect(app.AllowServerName).toHaveBeenCalledWith('home');
-            expect(screen.queryByText(/was refused/)).toBeNull();
+            await act(async () => events['server:names:changed'](undefined));
+            expect(screen.getByRole('list', { name: 'Allowed names' })).toHaveTextContent('home');
 
-            await press('Stop answering to home');
+            await press('Remove home');
             expect(app.ForgetServerName).toHaveBeenCalledWith('home');
         });
 
-        it('keeps a typed name that was not accepted', async () => {
+        it('shows what a pasted address becomes, and keeps a typed name that was not accepted', async () => {
             const app = installApp();
-            app.AllowServerName.mockRejectedValue(new Error('Enter a name such as home'));
+            app.AllowServerName.mockRejectedValue(new Error('This name is already on the list.'));
             await open();
-            const field = screen.getByRole('textbox', { name: 'Name of this computer' });
-            fireEvent.change(field, { target: { value: '*' } });
+            const field = screen.getByRole('textbox', { name: 'Another name for this computer' });
+            fireEvent.change(field, { target: { value: 'http://Desk.Example:18888/' } });
+            expect(screen.getByText(/^Adds/)).toHaveTextContent('Adds desk.example');
             await press('Add');
-            expect(screen.getByText(/Enter a name such as home/)).toBeInTheDocument();
-            expect(field).toHaveValue('*');
+            expect(screen.getByText('This name is already on the list.')).toBeInTheDocument();
+            expect(field).toHaveValue('http://Desk.Example:18888/');
         });
     });
 

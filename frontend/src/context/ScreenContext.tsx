@@ -3,9 +3,18 @@ import { useKeybindSubscription } from './KeybindContext';
 
 export type Screen = 'library' | 'discover' | 'cleanup' | 'settings';
 
+/** Where a setting is; see settingsIndex. */
+export interface SettingPlace {
+    section: string;
+    title: string;
+}
+
 interface ScreenContextType {
     screen: Screen;
     setScreen: (screen: Screen) => void;
+    /** The setting the settings page should open at next. */
+    requestedSetting: SettingPlace | null;
+    requestSetting: (place: SettingPlace | null) => void;
 }
 
 const ScreenContext = createContext<ScreenContextType | undefined>(undefined);
@@ -13,7 +22,8 @@ const ScreenContext = createContext<ScreenContextType | undefined>(undefined);
 /** Which main screen is open. */
 export const ScreenProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [screen, setScreen] = useState<Screen>('library');
-    const value = useMemo(() => ({ screen, setScreen }), [screen]);
+    const [requestedSetting, requestSetting] = useState<SettingPlace | null>(null);
+    const value = useMemo(() => ({ screen, setScreen, requestedSetting, requestSetting }), [screen, requestedSetting]);
     return <ScreenContext.Provider value={value}>{children}</ScreenContext.Provider>;
 };
 

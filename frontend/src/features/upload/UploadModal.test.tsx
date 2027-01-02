@@ -9,6 +9,7 @@ import { stubMemoryLocalStorage } from '../../test/memoryStorage';
 const LIBRARY = '/library/main';
 const PLENTY_OF_SPACE = { free: 1_000_000_000, total: 2_000_000_000 };
 const noop = () => { };
+const nameOf = (path: string) => path;
 
 function jsonResponse(status: number, body: unknown) {
     return { ok: status >= 200 && status < 300, status, json: async () => body, text: async () => JSON.stringify(body) };
@@ -29,7 +30,8 @@ const Harness = ({ files, libraries }: { files: File[]; libraries: string[] }) =
                 onAppendFiles={() => setDropped([])}
                 libraries={libraries}
                 initialLibrary={LIBRARY}
-                nameOf={path => path}
+                canAddTo={() => true}
+                nameOf={nameOf}
                 onSuccess={noop}
             />
             <ToastContainer />
@@ -158,9 +160,26 @@ describe('UploadModal rejection feedback (web mode)', () => {
         });
         renderModal([new File(['x'], 'same.var')], [LIBRARY, other]);
         await screen.findByText('same.var');
-        fireEvent.click(screen.getByRole('button', { name: other }));
+        fireEvent.click(screen.getByRole('checkbox', { name: other }), { detail: 1 });
         await waitFor(() => expect(screen.getByRole('button', { name: 'Add 1 file' })).toBeEnabled());
         await act(async () => answerFirst(jsonResponse(200, { collisions: ['same.var'] })));
         expect(screen.getByText('New')).toBeInTheDocument();
+    });
+
+    it('adds a file to every chosen library that does not have it', async () => {
+        const other = '/library/other';
+        fetchMock.mockImplementation(async (url: string, options?: RequestInit) => {
+            if (url.startsWith('/api/disk-space')) return jsonResponse(200, PLENTY_OF_SPACE);
+            if (url === '/api/upload') return jsonResponse(200, { success: true });
+            return jsonResponse(200, { collisions: JSON.parse(String(options?.body)).path === other ? ['old.var'] : [] });
+        });
+        renderModal([new File(['x'], 'new.var'), new File(['yy'], 'old.var')], [LIBRARY, other]);
+        fireEvent.click(await screen.findByRole('checkbox', { name: other }), { detail: 1, ctrlKey: true });
+        expect(await screen.findByText('New in 1 of 2')).toBeInTheDocument();
+        await startUpload(3);
+        expect(await screen.findByText('3 files added across 2 libraries.')).toBeInTheDocument();
+        expect(screen.getByText(`old.var (${other})`)).toBeInTheDocument();
+        const sent = fetchMock.mock.calls.filter(([url]) => url === '/api/upload').map(([, { body }]) => body.get('path') + body.get('file').name);
+        expect(sent).toEqual([`${LIBRARY}new.var`, `${LIBRARY}old.var`, `${other}new.var`]);
     });
 });

@@ -1,5 +1,4 @@
-import clsx from 'clsx';
-import { Check } from 'lucide-react';
+import { LibraryChecklist } from '../../../components/ui/LibraryChecklist';
 import { useLibraryContext } from '../../../context/LibraryContext';
 import { useLibraryAccess } from '../../../hooks/useLibraryAccess';
 import { ActionPlan, PlanRow } from '../../../services/actions';
@@ -41,39 +40,9 @@ export const LibraryPicker = ({ label, look, content, selected, onChange, allows
         return { note: here === 0 ? 'Not here' : total === 1 ? 'Here' : `${here} of ${total} here`, isDisabled: here === 0 };
     };
 
-    const options = libraries.map(path => ({ path, ...describe(path) }));
-    const pickable = options.filter(({ isDisabled }) => !isDisabled).map(({ path }) => path);
-    const hasAll = pickable.every(path => selected.includes(path));
-
-    return (
-        <div role="group" aria-label={label} className="grid gap-1.5">
-            <div className="flex items-center justify-between px-1.5 text-sm font-semibold text-content">
-                <span>{label}</span>
-                {pickable.length > 1 && <button className="text-[13px] text-accent-text hover:underline" onClick={() => onChange(hasAll ? [] : pickable)}>{hasAll ? 'None' : 'All'}</button>}
-            </div>
-            {options.map(({ path, note, isDisabled }) => {
-                const isOn = selected.includes(path) && !isDisabled;
-                return (
-                    <button
-                        key={path}
-                        role="checkbox"
-                        aria-checked={isOn}
-                        disabled={isDisabled}
-                        title={isHost() ? path : undefined}
-                        onClick={() => onChange(isOn ? selected.filter(other => other !== path) : [...selected, path])}
-                        className={clsx(
-                            'flex items-center gap-3 min-h-[46px] px-3 py-1.5 rounded-xl bg-raised text-left enabled:hover:brightness-110 disabled:opacity-50 md:[@media(max-height:819px)]:min-h-[38px] md:[@media(max-height:819px)]:py-0.5',
-                            isOn && 'shadow-[inset_0_0_0_1.5px_var(--accent)]',
-                        )}
-                    >
-                        <span aria-hidden="true" className={clsx('w-[22px] h-[22px] shrink-0 grid place-items-center rounded-md', isOn ? 'bg-accent text-accent-ink' : 'border-2 border-line-strong')}>{isOn && <Check size={14} strokeWidth={3} />}</span>
-                        <span className="flex-1 min-w-0">
-                            <b className="block truncate text-sm leading-[19px] font-semibold text-content">{nameOf(path)}</b>
-                            <small className="block text-xs leading-4 text-soft">{path === activeLibraryPath && !isMixed && 'Open now · '}{note}</small>
-                        </span>
-                    </button>
-                );
-            })}
-        </div>
-    );
+    const options = libraries.map(path => {
+        const { note, isDisabled } = describe(path);
+        return { path, name: nameOf(path), note: `${path === activeLibraryPath && !isMixed ? 'Open now · ' : ''}${note}`, isDisabled, title: isHost() ? path : undefined };
+    });
+    return <LibraryChecklist label={label} options={options} selected={selected} onChange={onChange} />;
 };
