@@ -113,6 +113,12 @@ func (db *DB) SetPackageEnabled(libraryID int64, relPath string, enabled bool) e
 	return err
 }
 
+// ForgetPackagesOf empties the index of a library. Ratings and favourites stay.
+func (db *DB) ForgetPackagesOf(libraryID int64) error {
+	_, err := db.conn.Exec(`DELETE FROM packages WHERE library_id = ?`, libraryID)
+	return err
+}
+
 // FamiliesInLibraries returns the lower-cased families present in the given libraries.
 func (db *DB) FamiliesInLibraries(libraryIDs []int64) (map[string]bool, error) {
 	families := make(map[string]bool)

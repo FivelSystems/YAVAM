@@ -39,6 +39,8 @@ type Manager struct {
 	// OnJobsChanged and OnLibraryChanged tell the interface. Set them before use.
 	OnJobsChanged    func(owner string)
 	OnLibraryChanged func(libraryPath string)
+	// OnLibrarySwitched tells that a library reads another folder now.
+	OnLibrarySwitched func(from, to string)
 	// OnOwnFilesChanged tells that it is known better which packages own files use.
 	OnOwnFilesChanged func()
 	ownFiles          *ownfiles.Service

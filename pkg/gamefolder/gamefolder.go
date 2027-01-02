@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"yavam/pkg/utils"
 )
 
 const (
@@ -193,6 +195,12 @@ func gamesIn(path string) []string {
 		}
 	}
 	return games
+}
+
+// HoldsOwnFiles reports whether path lies in the folders of the game that hold the
+// user's own files.
+func HoldsOwnFiles(path, game string) bool {
+	return utils.IsInsideFolder(path, filepath.Join(game, customFolder)) || utils.IsInsideFolder(path, filepath.Join(game, savesFolder))
 }
 
 func packagesOf(game string) string {
