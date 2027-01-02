@@ -1,19 +1,42 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useIsPhone } from './useIsPhone';
+
+type ViewMode = 'grid' | 'list';
+
+const CHOSEN_VIEW_KEY = 'layout_chosenView';
+const EARLIER_VIEW_KEY = 'layout_viewMode';
 
 export interface LayoutSettings {
-    viewMode: 'grid' | 'list';
-    setViewMode: (v: 'grid' | 'list') => void;
+    viewMode: ViewMode;
+    setViewMode: (v: ViewMode) => void;
     gridSize: number;
     setGridSize: (v: number) => void;
     minimizeOnClose: boolean;
     setMinimizeOnClose: (v: boolean) => void;
 }
 
+const readChosenView = (): ViewMode | null => {
+    const chosen = localStorage.getItem(CHOSEN_VIEW_KEY);
+    if (chosen === 'grid' || chosen === 'list') return chosen;
+    // Earlier versions also saved the grid when nobody had chosen it.
+    return localStorage.getItem(EARLIER_VIEW_KEY) === 'list' ? 'list' : null;
+};
+
+/** The view of this device: what was chosen on it, or the list on phones and the grid elsewhere. */
+const useViewMode = () => {
+    const isPhone = useIsPhone();
+    const [chosenView, setChosenView] = useState(readChosenView);
+    const setViewMode = useCallback((mode: ViewMode) => {
+        localStorage.setItem(CHOSEN_VIEW_KEY, mode);
+        setChosenView(mode);
+    }, []);
+    const defaultView: ViewMode = isPhone ? 'list' : 'grid';
+    return { viewMode: chosenView ?? defaultView, setViewMode };
+};
+
 export const useLayoutSettings = (): LayoutSettings => {
     // -- State Initialization (Lazy Load) --
-    const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
-        return (localStorage.getItem('layout_viewMode') as 'grid' | 'list') || 'grid';
-    });
+    const { viewMode, setViewMode } = useViewMode();
 
     const [gridSize, setGridSize] = useState(() => {
         const stored = localStorage.getItem('layout_gridSize');
@@ -25,10 +48,6 @@ export const useLayoutSettings = (): LayoutSettings => {
     });
 
     // -- Persistence Effects --
-    useEffect(() => {
-        localStorage.setItem('layout_viewMode', viewMode);
-    }, [viewMode]);
-
     useEffect(() => {
         localStorage.setItem('layout_gridSize', String(gridSize));
     }, [gridSize]);
