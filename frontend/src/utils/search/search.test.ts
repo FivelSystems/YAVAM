@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { VarPackage } from '../../types';
 import { parseSearchQuery, buildQueryString } from './parse';
+import { fieldsOf } from './fields';
 import { buildMatcher } from './match';
 
 const pkg = (overrides: Partial<VarPackage>): VarPackage => ({
@@ -156,6 +157,15 @@ describe('rating and favourite matching', () => {
 
     it('excludes favourites with favorite:false', () => {
         expect(run('favorite:false', all)).toEqual([unrated, threeStar, fiveStar]);
+    });
+});
+
+describe('a value that does not exist', () => {
+    const all = [pkg({}), pkg({ isFavorite: true, rating: 4, isEnabled: false })];
+
+    it.each(fieldsOf('library').filter(({ definition }) => definition.terms).map(({ name }) => name))('finds nothing and hides nothing in %s', name => {
+        expect(run(`${name}:made-up`, all)).toEqual([]);
+        expect(run(`-${name}:made-up`, all)).toEqual(all);
     });
 });
 
