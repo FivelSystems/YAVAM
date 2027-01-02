@@ -55,9 +55,7 @@ export const matchStatus = (value: string, pkg: VarPackage): boolean => {
         case 'corrupt': return corrupt;
         case 'obsolete': return !!pkg.isDuplicate && !corrupt;
         case 'duplicate': return !!pkg.isExactDuplicate && !corrupt;
-        case 'removable': return !!pkg.isRemovable && !corrupt;
-        // No dependants (removable) and no dependencies (standalone) are the two
-        // orthogonal dependency-relationship axes offered in the filter panel.
+        case 'unused': return !!pkg.isRemovable && !pkg.isUsedByOwnFiles && !corrupt;
         case 'standalone': return isStandalone(pkg) && !corrupt;
         // hidden/visible depend on the dependency-visibility mode, which is not
         // built yet — treat as non-constraining for now.

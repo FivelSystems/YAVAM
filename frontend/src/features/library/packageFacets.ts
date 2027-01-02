@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { usePackageContext } from '../../context/PackageContext';
 import { VarPackage } from '../../types';
-import { buildMatcher, FieldName, fieldsOf, isNonRedistributableLicense, parseSearchQuery } from '../../utils/search';
+import { asksForUnused, buildMatcher, FieldName, fieldsOf, isNonRedistributableLicense, parseSearchQuery } from '../../utils/search';
 import { FieldDefinition } from '../../utils/search/fields';
 import type { Facet } from './search/FilterPanelParts';
 
@@ -27,7 +27,7 @@ const countFound = (packages: VarPackage[], field: FieldName, { valuesOf, toTerm
 
 /** What to press for every field of the library, with how many packages have it. */
 export const usePackageFacets = (): Partial<Record<FieldName, Facet[]>> => {
-    const { packages, creatorStatus, typeStatus } = usePackageContext();
+    const { packages, creatorStatus, typeStatus, usageGap } = usePackageContext();
     return useMemo(() => {
         const readable = packages.filter(pkg => !pkg.isCorrupt);
         const toneOf: Partial<Record<FieldName, (value: string) => Facet['tone']>> = {
@@ -38,9 +38,12 @@ export const usePackageFacets = (): Partial<Record<FieldName, Facet[]>> => {
         };
         return Object.fromEntries(fieldsOf('library').map(({ name, definition }) => {
             const counted = definition.terms
-                ? definition.terms.map(({ value, label }) => ({ field: name, value, label, count: countMatches(packages, `${name}:${value}`) }))
+                ? definition.terms.map(({ value, label }) => {
+                    const term = `${name}:${value}`, isUnknown = Boolean(usageGap) && asksForUnused(parseSearchQuery(term));
+                    return { field: name, value, label, isUnknown, count: isUnknown ? undefined : countMatches(packages, term) };
+                })
                 : countFound(definition.needsContent ? readable : packages, name, definition);
             return [name, counted.map(facet => ({ ...facet, tone: toneOf[name]?.(facet.value) }))];
         }));
-    }, [packages, creatorStatus, typeStatus]);
+    }, [packages, creatorStatus, typeStatus, usageGap]);
 };

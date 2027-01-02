@@ -5,6 +5,7 @@ import (
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
+	"yavam/pkg/manager"
 	"yavam/pkg/models"
 	"yavam/pkg/server"
 	"yavam/pkg/services/actions"
@@ -63,6 +64,11 @@ func (a *App) GetOwnFilePicture(path string) string {
 		return ""
 	}
 	return "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(picture)
+}
+
+// GetUsage says what decides whether packages are unused, besides their dependents.
+func (a *App) GetUsage() (manager.Usage, error) {
+	return a.manager.UsageFor(a.manager.HostViewer())
 }
 
 // PlanAction works out what a bulk action would do, without doing it.

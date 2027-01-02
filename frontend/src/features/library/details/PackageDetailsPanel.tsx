@@ -20,6 +20,7 @@ import { getBlurStyle } from '../utils';
 import { ACTION_SIZE, AmbientLight, DETAILS_SCROLL, DetailsNote, DetailsShell, ICON_BUTTON, PICTURE_AREA, SQUARE_ACTION } from './DetailsShell';
 import { PackageContent, usePackageContents } from './usePackageContents';
 import { packageProblem } from './packageProblem';
+import { describeUse } from '../describeUse';
 import { OwnFileRows } from '../../own-files/OwnFileRows';
 import { OwnFilesGap } from '../../own-files/OwnFilesGap';
 import { describeCovered } from '../../own-files/ownFileWords';
@@ -145,7 +146,8 @@ const PackageActions = ({ pkg, onShowMenu }: Pick<PackageDetailsPanelProps, 'pkg
 };
 
 const PackageDetails = ({ pkg, privacy, isCreatorFiltered, onToggleCreatorFilter, onRelatedClick, onShowMenu }: PackageDetailsPanelProps) => {
-    const { packages } = usePackageContext();
+    const { packages, usageGap, unreadIn, isOwnChecked } = usePackageContext();
+    const { nameOf } = useLibraryContext();
     const { setPackageRating, setPackageFavorite, handleCopyPath } = useActionContext();
     const { rating, isFavorite, rate, toggleFavorite } = useLiveRatingFavorite(pkg, setPackageRating, setPackageFavorite);
     const { contents, state: contentsState } = usePackageContents(pkg.filePath);
@@ -246,7 +248,7 @@ const PackageDetails = ({ pkg, privacy, isCreatorFiltered, onToggleCreatorFilter
                 {contentsState === 'failed' && !pkg.isCorrupt && <p className="text-xs text-muted">The contents of this package could not be read.</p>}
 
                 <DependencyGroup title="Dependencies" items={dependencies} emptyMessage="No dependencies." {...relatedProps} />
-                <DependencyGroup title="Used by" items={dependents} emptyMessage="No package depends on it." lead={ownUse ? { count: ownUse.count, content: <OwnFileRows use={ownUse} privacy={privacy} /> } : undefined} {...relatedProps} />
+                <DependencyGroup title="Used by" items={dependents} emptyMessage={describeUse(pkg, { usageGap, unreadIn, isOwnChecked }, nameOf)} lead={ownUse ? { count: ownUse.count, content: <OwnFileRows use={ownUse} privacy={privacy} /> } : undefined} {...relatedProps} />
                 {!ownUse && ownFiles?.covered?.map(covered => <p key={covered.game + covered.by} className="text-sm text-soft">{describeCovered(covered)}</p>)}
                 {ownFiles && !ownUse && <OwnFilesGap state={ownFiles.state} what="this package" />}
 

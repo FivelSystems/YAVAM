@@ -1,5 +1,5 @@
 import { parseSearchQuery, buildQueryString } from './parse';
-import { SearchToken, TokenField } from './types';
+import { SearchToken, TokenField, ParsedQuery } from './types';
 
 /**
  * Query-string editing helpers shared by the search bar and the filter panel,
@@ -14,6 +14,9 @@ const formatChunk = (field: TokenField, value: string): string =>
     `${field}:${quoteIfNeeded(value)}`;
 
 /** True when a `require` token for this field/value is present (case-insensitive). */
+/** Whether the answer depends on knowing everything that could use a package. */
+export const asksForUnused = ({ tokens }: ParsedQuery): boolean => tokens.some(({ field, value }) => field === 'status' && value === 'unused');
+
 export const hasToken = (query: string, field: TokenField, value: string): boolean =>
     parseSearchQuery(query).tokens.some(
         t => t.op === 'require' && t.field === field && t.value === value.toLowerCase(),

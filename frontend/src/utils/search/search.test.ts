@@ -175,11 +175,11 @@ describe('status token', () => {
         expect(run('status:corrupt', [enabled, corrupt])).toEqual([corrupt]);
     });
 
-    it('filters removable regardless of enabled state (enable-agnostic)', () => {
+    it('filters unused ones regardless of enabled state (enable-agnostic)', () => {
         const removableEnabled = pkg({ isEnabled: true, isRemovable: true });
         const removableDisabled = pkg({ isEnabled: false, isRemovable: true });
         const referenced = pkg({ isRemovable: false });
-        expect(run('status:removable', [removableEnabled, removableDisabled, referenced]))
+        expect(run('status:unused', [removableEnabled, removableDisabled, referenced]))
             .toEqual([removableEnabled, removableDisabled]);
     });
 

@@ -36,6 +36,5 @@ export const STATUS_FILTERS = {
     OBSOLETE: 'obsolete',
     DUPLICATE: 'duplicate',
     CORRUPT: 'corrupt',
-    REMOVABLE: 'removable',
     STANDALONE: 'standalone'
 } as const;

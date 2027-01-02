@@ -25,7 +25,10 @@ export interface VarPackage {
     tags?: string[];
     isCorrupt?: boolean;
     /** No enabled package depends on this one, so removing it breaks nothing. */
+    /** No package in any library depends on it. */
     isRemovable?: boolean;
+    /** Set for packages that the user's own files use. */
+    isUsedByOwnFiles?: boolean;
     /** User rating 0–5 (0 = unrated), version-agnostic, keyed by family in the DB. */
     rating?: number;
     /** User favourite flag, version-agnostic, keyed by family in the DB. */

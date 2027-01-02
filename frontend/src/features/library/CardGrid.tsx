@@ -1,3 +1,4 @@
+import { ReactNode } from 'react';
 import { VarPackage } from '../../types';
 import { Button } from '../../components/ui/Button';
 import { useIsPhone } from '../../hooks/useIsPhone';
@@ -31,10 +32,12 @@ interface CardGridProps {
      * list — lets the empty state offer an inline way out (#57). */
     isFiltered?: boolean;
     onClearFilters?: () => void;
+    /** Takes the place of "No matching packages" where that would not be true. */
+    unansweredPage?: ReactNode;
     isScanActive?: boolean;
 }
 
-const CardGrid = ({ packages, currentPath, totalCount, onContextMenu, onSelect, onRate, onToggleFavorite, onOpenActionSheet, onToggleEnabled, onToggleSelected, selectedPkgId, selectedIds, isSelecting = false, viewMode, gridSize = 150, censorThumbnails = false, blurAmount = 10, hidePackageNames = false, hideCreatorNames = false, highlightedRequest, isFiltered = false, onClearFilters, isScanActive = false }: CardGridProps) => {
+const CardGrid = ({ packages, currentPath, totalCount, onContextMenu, onSelect, onRate, onToggleFavorite, onOpenActionSheet, onToggleEnabled, onToggleSelected, selectedPkgId, selectedIds, isSelecting = false, viewMode, gridSize = 150, censorThumbnails = false, blurAmount = 10, hidePackageNames = false, hideCreatorNames = false, highlightedRequest, isFiltered = false, onClearFilters, unansweredPage, isScanActive = false }: CardGridProps) => {
     const isPhone = useIsPhone();
 
     if (packages.length === 0) {
@@ -54,6 +57,7 @@ const CardGrid = ({ packages, currentPath, totalCount, onContextMenu, onSelect, 
                 </div>
             )
         }
+        if (unansweredPage) return unansweredPage;
         return (
             <div className="h-full flex flex-col items-center justify-center text-muted gap-3">
                 <p className="font-display text-xl font-semibold text-content">No matching packages.</p>

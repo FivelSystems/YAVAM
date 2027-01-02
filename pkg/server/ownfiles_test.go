@@ -3,6 +3,7 @@ package server
 import (
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -26,6 +27,8 @@ func TestOtherDevicesLearnNothingAboutOwnFilesButThatTheyUseAPackage(t *testing.
 	writePackage(t, dress, `{"creatorName":"A","packageName":"Dress"}`)
 	writePackage(t, filepath.Join(library, "A.Dress.2.var"), `{"creatorName":"A","packageName":"Dress"}`)
 	writeTestFile(t, filepath.Join(game, "VaM.exe"), "")
+	picture := filepath.Join(scenes, "Secretscene.jpg")
+	writeTestFile(t, picture, "secret picture")
 	writeTestFile(t, filepath.Join(scenes, "Secretscene.json"), `{"id":"A.Dress.1:/Custom/x.vam"}`)
 
 	f := newAccessFixture(t, library)
@@ -74,7 +77,23 @@ func TestOtherDevicesLearnNothingAboutOwnFilesButThatTheyUseAPackage(t *testing.
 		}
 	}
 
+	for _, route := range []string{"/files/", "/api/thumbnail", "/api/file", "/api/own-files/picture"} {
+		for _, key := range []string{"path", "file", "filePath"} {
+			if _, answer := f.call("phone", http.MethodGet, route+"?"+key+"="+url.QueryEscape(picture), nil); strings.Contains(answer, "secret picture") {
+				t.Errorf("%s?%s= hands out the picture of an own file", route, key)
+			}
+		}
+	}
+
+	_, usage := f.call("phone", http.MethodPost, "/api/packages/usage", map[string]string{})
+	if !strings.Contains(usage, `"ownFamilies":["a.dress"]`) || strings.Contains(usage, "Secret") {
+		t.Errorf("only the package may be named: %s", usage)
+	}
+
 	f.change(library, func(l *models.Library) { l.IsVisible = false })
+	if _, usage := f.call("phone", http.MethodPost, "/api/packages/usage", map[string]string{}); strings.Contains(usage, "dress") {
+		t.Errorf("a hidden library: %s", usage)
+	}
 	_, body := f.call("phone", http.MethodPost, "/api/own-files/using", question)
 	var hidden actions.OwnFilesAnswer
 	if err := json.Unmarshal([]byte(body), &hidden); err != nil || hidden.Use != nil {

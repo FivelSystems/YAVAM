@@ -20,6 +20,8 @@ export interface Facet {
     label: string;
     /** Absent when nobody knows, which is the case for most of the VaM Hub. */
     count?: number;
+    /** Nobody can say yet how many there are. */
+    isUnknown?: boolean;
     /** Colours the count when these packages have a problem or cannot be downloaded again for free. */
     tone?: FacetTone;
 }
@@ -53,7 +55,7 @@ const FacetChips = ({ facets, query, setQuery, onContextMenu }: FacetChipsProps)
     return (
         <>
             {facets.map(facet => {
-                const { field, value, label, count, tone } = facet;
+                const { field, value, label, count, isUnknown, tone } = facet;
                 const isOn = hasToken(query, field, value);
                 const exclusion = tokens.find(t => t.op === 'exclude' && t.field === field && t.value === value.toLowerCase());
                 // A value that just emptied out stays while it is filtered by, or nothing here could switch it off (#53).
@@ -63,13 +65,14 @@ const FacetChips = ({ facets, query, setQuery, onContextMenu }: FacetChipsProps)
                         key={value}
                         type="button"
                         aria-pressed={isOn}
-                        aria-label={`${exclusion ? 'Not ' : ''}${label}${count === undefined ? '' : `, ${count.toLocaleString()}`}`}
+                        aria-label={`${exclusion ? 'Not ' : ''}${label}${isUnknown ? ', not known yet' : count === undefined ? '' : `, ${count.toLocaleString()}`}`}
                         title={`${exclusion ? '-' : ''}${field}:${value}`}
                         onClick={() => setQuery(exclusion ? buildQueryString(tokens.filter(t => t !== exclusion)) : toggleToken(query, field, value))}
                         onContextMenu={onContextMenu && count ? e => onContextMenu(e, facet) : undefined}
                         className={clsx(chipShape, isOn || exclusion ? termTone(!!exclusion) : 'bg-content/10 border-transparent text-content hover:bg-content/15')}
                     >
                         {exclusion && '− '}{label}
+                        {isUnknown && <span aria-hidden="true" className="text-soft">?</span>}
                         {count !== undefined && <span className={clsx('tabular-nums', !isOn && !exclusion && countTone(tone))}>{count.toLocaleString()}</span>}
                     </button>
                 );

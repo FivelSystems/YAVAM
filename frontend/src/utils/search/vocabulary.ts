@@ -14,7 +14,7 @@ export const STATUS_TERMS = [
     { value: 'obsolete', label: 'Obsolete' },
     { value: 'duplicate', label: 'Duplicate' },
     { value: 'corrupt', label: 'Corrupt' },
-    { value: 'removable', label: 'Nothing depends on it' },
+    { value: 'unused', label: 'Unused' },
     { value: 'standalone', label: 'No dependencies' },
 ] as const;
 
@@ -44,6 +44,7 @@ export const RATING_TERMS = [
 export const ATTENTION_STATUSES: readonly string[] = ['missing', 'obsolete', 'duplicate', 'corrupt'];
 
 const STATUS_ALIASES: Record<string, string> = {
+    removable: 'unused',
     'missing-deps': 'missing',
     'version-conflicts': 'obsolete',
     conflict: 'obsolete',

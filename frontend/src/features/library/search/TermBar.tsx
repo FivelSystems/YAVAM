@@ -33,7 +33,7 @@ export interface SearchSource {
     /** On the button that closes the filters on a phone. */
     showLabel: string;
     /** How many packages have a suggested value. Absent when nobody knows. */
-    countOf?: (term: string) => number;
+    countOf?: (term: string) => number | undefined;
     /** A term that is still being typed is kept back, because every query goes out to a server. */
     waitsForTerms?: boolean;
     isBusy?: boolean;

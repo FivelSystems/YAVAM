@@ -6,6 +6,7 @@ const access = { canEdit: false };
 const scanPackages = vi.fn();
 
 vi.mock('../hooks/useLibraryAccess', () => ({ useLibraryAccess: () => ({ canEdit: () => access.canEdit, isLocked: () => false }) }));
+vi.mock('../hooks/useUsage', () => ({ useUsage: () => ({ usageGap: '', unreadIn: [], isOwnChecked: true, ownFamilies: new Set() }) }));
 vi.mock('../hooks/usePackages', () => ({ usePackages: () => ({ packages: [], loading: false, scanPackages, cancelScan: vi.fn(), setPackages: vi.fn() }) }));
 vi.mock('../hooks/useOtherLibraries', () => ({ useOtherLibraries: () => ({ otherPackages: [], updateOtherPackages: vi.fn(), reloadOtherLibrary: vi.fn() }) }));
 vi.mock('../hooks/useBackgroundScans', () => ({ useBackgroundScans: () => ({ scanInBackground: vi.fn(), stopBackgroundScan: vi.fn() }) }));
