@@ -34,6 +34,12 @@ func (m *Manager) RefreshOwnFiles() {
 	}
 }
 
+func (m *Manager) usageChanged() {
+	if m.OnOwnFilesChanged != nil {
+		m.OnOwnFilesChanged()
+	}
+}
+
 // OwnFilesUsing says which own files of the user would miss a package.
 func (m *Manager) OwnFilesUsing(viewer Viewer, path string) (actions.OwnFilesAnswer, error) {
 	catalog, err := m.catalogFor(viewer)
@@ -88,9 +94,7 @@ func (m *Manager) ReadOwnFiles(path string, isRead bool) error {
 		return err
 	}
 	m.RefreshOwnFiles()
-	if m.OnOwnFilesChanged != nil {
-		m.OnOwnFilesChanged()
-	}
+	m.usageChanged()
 	return nil
 }
 

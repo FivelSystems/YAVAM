@@ -1,12 +1,14 @@
 package manager
 
 import (
+	"context"
 	"path/filepath"
 	"slices"
 	"testing"
 	"time"
 
 	"yavam/pkg/models"
+	"yavam/pkg/services/library"
 )
 
 func usageFor(t *testing.T, m *Manager, viewer Viewer) Usage {
@@ -67,6 +69,34 @@ func TestUsageSaysWhatOwnFilesUseAndWhatIsMissing(t *testing.T) {
 	}
 	if usage := usageFor(t, m, m.HostViewer()); usage.Gap != NoGap || usage.IsOwnChecked || len(usage.OwnFamilies) != 0 {
 		t.Errorf("own files are not read: %+v", usage)
+	}
+}
+
+func TestTheEndOfAScanTellsToAskAgain(t *testing.T) {
+	m, _, game, _ := managerWithGame(t)
+	packages := filepath.Join(game, "AddonPackages")
+	gaps := make(chan UsageGap, 16)
+	m.OnOwnFilesChanged = func() {
+		usage, err := m.UsageFor(m.HostViewer())
+		if err != nil {
+			t.Error(err)
+		}
+		gaps <- usage.Gap
+	}
+	ignore := func(models.VarPackage) {}
+	if err := m.ScanFull(context.Background(), packages, ignore, ignore, func([]library.PackageAnalysis) {}, func(library.ScanStageProgress) {}); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.After(10 * time.Second)
+	for {
+		select {
+		case gap := <-gaps:
+			if gap == NoGap {
+				return
+			}
+		case <-deadline:
+			t.Fatal("nobody was told that everything is read")
+		}
 	}
 }
 

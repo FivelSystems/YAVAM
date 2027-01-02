@@ -25,7 +25,7 @@ func managerWithGame(t *testing.T) (m *Manager, root, game, scene string) {
 	t.Helper()
 	m, cleanup := testManagerWithDB(t)
 	t.Cleanup(cleanup)
-	m.ownFiles = ownfiles.NewService(m.db, nil)
+	m.ownFiles = ownfiles.NewService(m.db, m.usageChanged)
 	t.Cleanup(m.ownFiles.Close)
 	root = t.TempDir()
 	game = filepath.Join(root, "Game")

@@ -18,7 +18,7 @@ token              → AND (must match)
 
 ```
 status:enabled     status:disabled  status:missing  status:corrupt
-status:standalone  status:removable status:obsolete  status:duplicate
+status:standalone  status:unused   status:obsolete  status:duplicate
 creator:acidbubbles
 type:scene
 price:free         price:paid       price:early-access
@@ -39,8 +39,10 @@ size:>500mb        size:10mb..100mb
   and stored in `user_metadata`; an unrated package counts as `rating:0`.
 - The two dependency-relationship axes are orthogonal and both backed today:
   `status:standalone` = the package declares **no dependencies**;
-  `status:removable` = **no package depends on it**, so removing it breaks
-  nothing (enable-agnostic — a disabled package still counts as existing).
+  `status:unused` = **no package and none of the user's own files needs it**, in any
+  library (enable-agnostic — a disabled package still counts as existing). It gives no
+  answer while something is unread ([own files](own-files.md)). `status:removable` is its
+  older spelling and keeps working.
 
 ## One list of fields
 
@@ -136,7 +138,7 @@ matches `license:unspecified`.
 ## Not-yet-backed tokens
 
 `status:hidden` and `status:visible` wait on the dependency-visibility mode.
-`status:standalone`, `status:removable`, `rating:`, `favorite:`, and `license:`
+`status:standalone`, `status:unused`, `rating:`, `favorite:`, and `license:`
 are backed and filter live. Ratings/favourites are joined onto each package from the
 `user_metadata` store (keyed by family) on the cache-first read path; they are
 written on desktop through the package right-click menu and the sidebar controls.

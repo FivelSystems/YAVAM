@@ -185,6 +185,9 @@ YAVAM reads the `Custom` and `Saves` folders of a game to find out which package
 **Measures Applied:**
 -   Read-only: the reader (`pkg/services/ownfiles`) opens files for reading and has no function that writes, moves or deletes.
 -   The folders follow from the configured libraries. No request can name one, and no route hands out an own file.
+-   Further folders can be added only on the computer itself, and only if they hold `Custom` or `Saves`.
+-   Folders, unread files and pictures have no route in the web server. A picture is opened only beside an own file that YAVAM has read, and up to 16 MB.
+-   The answer about unused packages names only packages the device may see, and no library it cannot open.
 -   Devices learn only that own files use a package in a library they may see. Names, folders, kinds and their number are removed by the backend, which a test checks in the raw answers. Guests are refused.
 -   The event that says something changed carries no data.
 -   Names and paths of own files are not logged.

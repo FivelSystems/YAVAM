@@ -16,16 +16,18 @@ export const useUsage = (libraries: Library[]) => {
             setUsage(UNKNOWN);
             return;
         }
-        let isCurrent = true;
-        const load = () => void fetchUsage()
-            .then(answer => { if (isCurrent) setUsage(answer ?? UNKNOWN); })
-            .catch(error => {
+        let latest = 0;
+        const load = () => {
+            const question = ++latest;
+            const show = (answer: Usage) => { if (question === latest) setUsage(answer); };
+            fetchUsage().then(answer => show(answer ?? UNKNOWN)).catch(error => {
                 console.error('Could not find out which packages are unused:', error);
-                if (isCurrent) setUsage(UNKNOWN);
+                show(UNKNOWN);
             });
+        };
         load();
-        const stopListening = onHostEvent(OWN_FILES_CHANGED, load);
-        return () => { isCurrent = false; stopListening(); };
+        const stops = [OWN_FILES_CHANGED, 'library:changed'].map(event => onHostEvent(event, load));
+        return () => { latest = -1; stops.forEach(stop => stop()); };
     }, [libraries, isGuest]);
 
     const ownFamilies = useMemo(() => new Set(usage.ownFamilies), [usage]);

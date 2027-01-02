@@ -41,7 +41,8 @@ type Manager struct {
 	OnLibraryChanged func(libraryPath string)
 	// OnLibrarySwitched tells that a library reads another folder now.
 	OnLibrarySwitched func(from, to string)
-	// OnOwnFilesChanged tells that it is known better which packages own files use.
+	// OnOwnFilesChanged tells that it is known better which packages own files use, or
+	// which libraries were read.
 	OnOwnFilesChanged func()
 	ownFiles          *ownfiles.Service
 
@@ -103,11 +104,7 @@ func NewManager(sys system.SystemService, lib library.LibraryService, cfg config
 	}
 	m.Jobs = m.newJobQueue()
 	if db != nil {
-		m.ownFiles = ownfiles.NewService(db, func() {
-			if m.OnOwnFilesChanged != nil {
-				m.OnOwnFilesChanged()
-			}
-		})
+		m.ownFiles = ownfiles.NewService(db, m.usageChanged)
 	}
 
 	// Imports the library list left in config.json by builds that predate the
@@ -150,7 +147,11 @@ func (m *Manager) ScanFull(
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	defer m.scans.register(rootPath, cancel)()
-	defer m.RefreshOwnFiles()
+	defer func() {
+		m.RefreshOwnFiles()
+		// The scan may have found packages that own files use.
+		m.usageChanged()
+	}()
 	return m.library.ScanFull(ctx, rootPath, onDiscovered, onScanned, onAnalysisDone, onStage)
 }
 
