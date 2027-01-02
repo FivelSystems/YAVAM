@@ -3,6 +3,7 @@ package main
 import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
+	"yavam/pkg/filedialog"
 	"yavam/pkg/models"
 	"yavam/pkg/services/jobs"
 )
@@ -100,9 +101,6 @@ func (a *App) SaveLibraryAsZip(path string) (string, error) {
 
 func (a *App) askWhereToSave(name string) (string, error) {
 	return a.nativeDialogs.open(func() (string, error) {
-		return runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
-			Title: "Save as ZIP", DefaultFilename: name,
-			Filters: []runtime.FileFilter{{DisplayName: "ZIP files (*.zip)", Pattern: "*.zip"}},
-		})
+		return filedialog.SaveFile(filedialog.Options{Title: "Save as ZIP", FileName: name, Filter: zipFiles})
 	})
 }

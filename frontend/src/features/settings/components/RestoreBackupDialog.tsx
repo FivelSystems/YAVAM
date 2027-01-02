@@ -14,7 +14,7 @@ interface RestoreBackupDialogProps {
 
 export const RestoreBackupDialog = ({ isOpen, onClose }: RestoreBackupDialogProps) => {
     const { addToast } = useToasts();
-    const { during, shield } = useNativeWindow();
+    const { during, shield } = useNativeWindow('file');
     const [isRestoring, setIsRestoring] = useState(false);
     const restore = async () => {
         setIsRestoring(true);

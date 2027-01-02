@@ -16,7 +16,7 @@ export const useIsNewFolder = (folder: string) => {
 };
 
 const useFolderWindow = (onPick: (folder: string) => void) => {
-    const { isOpen, during, shield } = useNativeWindow();
+    const { isOpen, during, shield } = useNativeWindow('folder');
     const [error, setError] = useState('');
     const open = async () => {
         setError('');

@@ -47,9 +47,9 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
         searchQuery, setSearchQuery, clearFilters
     } = useFilterContext();
     const {
-        selectedIds, selectedPackage, setSelectedPackage,
-        isDetailsPanelOpen, setIsDetailsPanelOpen,
-        isSelecting, toggleSelected, handlePackageClick, handleContextMenu, handleLongPress, setSelectedIds, setContextMenu, navigate
+        selectedIds, selectedPackage, openPackage, clearSelection,
+        isDetailsPanelOpen,
+        isSelecting, toggleSelected, handlePackageClick, handleContextMenu, handleLongPress, setContextMenu, navigate
     } = useSelectionContext();
     const {
         activeLibraryPath, openLibrary, hostLibrariesLoaded,
@@ -200,10 +200,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
                 addToast(`Exact version not found (${depId}) — showing v${found.meta.version}`, "info");
             }
             // On phones the panel covers the grid, so it moves on to the package itself.
-            if (isPhone) {
-                setSelectedPackage(found);
-                setSelectedIds(new Set([found.filePath]));
-            }
+            if (isPhone) openPackage(found);
             onLocatePackage(found);
             return;
         }
@@ -298,11 +295,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
                         isCreatorFiltered={hasToken(searchQuery, 'creator', livePackage.meta.creator)}
                         onPrevious={selectedIndex > 0 ? () => navigate(-1, false) : undefined}
                         onNext={selectedIndex >= 0 && selectedIndex < filteredPkgs.length - 1 ? () => navigate(1, false) : undefined}
-                        onClose={() => {
-                            setIsDetailsPanelOpen(false);
-                            setSelectedPackage(null);
-                            setSelectedIds(new Set());
-                        }}
+                        onClose={clearSelection}
                         onLocate={handleLocate}
                         onToggleCreatorFilter={creator => setSearchQuery(toggleToken(searchQuery, 'creator', creator))}
                         onRelatedClick={handleDependencyClick}

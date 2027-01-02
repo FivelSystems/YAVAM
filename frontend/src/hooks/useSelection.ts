@@ -12,6 +12,13 @@ export const useSelection = (filteredPkgs: VarPackage[], itemsPerPage: number, g
     const [isDetailsPanelOpen, setIsDetailsPanelOpen] = useState(false);
     const [contextMenu, setContextMenu] = useState<{ open: boolean, x: number, y: number, pkg: VarPackage | null, mode: SelectionTargetMode }>({ open: false, x: 0, y: 0, pkg: null, mode: 'anchored' });
 
+    /** Opens one package. The details, the mark in the grid and the shortcuts all follow it. */
+    const openPackage = useCallback((pkg: VarPackage) => {
+        setSelectedPackage(pkg);
+        setSelectedIds(new Set([pkg.filePath]));
+        setIsDetailsPanelOpen(true);
+    }, []);
+
     // Handle Click (Shift/Ctrl Logic)
     const handlePackageClick = useCallback((pkg: VarPackage, e?: React.MouseEvent) => {
         if (e && (e.ctrlKey || e.metaKey)) {
@@ -49,12 +56,10 @@ export const useSelection = (filteredPkgs: VarPackage[], itemsPerPage: number, g
                 setSelectedIds(new Set());
                 setIsDetailsPanelOpen(false);
             } else {
-                setSelectedPackage(pkg);
-                setSelectedIds(new Set([pkg.filePath]));
-                setIsDetailsPanelOpen(true);
+                openPackage(pkg);
             }
         }
-    }, [filteredPkgs, selectedPackage, selectedIds, currentPage, itemsPerPage]);
+    }, [filteredPkgs, selectedPackage, selectedIds, openPackage]);
 
     const isOpenPackageSelected = !!selectedPackage && selectedIds.has(selectedPackage.filePath);
     /** Packages are being picked, as opposed to one being open. An open package is always selected too. */
@@ -160,6 +165,7 @@ export const useSelection = (filteredPkgs: VarPackage[], itemsPerPage: number, g
         selectedPackage, setSelectedPackage,
         isDetailsPanelOpen, setIsDetailsPanelOpen,
         contextMenu, setContextMenu,
+        openPackage,
         handlePackageClick,
         isSelecting,
         toggleSelected,

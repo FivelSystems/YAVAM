@@ -3,10 +3,11 @@ package appicon
 import (
 	"errors"
 	"fmt"
-	"os"
 	"sync"
 	"syscall"
 	"unsafe"
+
+	"yavam/pkg/appwindow"
 )
 
 var (
@@ -14,15 +15,11 @@ var (
 
 	procCreateIconFromResourceEx = user32.NewProc("CreateIconFromResourceEx")
 	procDestroyIcon              = user32.NewProc("DestroyIcon")
-	procFindWindowExW            = user32.NewProc("FindWindowExW")
 	procGetSystemMetrics         = user32.NewProc("GetSystemMetrics")
-	procGetWindowThreadProcessID = user32.NewProc("GetWindowThreadProcessId")
 	procSendMessageW             = user32.NewProc("SendMessageW")
 )
 
 const (
-	wailsWindowClass = "wailsWindow"
-
 	wmSetIcon         = 0x0080
 	iconSmall         = 0
 	iconBig           = 1
@@ -45,7 +42,7 @@ func (w *Window) Show(icon *Icon) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 
-	window := findOwnWindow(wailsWindowClass)
+	window := appwindow.Find()
 	if window == 0 {
 		return ErrNoWindow
 	}
@@ -81,25 +78,5 @@ func createHandle(image iconImage, side uintptr) (uintptr, error) {
 func destroy(handles []uintptr) {
 	for _, handle := range handles {
 		_, _, _ = procDestroyIcon.Call(handle)
-	}
-}
-
-// findOwnWindow looks only at this process, because another YAVAM may be closing during an update.
-func findOwnWindow(class string) uintptr {
-	className, err := syscall.UTF16PtrFromString(class)
-	if err != nil {
-		return 0
-	}
-	var window uintptr
-	for {
-		window, _, _ = procFindWindowExW.Call(0, window, uintptr(unsafe.Pointer(className)), 0)
-		if window == 0 {
-			return 0
-		}
-		var processID uint32
-		_, _, _ = procGetWindowThreadProcessID.Call(window, uintptr(unsafe.Pointer(&processID)))
-		if int(processID) == os.Getpid() {
-			return window
-		}
 	}
 }

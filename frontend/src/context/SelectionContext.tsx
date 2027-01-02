@@ -15,6 +15,7 @@ interface SelectionContextType {
     setIsDetailsPanelOpen: (v: boolean) => void;
     contextMenu: { open: boolean; x: number; y: number; pkg: VarPackage | null; mode: SelectionTargetMode };
     setContextMenu: (v: any) => void;
+    openPackage: (pkg: VarPackage) => void;
     handlePackageClick: (pkg: VarPackage, e?: React.MouseEvent) => void;
     isSelecting: boolean;
     toggleSelected: (pkg: VarPackage) => void;

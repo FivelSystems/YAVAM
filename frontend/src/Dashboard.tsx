@@ -12,6 +12,7 @@ import { SystemModals } from './features/system/SystemModals';
 import { PocketWindow } from './features/pocket/PocketWindow';
 import { PackageMenu } from './features/library/menu/PackageMenu';
 import { usePackageShortcuts } from './features/library/menu/usePackageShortcuts';
+import { useRandomPackage } from './hooks/useRandomPackage';
 import { UploadModal } from './features/upload/UploadModal';
 import { ToastContainer } from './features/layout/ToastContainer';
 import { useScanNotices } from './features/layout/useScanNotices';
@@ -23,7 +24,7 @@ import { useToasts } from './context/ToastContext';
 
 // Contexts
 import { useKeybindSubscription } from './context/KeybindContext';
-import { useLibraryKeybind, useScreenContext } from './context/ScreenContext';
+import { useScreenContext } from './context/ScreenContext';
 import { useLibraryContext } from './context/LibraryContext';
 import { usePackageContext } from './context/PackageContext';
 import { useFilterContext } from './context/FilterContext';
@@ -128,15 +129,16 @@ const DashboardContent = () => {
         libraries, activeLibraryPath, hostLibrariesLoaded, needsSetup, nameOf
     } = useLibraryContext();
     const {
-        filteredPkgs, locatePackage, resolvedLocate
+        locatePackage, resolvedLocate
     } = useFilterContext();
     const {
-        clearSelection, selectedPackage, setSelectedPackage, setIsDetailsPanelOpen
+        clearSelection, selectedPackage, openPackage
     } = useSelectionContext();
 
     const { screen, setScreen } = useScreenContext();
     useScanNotices();
     usePackageShortcuts();
+    useRandomPackage();
 
     // Drag & Drop (Upload)
     const {
@@ -178,7 +180,7 @@ const DashboardContent = () => {
 
         // A selection left over from another library points at a package this library does not hold.
         if (localInstance && selectedPackage?.filePath !== localInstance.filePath) {
-            setSelectedPackage(localInstance);
+            openPackage(localInstance);
         }
         locatePackage(finalPkg.filePath, activeLibraryPath);
     };
@@ -187,13 +189,6 @@ const DashboardContent = () => {
         e.preventDefault();
         setScreen(screen === 'settings' ? 'library' : 'settings');
     }, [screen, setScreen]);
-    useLibraryKeybind('random_pkg',() => {
-        if (filteredPkgs.length === 0) return;
-        const randomIndex = Math.floor(Math.random() * filteredPkgs.length);
-        const randomPkg = filteredPkgs[randomIndex];
-        setSelectedPackage(randomPkg);
-        setIsDetailsPanelOpen(true);
-    }, [filteredPkgs, setSelectedPackage, setIsDetailsPanelOpen]);
 
     // -- Render --
     return (

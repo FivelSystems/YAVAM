@@ -1,6 +1,12 @@
 package main
 
-import "sync"
+import (
+	"sync"
+
+	"yavam/pkg/filedialog"
+)
+
+var zipFiles = &filedialog.Filter{Name: "ZIP files (*.zip)", Pattern: "*.zip"}
 
 // nativeDialogGate lets one native file dialog be open at a time: opening a
 // second one while the first is showing terminates the process.

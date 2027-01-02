@@ -15,6 +15,7 @@ import (
 	"sync/atomic"
 	"time"
 	"yavam/pkg/appicon"
+	"yavam/pkg/filedialog"
 	yavamfs "yavam/pkg/fs"
 	"yavam/pkg/manager"
 	"yavam/pkg/models"
@@ -523,9 +524,7 @@ func (a *App) InstallFiles(files []string, vamPath string) ([]string, error) {
 // SelectDirectory opens a native dialog to select a folder
 func (a *App) SelectDirectory() (string, error) {
 	return a.nativeDialogs.open(func() (string, error) {
-		return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{
-			Title: "Select Library Folder",
-		})
+		return filedialog.PickFolder(filedialog.Options{Title: "Select Library Folder"})
 	})
 }
 
@@ -887,13 +886,7 @@ func (a *App) SetLastSeenVersion(version string) error {
 func (a *App) ExportSettings() (string, error) {
 	// Open Save Dialog
 	path, err := a.nativeDialogs.open(func() (string, error) {
-		return runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
-			Title:           "Export Settings",
-			DefaultFilename: "YAVAM_Backup.zip",
-			Filters: []runtime.FileFilter{
-				{DisplayName: "Zip Files (*.zip)", Pattern: "*.zip"},
-			},
-		})
+		return filedialog.SaveFile(filedialog.Options{Title: "Export Settings", FileName: "YAVAM_Backup.zip", Filter: zipFiles})
 	})
 
 	if err != nil || path == "" {
@@ -912,12 +905,7 @@ func (a *App) ImportSettings() error {
 		return err
 	}
 	zipPath, err := a.nativeDialogs.open(func() (string, error) {
-		return runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
-			Title: "Import Settings Backup",
-			Filters: []runtime.FileFilter{
-				{DisplayName: "Zip Files (*.zip)", Pattern: "*.zip"},
-			},
-		})
+		return filedialog.OpenFile(filedialog.Options{Title: "Import Settings Backup", Filter: zipFiles})
 	})
 	if err != nil {
 		return err

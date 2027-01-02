@@ -50,7 +50,7 @@ describe('SetupDialog', () => {
         app.SelectDirectory.mockReturnValueOnce(new Promise<string>(resolve => { pick = resolve; }));
         render(<SetupDialog />);
         press('Browse…');
-        expect(screen.getByTestId('native-window-shield')).toBeInTheDocument();
+        expect(screen.getByTestId('native-window-shield')).toHaveTextContent('Waiting for the folder window…');
         expect(screen.getByRole('button', { name: 'Browse…' })).toBeDisabled();
         pick('C:/VaM');
         await waitFor(() => expect(screen.getByLabelText('Folder')).toHaveValue('C:/VaM'));

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { useToasts } from '../../../context/ToastContext';
+import { useNativeWindow } from '../../../hooks/useNativeWindow';
 import { describeBackendError } from '../../../utils/passwordRules';
 import { ResetDialog } from '../components/ResetDialog';
 import { RestoreBackupDialog } from '../components/RestoreBackupDialog';
@@ -13,6 +14,7 @@ export const DataSection = () => {
     const { addToast } = useToasts();
     const [dialog, setDialog] = useState<OpenDialog>(null);
     const closeDialog = () => setDialog(null);
+    const { during, shield } = useNativeWindow('file');
 
     const run = async (failure: string, action: (app: any) => Promise<void>) => {
         try {
@@ -24,13 +26,14 @@ export const DataSection = () => {
     };
 
     const saveBackup = () => run('The backup was not saved', async app => {
-        const path = await app.ExportSettings();
+        const path = await during<string>(() => app.ExportSettings());
         if (path) addToast(`Backup saved to ${path}`, 'success');
     });
     const openFolder = () => run('The folder could not be opened', app => app.OpenAppDataFolder());
 
     return (
         <>
+            {shield}
             <SettingSection title="Your data">
                 <SettingRow title="Backup" note="One file with your settings, libraries, ratings and favourites. Your packages are not in it." isWideOnPhones>
                     <Button variant="secondary" onClick={saveBackup}>Export…</Button>
