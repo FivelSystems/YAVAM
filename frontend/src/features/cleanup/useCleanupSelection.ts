@@ -28,7 +28,7 @@ export const useCleanupSelection = (packages: VarPackage[], libraryPath: string)
 
     // Ignored after the search, so an ignored package still counts as a newer version or a user of others.
     const findings = useMemo<CleanupFindings>(() => {
-        const all = sortFindings(answer?.findings ?? [], online.result?.filePaths ?? [], packages);
+        const all = sortFindings(answer?.findings ?? [], online.result?.files ?? [], packages);
         const isShown = (finding: Finding) => !isIgnored(finding.pkg);
         const duplicateSets = all.duplicateSets.filter(set => set.copies.every(isShown));
         return {

@@ -25,7 +25,7 @@ const actOn = vi.fn();
 const setContextMenu = vi.fn();
 const openWindow = vi.fn();
 const findCleanup = vi.fn(async (_query: unknown): Promise<CleanupAnswer> => ({ isScanned: true, findings: [] }));
-const findFreeAgain = vi.fn(async (_library: string): Promise<FreeAgain> => ({ filePaths: [], neededCount: 0, replaceable: [] }));
+const findFreeAgain = vi.fn(async (_library: string): Promise<FreeAgain> => ({ files: [], otherCount: 0, replaceable: [] }));
 
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => access }));
 vi.mock('../discover/DiscoverContext', () => ({ useDiscover: () => discover }));
@@ -118,16 +118,33 @@ describe('CleanupScreen', () => {
 
     it('lists what is available online by itself, with nothing ticked', async () => {
         discover.isOnline = true;
-        findFreeAgain.mockResolvedValue({ filePaths: [inLibrary('A.B.1.var'), inLibrary('C.D.1.var')], neededCount: 3, replaceable: [] });
+        findFreeAgain.mockResolvedValue({ files: [{ filePath: inLibrary('A.B.1.var'), userCount: 0 }, { filePath: inLibrary('C.D.1.var'), userCount: 0 }], otherCount: 3, replaceable: [] });
         renderScreen([makePackage('A.B.1.var'), makePackage('C.D.1.var', { isEnabled: false })]);
         await showKind(/Available online/);
         expect((await screen.findAllByRole('checkbox')).map(box => box.getAttribute('aria-checked'))).toEqual(['false', 'false']);
-        expect(screen.getByText(/3 more packages are on the VaM Hub too/)).toBeTruthy();
+        expect(screen.getByText(/3 more packages are on the VaM Hub too, but not as the same free file/)).toBeTruthy();
         expect((screen.getByRole('button', { name: REVIEW }) as HTMLButtonElement).disabled).toBe(true);
 
         await press('Mark disabled');
         await press(REVIEW);
         expect(actOn).toHaveBeenCalledExactlyOnceWith('delete', [inLibrary('C.D.1.var')], { cleanup: { [inLibrary('C.D.1.var')]: 'online' } });
+    });
+
+    it('keeps packages that others need apart, and says so when they go', async () => {
+        discover.isOnline = true;
+        findFreeAgain.mockResolvedValue({ files: [{ filePath: inLibrary('A.B.1.var'), userCount: 12 }, { filePath: inLibrary('C.D.1.var'), userCount: 0 }], otherCount: 0, replaceable: [] });
+        renderScreen([makePackage('A.B.1.var'), makePackage('C.D.1.var')]);
+        await showKind(/Available online, 2 files/);
+        fireEvent.click(await screen.findByRole('checkbox', { name: /Delete D/ }));
+        expect(screen.queryByRole('checkbox', { name: /Delete B/ })).toBeNull();
+
+        await press(/^Needed \(1\)/);
+        const needed = screen.getByRole('checkbox', { name: /Delete B.*Needed by 12/ });
+        expect(needed.getAttribute('aria-checked')).toBe('false');
+        expect(screen.getByText(/will not work properly until you download them again/)).toBeTruthy();
+        fireEvent.click(needed);
+        await press('Review 2 files…');
+        expect(actOn).toHaveBeenCalledExactlyOnceWith('delete', [inLibrary('A.B.1.var'), inLibrary('C.D.1.var')], { cleanup: { [inLibrary('A.B.1.var')]: 'online-needed', [inLibrary('C.D.1.var')]: 'online' } });
     });
 
     it('lists nothing when the VaM Hub does not answer', async () => {
@@ -143,7 +160,7 @@ describe('CleanupScreen', () => {
 
     it('asks the VaM Hub once for the same packages, also after leaving and coming back', async () => {
         discover.isOnline = true;
-        findFreeAgain.mockResolvedValue({ filePaths: [], neededCount: 0, replaceable: [] });
+        findFreeAgain.mockResolvedValue({ files: [], otherCount: 0, replaceable: [] });
         renderScreen([makePackage('A.B.1.var')]).unmount();
         render(<CleanupScreen privacy={PRIVACY} />);
         expect(await screen.findByRole('radio', { name: /Available online, 0 files/ })).toBeTruthy();
@@ -156,7 +173,7 @@ describe('CleanupScreen', () => {
 
     it('replaces corrupt files that the VaM Hub has', async () => {
         discover.isOnline = true;
-        findFreeAgain.mockResolvedValue({ filePaths: [], neededCount: 0, replaceable: [{ filePath: inLibrary('A.B.1.var'), id: 'A.B.1' }] });
+        findFreeAgain.mockResolvedValue({ files: [], otherCount: 0, replaceable: [{ filePath: inLibrary('A.B.1.var'), id: 'A.B.1' }] });
         broken();
         await press('Replace 1 from the VaM Hub…');
         expect(actOn).toHaveBeenCalledExactlyOnceWith('install', ['hub:A.B.1'], { includesDependencies: false });

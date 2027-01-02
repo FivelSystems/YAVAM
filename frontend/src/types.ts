@@ -63,6 +63,8 @@ export interface Library {
 
 /** Why Cleanup suggested removing a file. */
 export type CleanupKind = 'duplicate' | 'obsolete' | 'corrupt' | 'online';
+/** What a deletion is verified against. Needed packages are checked like `online`, but may go although others depend on them. */
+export type CleanupReason = CleanupKind | 'online-needed';
 
 /** Where a dependency/dependent lives, for cross-library jump from the panel. */
 export interface DependencyLocation {

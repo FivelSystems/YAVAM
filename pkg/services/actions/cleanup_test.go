@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -108,7 +109,7 @@ func TestOldVersions(t *testing.T) {
 	}
 }
 
-func TestUnneededLeavesOutWhatSomethingDependsOn(t *testing.T) {
+func TestObtainableCountsWhatDependsOnIt(t *testing.T) {
 	catalog := NewCatalog([]Library{
 		libraryOf(mainLibrary,
 			file{name: "A.Free.1"}, file{name: "A.Off.1", disabled: true}, file{name: "A.Paid.1", license: "PC EA"}, file{name: "A.Unknown.1"},
@@ -116,14 +117,38 @@ func TestUnneededLeavesOutWhatSomethingDependsOn(t *testing.T) {
 			file{name: "A.Elsewhere.1"}, file{name: "A.Both.1"}, file{name: "A.Old.1"}, file{name: "A.Old.2"}),
 		libraryOf(archive, file{name: "C.User.1", needs: []string{"A.Elsewhere.1", "A.Both.1"}}, file{name: "A.Both.2"}),
 	}, nil)
-	free, needed := catalog.Unneeded(mainLibrary, func(id string) bool { return !strings.Contains(id, "Unknown") && !strings.Contains(id, "User") })
-	var names []string
-	for _, pkg := range free {
-		names = append(names, pkg.Name+"."+pkg.Version)
+	var found []string
+	for _, pkg := range catalog.Obtainable(mainLibrary, func(id string) bool { return !strings.Contains(id, "Unknown") && !strings.Contains(id, "User") }) {
+		found = append(found, fmt.Sprintf("%s.%s:%d", pkg.Name, pkg.Version, pkg.UserCount))
 	}
-	if want := []string{"Both.1", "Free.1", "Off.1", "Old.2"}; !slices.Equal(names, want) || needed != 2 {
-		t.Errorf("free %v, %d needed", names, needed)
+	if want := []string{"Both.1:0", "Elsewhere.1:1", "Free.1:0", "Needed.1:1", "Off.1:0", "Old.2:0"}; !slices.Equal(found, want) {
+		t.Errorf("got %v", found)
 	}
+}
+
+func TestNeededPackagesGoOnlyWhenPickedAsSuch(t *testing.T) {
+	files := []file{{name: "A.Look.1"}}
+	for number := range maxUsersNamed + 10 {
+		files = append(files, file{name: fmt.Sprintf("B.Scene%d.1", number), needs: []string{"A.Look.1"}})
+	}
+	libraries := []Library{libraryOf(mainLibrary, files...), libraryOf(archive, file{name: "C.Scene.1", needs: []string{"A.Look.1"}})}
+	offered := NewOffer("A.Look.1.var", 1, "", true)
+	offered.Size = 10
+	look := in(mainLibrary, "A.Look.1.var")
+
+	expect(t, build(t, NewCatalog(libraries, []Package{offered}), removalOf(models.CleanupOnline, look...)), "Main/Look.1:locked:used")
+	expect(t, build(t, NewCatalog(libraries, nil), removalOf(models.CleanupOnlineNeeded, look...)), "Main/Look.1:locked:not-offered")
+	plan := build(t, NewCatalog(libraries, []Package{offered}), removalOf(models.CleanupOnlineNeeded, look...))
+	if c := plan.Rows[0].Copies[0]; c.State != Run || c.Cleanup != models.CleanupOnlineNeeded {
+		t.Errorf("%+v", c)
+	}
+	if removal := plan.Removal; removal.BrokenCount != maxUsersNamed+11 || len(removal.Broken) != maxUsersNamed {
+		t.Errorf("%d broken, %d named", removal.BrokenCount, len(removal.Broken))
+	}
+
+	request := removalOf(models.CleanupOnlineNeeded, look...)
+	request.Overrides = map[string]bool{look[0]: false}
+	expect(t, build(t, NewCatalog(libraries, []Package{offered}), request), "Main/Look.1:skip:skipped")
 }
 
 func removalOf(kind models.CleanupKind, paths ...string) Request {

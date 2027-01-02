@@ -90,14 +90,14 @@ func (p *planner) describeRemoval() *Removal {
 }
 
 func (r *Removal) addBroken(c *Copy, seen map[string]bool) {
-	for _, user := range c.Users {
+	for _, user := range c.users {
 		if seen[user.Path] {
 			continue
 		}
 		seen[user.Path] = true
 		r.BrokenCount++
 		if len(r.Broken) < maxUsersNamed {
-			r.Broken = append(r.Broken, user)
+			r.Broken = append(r.Broken, userOf(user))
 		}
 	}
 }

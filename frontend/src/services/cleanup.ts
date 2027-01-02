@@ -31,12 +31,18 @@ export interface CleanupAnswer {
     findings: FoundFile[];
 }
 
+export interface FreeFile {
+    filePath: string;
+    /** How many packages of any library depend on it. */
+    userCount: number;
+}
+
 /** What a library need not store, because the VaM Hub hands it out for free. */
 export interface FreeAgain {
-    /** Healthy packages that nothing depends on, largest first. */
-    filePaths: string[];
-    /** How many more there are that other packages depend on. */
-    neededCount: number;
+    /** Healthy packages, largest first. */
+    files: FreeFile[];
+    /** How many more the VaM Hub lists, but not as the very same free file. */
+    otherCount: number;
     /** Corrupt files that the VaM Hub has in one piece. */
     replaceable: { filePath: string; id: string }[];
 }

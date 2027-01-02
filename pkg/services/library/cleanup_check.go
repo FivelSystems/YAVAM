@@ -56,7 +56,7 @@ func VerifyCleanup(item models.CleanupItem) error {
 	}
 
 	switch item.Kind {
-	case models.CleanupOnline:
+	case models.CleanupOnline, models.CleanupOnlineNeeded:
 		return nil
 	case models.CleanupCorrupt:
 		return verifyUnreadable(item.FilePath, info.Size())

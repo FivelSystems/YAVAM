@@ -18,11 +18,18 @@ type Replacement struct {
 
 // FreeAgain is what a library need not store, because the Hub hands it out for free.
 type FreeAgain struct {
-	// Paths are healthy packages that nothing depends on, largest first.
-	Paths []string `json:"filePaths"`
-	// NeededCount is how many more the Hub lists that other packages depend on.
-	NeededCount int           `json:"neededCount"`
+	// Files are healthy packages, largest first.
+	Files []FreeFile `json:"files"`
+	// OtherCount is how many more the Hub lists, but not as the very same free file.
+	OtherCount  int           `json:"otherCount"`
 	Replaceable []Replacement `json:"replaceable"`
+}
+
+// FreeFile is a package that can be downloaded again.
+type FreeFile struct {
+	Path string `json:"filePath"`
+	// UserCount is how many packages of any library depend on it.
+	UserCount int `json:"userCount"`
 }
 
 // FindFreeAgain compares a library with the Hub. The full package list is compared
@@ -33,11 +40,14 @@ func (s *Service) FindFreeAgain(ctx context.Context, catalog *actions.Catalog, l
 		return FreeAgain{}, err
 	}
 	isListed := func(id string) bool { return hub.IsID(id) && index.Holds(id) }
-	unneeded, neededCount := catalog.Unneeded(library, isListed)
+	obtainable := catalog.Obtainable(library, isListed)
 	corrupt := slices.DeleteFunc(catalog.CorruptIn(library), func(pkg *actions.Package) bool { return !isListed(actions.OfferID(pkg.FileName)) })
 
-	ids := make([]string, 0, len(unneeded)+len(corrupt))
-	for _, pkg := range slices.Concat(unneeded, corrupt) {
+	ids := make([]string, 0, len(obtainable)+len(corrupt))
+	for _, pkg := range obtainable {
+		ids = append(ids, actions.OfferID(pkg.FileName))
+	}
+	for _, pkg := range corrupt {
 		ids = append(ids, actions.OfferID(pkg.FileName))
 	}
 	files, err := s.hub.Files(ctx, ids)
@@ -49,11 +59,13 @@ func (s *Service) FindFreeAgain(ctx context.Context, catalog *actions.Catalog, l
 		offers[strings.ToLower(offer.Online.ID)] = offer
 	}
 
-	result := FreeAgain{Paths: []string{}, NeededCount: neededCount, Replaceable: []Replacement{}}
-	slices.SortStableFunc(unneeded, func(a, b *actions.Package) int { return cmp.Compare(b.Size, a.Size) })
-	for _, pkg := range unneeded {
+	result := FreeAgain{Files: []FreeFile{}, Replaceable: []Replacement{}}
+	slices.SortStableFunc(obtainable, func(a, b actions.Obtainable) int { return cmp.Compare(b.Size, a.Size) })
+	for _, pkg := range obtainable {
 		if offer, isKnown := offers[strings.ToLower(actions.OfferID(pkg.FileName))]; isKnown && pkg.IsSameFree(offer) {
-			result.Paths = append(result.Paths, pkg.Path)
+			result.Files = append(result.Files, FreeFile{Path: pkg.Path, UserCount: pkg.UserCount})
+		} else {
+			result.OtherCount++
 		}
 	}
 	for _, pkg := range corrupt {

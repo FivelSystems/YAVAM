@@ -1,4 +1,4 @@
-import { CleanupKind } from '../types';
+import { CleanupReason } from '../types';
 import { hostApp, isHost, request } from './host';
 
 export type ActionMode = 'enable' | 'disable' | 'delete' | 'install' | 'download';
@@ -97,7 +97,7 @@ export interface ActionRequest {
     /** Single copies switched on or off, by their key. */
     overrides: Record<string, boolean>;
     /** Why Cleanup suggested some of the paths. The backend verifies it again right before deleting. */
-    cleanup?: Record<string, CleanupKind>;
+    cleanup?: Record<string, CleanupReason>;
 }
 
 /** Works out what an action would do right now. Nothing changes. */

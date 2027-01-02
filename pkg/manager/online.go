@@ -144,8 +144,7 @@ func (m *Manager) addOffers(catalog *actions.Catalog, request actions.Request) e
 // unless it answered a short while ago. Without an answer the planner keeps them.
 func (m *Manager) idsToOffer(ctx context.Context, catalog *actions.Catalog, request actions.Request) ([]string, error) {
 	ids := catalog.IDsAt(request.Paths)
-	isOnline := func(kind models.CleanupKind) bool { return kind == models.CleanupOnline }
-	if !slices.ContainsFunc(slices.Collect(maps.Values(request.Cleanup)), isOnline) {
+	if !slices.ContainsFunc(slices.Collect(maps.Values(request.Cleanup)), models.CleanupKind.IsOnline) {
 		return ids, nil
 	}
 	reached, err := catalog.Build(request)

@@ -1,4 +1,4 @@
-import { FoundFile } from '../../services/cleanup';
+import { FoundFile, FreeFile } from '../../services/cleanup';
 import { CleanupKind, VarPackage } from '../../types';
 
 /** A file that could be removed. */
@@ -9,6 +9,8 @@ export interface Finding {
     folder: string;
     isSuggested: boolean;
     note: string;
+    /** How many packages depend on it, for what is available online. */
+    userCount: number;
 }
 
 export interface DuplicateSet {
@@ -37,25 +39,27 @@ const noteFor = ({ kind, reason, newerVersion, user }: FoundFile, pkg: VarPackag
 };
 
 /** Sorts what the backend found by kind. Files that left the list of packages meanwhile are dropped. */
-export const sortFindings = (found: FoundFile[], freePaths: string[], packages: VarPackage[]): CleanupFindings => {
+export const sortFindings = (found: FoundFile[], freeFiles: FreeFile[], packages: VarPackage[]): CleanupFindings => {
     const byPath = new Map(packages.map(pkg => [pkg.filePath, pkg]));
     const byKind: CleanupFindings['byKind'] = { duplicate: [], obsolete: [], corrupt: [], online: [] };
     const sets = new Map<string, Finding[]>();
     found.forEach(file => {
         const pkg = byPath.get(file.filePath);
         if (!pkg) return;
-        const finding = { pkg, kind: file.kind, folder: file.folder, isSuggested: file.isSuggested, note: noteFor(file, pkg) };
+        const finding = { pkg, kind: file.kind, folder: file.folder, isSuggested: file.isSuggested, note: noteFor(file, pkg), userCount: 0 };
         if (file.kind === 'duplicate') sets.set(file.set, [...(sets.get(file.set) ?? []), finding]);
         else byKind[file.kind].push(finding);
     });
     const duplicateSets = [...sets].map(([key, copies]) => ({ key, copies })).filter(({ copies }) => copies.length > 1);
     byKind.duplicate = duplicateSets.flatMap(({ copies }) => copies);
-    byKind.online = freePaths.flatMap(path => {
-        const pkg = byPath.get(path);
-        return pkg ? [{ pkg, kind: 'online' as const, folder: '', isSuggested: false, note: 'Free on the VaM Hub' }] : [];
+    byKind.online = freeFiles.flatMap(({ filePath, userCount }) => {
+        const pkg = byPath.get(filePath);
+        return pkg ? [{ pkg, kind: 'online' as const, folder: '', isSuggested: false, note: userCount > 0 ? `Needed by ${userCount.toLocaleString()}` : '', userCount }] : [];
     });
     return { duplicateSets, byKind };
 };
+
+export const isNeeded = ({ userCount }: Finding): boolean => userCount > 0;
 
 /** The rule could not tell which copy should stay, and nobody has chosen yet. */
 export const isUndecided = ({ copies }: DuplicateSet, isPicked: (finding: Finding) => boolean): boolean =>

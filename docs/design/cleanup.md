@@ -16,7 +16,7 @@ the device may see. A file is listed under one kind only, in this order.
 | Duplicates | Same creator, name, version and size | The copies the keep rule does not choose |
 | Old versions | A readable, higher version of the same package exists | Yes, with the exceptions below |
 | Corrupt | The archive cannot be read | Yes |
-| Available online | The VaM Hub offers the same file at no cost, and nothing depends on it | Never |
+| Available online | The VaM Hub offers the same file at no cost | Never |
 
 Files that lack a creator or a name are never compared with each other. A corrupt newer
 version never makes a working older one look replaceable.
@@ -47,8 +47,15 @@ outlives the screen. The Hub's public file list is compared on this computer fir
 so only names that it lists anyway are sent. A package is listed when
 
 - the Hub itself hands out a file of the same name and size, not another site;
-- neither the package nor the Hub gives it a `PC` or `PC EA` license;
-- no package in any library depends on it. Those are only counted.
+- neither the package nor the Hub gives it a `PC` or `PC EA` license.
+
+Others that the Hub lists are only counted. The list has two parts, both with the biggest
+files first: **Not needed**, which no package in any library depends on, and **Needed**,
+where each file says how many packages depend on it. Packages of the second part are handed
+over with a reason of their own (`online-needed`), so nothing can slip from the first part
+into it: a file picked as not needed is locked if something depends on it by the time it is
+planned. The last step says how many packages will stop working properly, also those in
+other libraries that have no copy of their own.
 
 Without an answer from the Hub, nothing is listed.
 
@@ -76,7 +83,7 @@ and the section stays open after deleting.
    one, or only one under another file name would stay.
 2. The planner pairs each file with the one that stays instead of it, never with one that
    goes as well. Files listed as available online are looked up again, unless the Hub answered
-   within the last hour. What it no longer offers, or what is needed by now, is locked.
+   within the last hour. What it no longer offers is locked, and so is what was listed as not needed but is needed by now.
 3. Files go one at a time. Right before each one, `library.VerifyCleanup` checks the reason
    on disk:
 

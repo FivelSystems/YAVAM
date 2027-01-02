@@ -31,7 +31,7 @@ export const FindingTile = ({ finding: { pkg, kind, note, isSuggested }, isPicke
             <button
                 role="checkbox"
                 aria-checked={isPicked}
-                aria-label={`Delete ${name}. ${reason}, ${size}${pkg.isEnabled ? '' : ', disabled'}`}
+                aria-label={`Delete ${name}. ${[reason, size].filter(Boolean).join(', ')}${pkg.isEnabled ? '' : ', disabled'}`}
                 onClick={onToggle}
                 className={clsx(PICTURE, LIFTS_ON_HOVER, goingPicture(isPicked))}
             >
@@ -47,7 +47,7 @@ export const FindingTile = ({ finding: { pkg, kind, note, isSuggested }, isPicke
                 {!pkg.isEnabled && <DisabledSticker />}
             </button>
             <b className={TILE_NAME}>{name}</b>
-            <small className={clsx('block truncate text-xs leading-5', isWarning ? 'text-warning' : 'text-soft')}>{kind === 'obsolete' ? reason : size}</small>
+            <small className={clsx('block truncate text-xs leading-5', isWarning ? 'text-warning' : 'text-soft')}>{kind === 'obsolete' ? reason : kind === 'online' && reason ? `${size} · ${reason.toLowerCase()}` : size}</small>
             <TileButton label={`Never suggest ${name}`} title="Never suggest this" Icon={EyeOff} onClick={onIgnore} />
         </MenuArea>
     );

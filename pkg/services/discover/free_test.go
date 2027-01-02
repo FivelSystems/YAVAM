@@ -39,10 +39,10 @@ func TestFindFreeAgain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{open + `\A.Large.1.var`, open + `\A.Small.1.var`}; !slices.Equal(found.Paths, want) {
-		t.Errorf("free %v", found.Paths)
+	if want := []FreeFile{{open + `\A.Large.1.var`, 0}, {open + `\A.Needed.1.var`, 1}, {open + `\A.Small.1.var`, 0}}; !slices.Equal(found.Files, want) {
+		t.Errorf("free %v", found.Files)
 	}
-	if found.NeededCount != 1 || len(found.Replaceable) != 1 || found.Replaceable[0].ID != "A.Broken.1" {
+	if found.OtherCount != 3 || len(found.Replaceable) != 1 || found.Replaceable[0].ID != "A.Broken.1" {
 		t.Errorf("%+v", found)
 	}
 	for _, private := range []string{"A.Private.1", "B.Scene.1", "A.Newer.1"} {
@@ -52,7 +52,7 @@ func TestFindFreeAgain(t *testing.T) {
 	}
 
 	source.IsDown = true
-	if found, err := NewService(source).FindFreeAgain(context.Background(), catalog, open); !errors.Is(err, hub.ErrUnreachable) || len(found.Paths) != 0 {
+	if found, err := NewService(source).FindFreeAgain(context.Background(), catalog, open); !errors.Is(err, hub.ErrUnreachable) || len(found.Files) != 0 {
 		t.Errorf("without an answer: %+v, %v", found, err)
 	}
 }

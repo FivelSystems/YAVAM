@@ -250,42 +250,59 @@ func (l *library) holdsBesides(pkg *Package, candidates []*Package) bool {
 	})
 }
 
-// isNeeded reports whether any library would miss a package. Disabled packages
+// usersOf returns the packages of any library that would miss pkg. Disabled ones
 // count as well, because they can be turned on again.
-func (c *Catalog) isNeeded(pkg *Package) bool {
-	return slices.ContainsFunc(c.libraries, func(library *library) bool {
+func (c *Catalog) usersOf(pkg *Package) []*Package {
+	users, seen := []*Package{}, make(map[string]bool)
+	for _, library := range c.libraries {
 		isOwn := utils.CanonPath(library.Path) == utils.CanonPath(pkg.Library)
 		if !isOwn && library.holdsBesides(pkg, library.byFamily[pkg.family]) {
-			return false
+			continue
 		}
-		return slices.ContainsFunc(library.users[pkg.family], isReadable)
+		for _, user := range library.users[pkg.family] {
+			// A library inside another one lists the same file twice.
+			if path := utils.CanonPath(user.Path); isReadable(user) && !seen[path] {
+				seen[path] = true
+				users = append(users, user)
+			}
+		}
+	}
+	return users
+}
+
+// usersElsewhere are the users outside the library of pkg that stay.
+func (p *planner) usersElsewhere(pkg *Package, affected map[*Package]bool) []*Package {
+	return slices.DeleteFunc(p.usersOf(pkg), func(user *Package) bool {
+		return affected[p.at(user.Path)] || utils.CanonPath(user.Library) == utils.CanonPath(pkg.Library)
 	})
 }
 
-// Unneeded returns the healthy packages of a library that nothing depends on and
-// that may be had again for free, as far as their own license says. Only those
-// that pass isOffered are looked at; neededCount is how many of them are left out
-// because something depends on them. What Cleanup lists for another reason is
-// not repeated.
-func (c *Catalog) Unneeded(libraryPath string, isOffered func(id string) bool) (unneeded []*Package, neededCount int) {
+// Obtainable is a package that may be had again, with how many others depend on it.
+type Obtainable struct {
+	*Package
+	UserCount int
+}
+
+// Obtainable returns the healthy packages of a library that may be had again for
+// free, as far as their own license says. Only those that pass isOffered are looked
+// at. What Cleanup lists for another reason is not repeated.
+func (c *Catalog) Obtainable(libraryPath string, isOffered func(id string) bool) []Obtainable {
 	library := c.library(libraryPath)
 	if library == nil {
-		return nil, 0
+		return nil
 	}
+	var obtainable []Obtainable
 	isListed := make(map[string]bool)
 	for _, finding := range c.FindCleanup(CleanupQuery{Library: libraryPath}) {
 		isListed[finding.Path] = true
 	}
 	for _, pkg := range library.sorted() {
-		switch {
-		case isListed[pkg.Path] || !pkg.isComparable() || IsPaid(pkg.LicenseType) || !isOffered(OfferID(pkg.FileName)):
-		case c.isNeeded(pkg):
-			neededCount++
-		default:
-			unneeded = append(unneeded, pkg)
+		if isListed[pkg.Path] || !pkg.isComparable() || IsPaid(pkg.LicenseType) || !isOffered(OfferID(pkg.FileName)) {
+			continue
 		}
+		obtainable = append(obtainable, Obtainable{Package: pkg, UserCount: len(c.usersOf(pkg))})
 	}
-	return unneeded, neededCount
+	return obtainable
 }
 
 // CorruptIn returns the unreadable files of a library.
@@ -314,7 +331,7 @@ func (p *planner) noteKinds() {
 	for path, kind := range p.Cleanup {
 		if pkg := p.at(path); pkg != nil {
 			p.kinds[pkg] = kind
-			p.onlyObtainable = p.onlyObtainable || kind == models.CleanupOnline
+			p.onlyObtainable = p.onlyObtainable || kind.IsOnline()
 		}
 	}
 }

@@ -13,6 +13,7 @@ import (
 	"yavam/pkg/hub/hubtest"
 	"yavam/pkg/models"
 	"yavam/pkg/services/actions"
+	"yavam/pkg/services/discover"
 	"yavam/pkg/services/jobs"
 )
 
@@ -143,7 +144,7 @@ func TestOnlyWhatTheHubOffersRightNowGoes(t *testing.T) {
 	if err := m.SetOnline(true); err != nil {
 		t.Fatal(err)
 	}
-	if found, err := m.FindFreeAgain(context.Background(), m.HostViewer(), library); err != nil || !slices.Equal(found.Paths, []string{skin}) {
+	if found, err := m.FindFreeAgain(context.Background(), m.HostViewer(), library); err != nil || !slices.Equal(found.Files, []discover.FreeFile{{Path: skin}}) {
 		t.Fatalf("%+v, %v", found, err)
 	}
 	offered := source.Resources
@@ -155,6 +156,7 @@ func TestOnlyWhatTheHubOffersRightNowGoes(t *testing.T) {
 
 	paid := hubtest.File("D.Skin.1", int(info.Size()))
 	paid.License = "PC"
+	kinds := []models.CleanupKind{models.CleanupOnline, models.CleanupOnlineNeeded}
 	for name, test := range map[string]struct {
 		change func()
 		want   jobs.Trouble
@@ -167,9 +169,11 @@ func TestOnlyWhatTheHubOffersRightNowGoes(t *testing.T) {
 		"no answer": {func() { source.IsDown = true }, jobs.Offline},
 	} {
 		test.change()
-		err := m.deleteVerified(context.Background(), models.CleanupItem{FilePath: skin, Kind: models.CleanupOnline, Size: info.Size()})
-		if jobs.TroubleOf(err) != test.want || len(trash.trashed) != 0 {
-			t.Errorf("%s: %v, trashed %v", name, err, trash.trashed)
+		for _, kind := range kinds {
+			err := m.deleteVerified(context.Background(), models.CleanupItem{FilePath: skin, Kind: kind, Size: info.Size()})
+			if jobs.TroubleOf(err) != test.want || len(trash.trashed) != 0 {
+				t.Errorf("%s as %s: %v, trashed %v", name, kind, err, trash.trashed)
+			}
 		}
 		source.Resources, source.IsChanged, source.IsDown = offered, false, false
 	}

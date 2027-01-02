@@ -1,7 +1,7 @@
 import { createContext, FC, ReactNode, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { useToasts } from '../../context/ToastContext';
 import { ActionMode } from '../../services/actions';
-import { CleanupKind, VarPackage } from '../../types';
+import { CleanupReason, VarPackage } from '../../types';
 import { countOf } from '../../utils/countOf';
 import { addContent, Content, contentId, countContent, readPocket, removeContent, savePocket } from './pocketContent';
 
@@ -10,7 +10,7 @@ const TOAST_ID = 'pocket';
 export interface ActionOptions {
     includesDependencies?: boolean;
     /** Why Cleanup suggested deleting these paths. */
-    cleanup?: Record<string, CleanupKind>;
+    cleanup?: Record<string, CleanupReason>;
 }
 
 /** What the action window was opened for. */

@@ -21,10 +21,10 @@ describe('isUndecided', () => {
 describe('sortFindings', () => {
     it('puts copies together and drops files that left the list', () => {
         const packages = [makePackage('A.B.1.var'), makePackage('x/A.B.1.var'), makePackage('C.D.1.var')];
-        const { duplicateSets, byKind } = sortFindings([found('A.B.1.var'), found('x/A.B.1.var'), found('C.D.1.var', { set: 'c.d|1' }), found('y/C.D.1.var', { set: 'c.d|1' })], ['C.D.1.var', 'gone.var'], packages);
+        const { duplicateSets, byKind } = sortFindings([found('A.B.1.var'), found('x/A.B.1.var'), found('C.D.1.var', { set: 'c.d|1' }), found('y/C.D.1.var', { set: 'c.d|1' })], [{ filePath: 'C.D.1.var', userCount: 2 }, { filePath: 'gone.var', userCount: 0 }], packages);
         expect(duplicateSets.map(({ copies }) => copies.length)).toEqual([2]);
         expect(byKind.duplicate).toHaveLength(2);
-        expect(byKind.online.map(({ pkg, isSuggested }) => [pkg.filePath, isSuggested])).toEqual([['C.D.1.var', false]]);
+        expect(byKind.online.map(({ pkg, isSuggested, note }) => [pkg.filePath, isSuggested, note])).toEqual([['C.D.1.var', false, 'Needed by 2']]);
     });
 
     it.each([

@@ -98,6 +98,8 @@ type Copy struct {
 	Keeper  string             `json:"-"`
 
 	pkg *Package
+	// users are all of them, while Users names only the first.
+	users []*Package
 }
 
 // User is a package that depends on another one.
@@ -303,9 +305,9 @@ func (p *planner) lockInPlace(pkg *Package, library *library) Reason {
 		return AlreadyEnabled
 	case p.Mode == Disable && !pkg.IsEnabled:
 		return AlreadyDisabled
-	case p.kindOf(pkg) == models.CleanupOnline && !p.isFreeAgain(pkg):
+	case p.kindOf(pkg).IsOnline() && !p.isFreeAgain(pkg):
 		return NotOffered
-	case p.kinds[pkg] == models.CleanupOnline && p.isNeeded(pkg):
+	case p.kinds[pkg] == models.CleanupOnline && len(p.usersOf(pkg)) > 0:
 		return StillUsed
 	}
 	return ""
@@ -420,7 +422,11 @@ func (p *planner) decideInPlace(isAsked func(*Copy) bool) {
 				continue
 			}
 			users[c] = p.library(c.Library).usersLeftBehind(c.pkg, affected)
-			if len(users[c]) == 0 || p.IncludeUsed || p.Overrides[c.Key] {
+			isPickedAnyway := p.kinds[c.pkg] == models.CleanupOnlineNeeded
+			if isPickedAnyway {
+				users[c] = append(users[c], p.usersElsewhere(c.pkg, affected)...)
+			}
+			if len(users[c]) == 0 || p.IncludeUsed || isPickedAnyway || p.Overrides[c.Key] {
 				continue
 			}
 			delete(affected, c.pkg)
@@ -449,7 +455,7 @@ func (c *Copy) describeUsers(users []*Package) {
 	if len(users) == 0 {
 		return
 	}
-	c.Reason, c.UserCount = StillUsed, len(users)
+	c.Reason, c.UserCount, c.users = StillUsed, len(users), users
 	for _, user := range users[:min(len(users), maxUsersNamed)] {
 		c.Users = append(c.Users, userOf(user))
 	}

@@ -8,7 +8,7 @@ import { usePackageContext } from '../../context/PackageContext';
 import { useSelectionContext } from '../../context/SelectionContext';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import { useLibraryAccess } from '../../hooks/useLibraryAccess';
-import { CleanupKind, VarPackage } from '../../types';
+import { CleanupKind, CleanupReason, VarPackage } from '../../types';
 import { formatBytes } from '../../utils/format';
 import { countOf } from '../../utils/countOf';
 import { useAuth } from '../auth/AuthContext';
@@ -22,10 +22,14 @@ import { CleanupHeader } from './components/CleanupHeader';
 import { FindingList } from './components/FindingList';
 import { KeepRulePicker } from './components/KeepRulePicker';
 import { KindPicker } from './components/KindPicker';
+import { findingsOf, Need, NeedPicker } from './components/NeedPicker';
+import { Finding, isNeeded } from './cleanupFindings';
 import { CLEANUP_KINDS } from './kinds';
 import { useCleanupSelection } from './useCleanupSelection';
 
 const TEXT_BUTTON = 'font-semibold text-accent-text enabled:hover:underline disabled:opacity-40 max-md:min-h-9';
+
+const reasonOf = (finding: Finding): CleanupReason => (finding.kind === 'online' && isNeeded(finding) ? 'online-needed' : finding.kind);
 
 interface CleanupWorkspaceProps {
     libraryPath: string;
@@ -52,19 +56,23 @@ const CleanupWorkspace = ({ libraryPath, privacy }: CleanupWorkspaceProps) => {
     const { findings, isPicked, pick, ignoredCount, clearIgnored, online, replaceable } = selection;
     const [chosenKind, setChosenKind] = useState<CleanupKind | null>(null);
     const kind = chosenKind ?? CLEANUP_KINDS.find(({ id }) => findings.byKind[id].length > 0)?.id ?? 'duplicate';
-    const shown = findings.byKind[kind];
+    const [chosenNeed, setChosenNeed] = useState<Need | null>(null);
+    const ofKind = findings.byKind[kind];
+    const need = chosenNeed ?? (ofKind.length > 0 && ofKind.every(isNeeded) ? 'needed' : 'free');
+    const shown = kind === 'online' ? findingsOf(need, ofKind) : ofKind;
     const { label, help, tone } = CLEANUP_KINDS.find(({ id }) => id === kind)!;
-    const picked = shown.filter(isPicked);
-    const staying = shown.length - picked.length;
+    const picked = ofKind.filter(isPicked);
+    const shownPicked = shown.filter(isPicked).length;
+    const staying = shown.length - shownPicked;
     const pickedBytes = picked.reduce((sum, finding) => sum + finding.pkg.size, 0);
     const disabled = shown.filter(({ pkg }) => !pkg.isEnabled);
     const showMenu = (pkg: VarPackage, position: { x: number; y: number }) => setContextMenu({ open: true, ...position, pkg, mode: isPhone ? 'sheet' : 'anchored' });
-    const list = <FindingList key={kind} kind={kind} selection={selection} privacy={privacy} onShowMenu={showMenu} />;
+    const list = <FindingList key={`${kind} ${need}`} kind={kind} shown={shown} selection={selection} privacy={privacy} onShowMenu={showMenu} />;
 
     /** Only the open section, which stays open afterwards even when nothing is left in it. */
     const review = () => {
         setChosenKind(kind);
-        actOn('delete', picked.map(({ pkg }) => pkg.filePath), { cleanup: Object.fromEntries(picked.map(({ pkg }) => [pkg.filePath, kind])) });
+        actOn('delete', picked.map(({ pkg }) => pkg.filePath), { cleanup: Object.fromEntries(picked.map(finding => [finding.pkg.filePath, reasonOf(finding)])) });
     };
 
     if (selection.error) {
@@ -81,21 +89,25 @@ const CleanupWorkspace = ({ libraryPath, privacy }: CleanupWorkspaceProps) => {
                     footer={shown.length > 0 && (
                         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[13px] text-soft tabular-nums">
                             <span className="flex-1 whitespace-nowrap">
-                                <b className="text-content">{picked.length.toLocaleString()}</b> to delete, <b className="text-content">{staying.toLocaleString()}</b> {staying === 1 ? 'stays' : 'stay'}
+                                <b className="text-content">{shownPicked.toLocaleString()}</b> to delete, <b className="text-content">{staying.toLocaleString()}</b> {staying === 1 ? 'stays' : 'stay'}
                             </span>
                             {/* Marking every duplicate at once would leave no copy of anything. */}
                             {kind === 'online' && disabled.length > 0 && <button className={TEXT_BUTTON} onClick={() => pick(disabled, true)}>Mark disabled</button>}
                             {kind !== 'duplicate' && <button className={TEXT_BUTTON} disabled={staying === 0} onClick={() => pick(shown, true)}>Mark all</button>}
-                            <button className={TEXT_BUTTON} disabled={picked.length === 0} onClick={() => pick(shown, false)}>Keep all</button>
+                            <button className={TEXT_BUTTON} disabled={shownPicked === 0} onClick={() => pick(shown, false)}>Keep all</button>
                         </div>
                     )}
                 >
                     <KindPicker selection={selection} libraryName={nameOf(libraryPath)} active={kind} onPick={setChosenKind} />
                     <div className="grid grid-cols-1 gap-3.5 max-md:px-4 max-md:py-2.5 md:px-1 md:pt-1 empty:hidden">
-                        {shown.length > 0 && <p className="text-[13.5px] leading-5 text-soft">{help}</p>}
+                        {ofKind.length > 0 && <p className="text-[13.5px] leading-5 text-soft">{help}</p>}
                         {kind === 'duplicate' && shown.length > 0 && <KeepRulePicker selection={selection} />}
-                        {kind === 'online' && online.result && online.result.neededCount > 0 && (
-                            <p className="text-[13.5px] leading-5 text-muted">{countOf(online.result.neededCount, 'more package')} {online.result.neededCount === 1 ? 'is' : 'are'} on the VaM Hub too, but others depend on {online.result.neededCount === 1 ? 'it' : 'them'}.</p>
+                        {kind === 'online' && ofKind.length > 0 && <NeedPicker online={ofKind} need={need} onChoose={setChosenNeed} />}
+                        {kind === 'online' && need === 'needed' && shown.length > 0 && (
+                            <p className="text-[13.5px] leading-5 text-warning">What depends on these will not work properly until you download them again. The last step says how many packages that is.</p>
+                        )}
+                        {kind === 'online' && online.result && online.result.otherCount > 0 && (
+                            <p className="text-[13.5px] leading-5 text-muted">{countOf(online.result.otherCount, 'more package')} {online.result.otherCount === 1 ? 'is' : 'are'} on the VaM Hub too, but not as the same free file, so {online.result.otherCount === 1 ? 'it is' : 'they are'} not listed.</p>
                         )}
                         {kind === 'corrupt' && shown.length > 0 && online.isOnline && (online.result
                             ? replaceable.length > 0 && <Button variant="secondary" icon={<Repeat2 size={17} />} onClick={() => actOn('install', replaceable.map(offerKey), { includesDependencies: false })}>Replace {replaceable.length.toLocaleString()} from the VaM Hub…</Button>
