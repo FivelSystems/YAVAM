@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 
+	"yavam/pkg/models"
+	"yavam/pkg/services/ownfiles"
 	"yavam/pkg/utils"
 )
 
@@ -45,7 +47,16 @@ const (
 	SkippedByUser   Reason = "skipped"
 	StillUsed       Reason = "used" // others depend on it; see Users
 	NotPermitted    Reason = "not-permitted"
+	// AddingPaused means that the game would not load packages from this library.
+	AddingPaused    Reason = "adding-paused"
 	OnlyFromCreator Reason = "from-creator"
+	// NotOffered means that the Hub does not hand out this very file for free (any more).
+	NotOffered Reason = "not-offered"
+	// UsedByOwnFiles means that scenes, looks or presets of the user need it.
+	UsedByOwnFiles Reason = "own-files"
+	// OwnFilesUnread keeps dependencies nobody asked for while own files may still
+	// need them.
+	OwnFilesUnread Reason = "own-files-unread"
 )
 
 const maxUsersNamed = 50
@@ -69,6 +80,9 @@ type Request struct {
 	IncludeUsed bool `json:"includeUsed"`
 	// Overrides are single copies the user switched on or off, by Copy.Key.
 	Overrides map[string]bool `json:"overrides"`
+	// Cleanup says why Cleanup suggested deleting some of the paths. The reason is
+	// verified again right before the file goes.
+	Cleanup map[string]models.CleanupKind `json:"cleanup"`
 }
 
 // Copy is one file the action could reach. For Install it is the file to be made.
@@ -82,13 +96,21 @@ type Copy struct {
 	Reason    Reason  `json:"reason"`
 	Users     []*User `json:"users"`
 	UserCount int     `json:"userCount"`
+	// OwnUse is set if own files of the user would miss the copy.
+	OwnUse *OwnUse `json:"ownUse"`
 	// HasTwin is true if the library holds the same file in another folder.
 	HasTwin bool `json:"hasTwin"`
 	// Replaces is the unreadable file whose place the new one takes, if any.
 	Replaces     string `json:"replaces"`
 	ReplacesSize int64  `json:"-"`
+	// Cleanup is why Cleanup suggested the file, and Keeper what stays instead of it.
+	Cleanup models.CleanupKind `json:"-"`
+	Keeper  string             `json:"-"`
 
 	pkg *Package
+	// users are all of them, while Users names only the first.
+	users []*Package
+	loss  loss
 }
 
 // User is a package that depends on another one.
@@ -125,6 +147,8 @@ type Plan struct {
 	// Fitting are the rows that fit when a download exceeds a limit.
 	Fitting []string `json:"fitting"`
 	Removal *Removal `json:"removal,omitempty"`
+	// OwnFiles says how far the user's own files were read.
+	OwnFiles ownfiles.State `json:"ownFiles"`
 }
 
 type planner struct {
@@ -135,6 +159,10 @@ type planner struct {
 	picked   []*Package
 	isPicked map[*Package]bool
 	roots    map[string]bool // keys of picked packages
+	kinds    map[*Package]models.CleanupKind
+	// onlyObtainable is set when files go because they can be downloaded again. Then
+	// nothing that comes along may be lost either.
+	onlyObtainable bool
 }
 
 // Build works out the plan for a request. Files that are gone are left out.
@@ -151,12 +179,16 @@ func (c *Catalog) Build(request Request) (*Plan, error) {
 		}
 	}
 
-	plan := &Plan{Mode: request.Mode, Unscanned: []string{}, Limits: []Limit{}, Fitting: []string{}}
+	plan := &Plan{Mode: request.Mode, Unscanned: []string{}, Limits: []Limit{}, Fitting: []string{}, OwnFiles: c.own.state}
 	switch request.Mode {
 	case Look:
 		p.planLook()
-	case Enable, Disable, Delete:
+	case Enable, Disable:
 		p.planInPlace()
+	case Delete:
+		p.noteKinds()
+		p.planInPlace()
+		p.nameKeepers()
 	case Install:
 		p.planInstall()
 	case Download:
@@ -286,6 +318,12 @@ func (p *planner) lockInPlace(pkg *Package, library *library) Reason {
 		return AlreadyEnabled
 	case p.Mode == Disable && !pkg.IsEnabled:
 		return AlreadyDisabled
+	case p.kindOf(pkg).IsOnline() && !p.isFreeAgain(pkg):
+		return NotOffered
+	case p.kinds[pkg] == models.CleanupOnline && len(p.usersOf(pkg)) > 0:
+		return StillUsed
+	case p.kinds[pkg] == models.CleanupOnline && p.isMissedByOwnFiles(pkg):
+		return UsedByOwnFiles
 	}
 	return ""
 }
@@ -391,7 +429,7 @@ func (p *planner) decideInPlace(isAsked func(*Copy) bool) {
 	}
 	// Keeping a package can make what it depends on needed again, so this repeats
 	// until nothing changes.
-	users := make(map[*Copy][]*Package)
+	users, losses := make(map[*Copy][]*Package), make(map[*Copy]loss)
 	for hasChanged := p.Mode != Enable; hasChanged; {
 		hasChanged = false
 		for _, c := range copies {
@@ -399,7 +437,13 @@ func (p *planner) decideInPlace(isAsked func(*Copy) bool) {
 				continue
 			}
 			users[c] = p.library(c.Library).usersLeftBehind(c.pkg, affected)
-			if len(users[c]) == 0 || p.IncludeUsed || p.Overrides[c.Key] {
+			isPickedAnyway := p.kinds[c.pkg] == models.CleanupOnlineNeeded
+			if isPickedAnyway {
+				users[c] = append(users[c], p.usersElsewhere(c.pkg, affected)...)
+			}
+			losses[c] = p.lossOf(c.pkg, affected, p.Mode == Disable)
+			isMissed := len(users[c]) > 0 || len(losses[c].files()) > 0 || p.isOwnUseOpen(c)
+			if !isMissed || p.IncludeUsed || isPickedAnyway || p.Overrides[c.Key] {
 				continue
 			}
 			delete(affected, c.pkg)
@@ -421,16 +465,31 @@ func (p *planner) decideInPlace(isAsked func(*Copy) bool) {
 			continue
 		}
 		c.describeUsers(users[c])
+		c.loss = losses[c]
+		if c.OwnUse = p.describeOwn(c.loss.files()); c.Reason != "" {
+			continue
+		}
+		if c.OwnUse != nil {
+			c.Reason = UsedByOwnFiles
+		} else if c.State == Skip && p.isOwnUseOpen(c) {
+			c.Reason = OwnFilesUnread
+		}
 	}
+}
+
+// isOwnUseOpen is true for a dependency that comes along although own files might
+// need it. What the user picked is their own decision.
+func (p *planner) isOwnUseOpen(c *Copy) bool {
+	return p.IsOwnUseUnknown() && !p.roots[c.pkg.key] && !c.pkg.IsCorrupt
 }
 
 func (c *Copy) describeUsers(users []*Package) {
 	if len(users) == 0 {
 		return
 	}
-	c.Reason, c.UserCount = StillUsed, len(users)
+	c.Reason, c.UserCount, c.users = StillUsed, len(users), users
 	for _, user := range users[:min(len(users), maxUsersNamed)] {
-		c.Users = append(c.Users, &User{Path: user.Path, Creator: user.Creator, Name: user.Name, Version: user.Version})
+		c.Users = append(c.Users, userOf(user))
 	}
 }
 

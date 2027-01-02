@@ -1,9 +1,11 @@
+import { ReactNode } from 'react';
 import { VarPackage } from '../../types';
 import { Button } from '../../components/ui/Button';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import { GRID_CLASS, gridColumns, LIST_CLASS } from './components/card/cardShape';
 import PackageCard from './PackageCard';
 import { PackageSearch, X } from 'lucide-react';
+import { isHost } from '../../services/host';
 
 interface CardGridProps {
     packages: VarPackage[];
@@ -30,10 +32,12 @@ interface CardGridProps {
      * list — lets the empty state offer an inline way out (#57). */
     isFiltered?: boolean;
     onClearFilters?: () => void;
+    /** Takes the place of "No matching packages" where that would not be true. */
+    unansweredPage?: ReactNode;
     isScanActive?: boolean;
 }
 
-const CardGrid = ({ packages, currentPath, totalCount, onContextMenu, onSelect, onRate, onToggleFavorite, onOpenActionSheet, onToggleEnabled, onToggleSelected, selectedPkgId, selectedIds, isSelecting = false, viewMode, gridSize = 150, censorThumbnails = false, blurAmount = 10, hidePackageNames = false, hideCreatorNames = false, highlightedRequest, isFiltered = false, onClearFilters, isScanActive = false }: CardGridProps) => {
+const CardGrid = ({ packages, currentPath, totalCount, onContextMenu, onSelect, onRate, onToggleFavorite, onOpenActionSheet, onToggleEnabled, onToggleSelected, selectedPkgId, selectedIds, isSelecting = false, viewMode, gridSize = 150, censorThumbnails = false, blurAmount = 10, hidePackageNames = false, hideCreatorNames = false, highlightedRequest, isFiltered = false, onClearFilters, unansweredPage, isScanActive = false }: CardGridProps) => {
     const isPhone = useIsPhone();
 
     if (packages.length === 0) {
@@ -42,16 +46,18 @@ const CardGrid = ({ packages, currentPath, totalCount, onContextMenu, onSelect, 
                 <div className="h-full flex flex-col items-center justify-center text-muted space-y-2 p-4 text-center">
                     <PackageSearch size={48} className="mb-4 opacity-50" />
                     <p className="font-display text-xl font-semibold text-content">No packages found.</p>
-                    <p className="text-sm max-w-md">
+                    {!isHost() && <p className="text-sm max-w-md">This library is empty, or the computer that runs YAVAM has not read it yet.</p>}
+                    {isHost() && <><p className="text-sm max-w-md">
                         We scanned <span className="text-soft font-mono bg-surface px-1 rounded break-all">{currentPath}</span>
                         <br />but found no .var files in this location.
                     </p>
                     <p className="text-xs text-muted mt-4">
                         Select a folder containing .var files (subfolders are scanned).
-                    </p>
+                    </p></>}
                 </div>
             )
         }
+        if (unansweredPage) return unansweredPage;
         return (
             <div className="h-full flex flex-col items-center justify-center text-muted gap-3">
                 <p className="font-display text-xl font-semibold text-content">No matching packages.</p>

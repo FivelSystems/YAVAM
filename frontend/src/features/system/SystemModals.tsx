@@ -20,7 +20,7 @@ export const SystemModals: React.FC<SystemModalsProps> = ({
         <>
             {/* Upgrade Modal */}
             <UpgradeModal
-                open={showUpdateModal}
+                open={showUpdateModal && !whatsNew.open}
                 version={updateInfo?.version || "Unknown"}
                 onUpdate={handleUpdate}
                 onCancel={() => setShowUpdateModal(false)}

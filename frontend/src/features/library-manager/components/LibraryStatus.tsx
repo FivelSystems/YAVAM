@@ -4,7 +4,7 @@ import { PercentRing } from '../../../components/ui/PercentRing';
 import { usePackageContext } from '../../../context/PackageContext';
 import { LibrarySummary } from '../../../services/libraries';
 import { countOf } from '../../../utils/countOf';
-import { formatBytes } from '../../../utils/format';
+import { formatBytes, formatDay } from '../../../utils/format';
 import { describeScanProblem, describeScanStep, scanPercent } from '../../../utils/scanProgress';
 import { useLibraryScan } from '../useLibraryScan';
 
@@ -22,7 +22,7 @@ const describeLastScan = (lastScannedAt: number): string => {
     const date = new Date(lastScannedAt * 1000);
     const isToday = date.toDateString() === new Date().toDateString();
     const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    return isToday ? `Scanned today at ${time}` : `Scanned on ${date.toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+    return isToday ? `Scanned today at ${time}` : `Scanned on ${formatDay(date)}`;
 };
 
 interface ScanLineProps {

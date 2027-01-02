@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"yavam/pkg/database"
+	"yavam/pkg/gamefolder"
 )
 
 // Library CRUD — all operations delegate to the SQLite DB.
@@ -40,11 +41,21 @@ func (m *Manager) SetLibraries(paths []string) error {
 }
 
 // AddLibrary adds a library path with default permissions if it does not already exist.
+// It refuses folders of the game that hold something else than packages.
 func (m *Manager) AddLibrary(path string) error {
 	if m.db == nil {
 		return fmt.Errorf("database not available")
 	}
-	return m.db.UpsertLibrary(path)
+	if m.IsConfiguredLibrary(path) {
+		return nil
+	}
+	if err := gamefolder.Refusal(path); err != nil {
+		return err
+	}
+	if err := m.db.UpsertLibrary(path); err != nil {
+		return err
+	}
+	return m.db.ForgetOwnFileChoice(path) // a folder is a library or own files, never both
 }
 
 // AddFolder adds a readable folder as a new library under a name of its own.

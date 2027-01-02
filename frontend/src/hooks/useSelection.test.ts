@@ -8,6 +8,15 @@ const [first, second] = packages;
 const renderSelection = () => renderHook(() => useSelection(packages, 10, () => {}, 1)).result;
 const pickedIn = (selection: ReturnType<typeof renderSelection>) => [...selection.current.selectedIds];
 
+it('opens a package in the details and the grid at once', () => {
+    const selection = renderSelection();
+    act(() => selection.current.handlePackageClick(first));
+    act(() => selection.current.openPackage(second));
+    expect(selection.current.selectedPackage).toBe(second);
+    expect(pickedIn(selection)).toEqual(['B']);
+    expect(selection.current.isDetailsPanelOpen).toBe(true);
+});
+
 describe('picking packages with their tick', () => {
     it('does not count an open package as picking', () => {
         const selection = renderSelection();

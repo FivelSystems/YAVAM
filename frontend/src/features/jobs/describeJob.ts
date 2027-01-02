@@ -10,15 +10,18 @@ const WORDS: Record<JobKind, { doing: string; done: string }> = {
     install: { doing: 'Installing', done: 'installed' },
     zip: { doing: 'Saving', done: 'saved' },
     duplicate: { doing: 'Copying', done: 'copied' },
+    switch: { doing: 'Moving', done: 'moved' },
 };
 
 export const TROUBLES: Record<Trouble, { short: string; note: string }> = {
     busy: { short: 'In use by another program', note: 'Another program is using them. Close Virt-A-Mate and try again.' },
     gone: { short: 'Moved or deleted meanwhile', note: 'They were moved or deleted in the meantime.' },
     changed: { short: 'Changed meanwhile', note: 'They changed in the meantime, so they were left alone.' },
+    differs: { short: 'Not the same as the copy that stays', note: 'Their contents differ from the copy that stays, so they were left alone.' },
     taken: { short: 'Another file has that name', note: 'Another file already has that name there.' },
     'no-bin': { short: 'This drive has no Recycle Bin', note: 'The drive has no Recycle Bin, and YAVAM never deletes for good.' },
     denied: { short: 'No access', note: 'Windows does not let YAVAM change them.' },
+    unobtainable: { short: 'Cannot be downloaded again', note: 'The VaM Hub does not hand out exactly the same file at no cost, so they were kept.' },
     damaged: { short: 'The download was not complete', note: 'What arrived was not a complete package, so nothing was saved.' },
     unlisted: { short: 'Done, but the list is out of date', note: 'The files are done, but the list could not be updated. Scan the library again.' },
     full: { short: 'No space left', note: '' },
@@ -68,9 +71,10 @@ export const resultOf = (job: Job, { continueJob, showWhich }: ResultChoices): O
     const { finished, total, failures, kind, subject } = job;
     const { done } = WORDS[kind];
     const [first] = failures;
+    const notSwitched = kind === 'switch' ? ` ${subject} only switches when all of them have arrived.` : '';
     const soFar = isWhole(job) ? 'No file was saved.'
-        : finished > 0 ? `${finished.toLocaleString()} of ${filesOf(total)} ${wasOrWere(finished)} ${done}.`
-        : `Nothing was ${done}.`;
+        : (finished > 0 ? `${finished.toLocaleString()} of ${filesOf(total)} ${wasOrWere(finished)} ${done}.`
+        : `Nothing was ${done}.`) + notSwitched;
     const goOn = (label: string): ToastAction => ({ label, run: continueJob });
 
     if (job.isStopped) {
@@ -92,7 +96,7 @@ export const resultOf = (job: Job, { continueJob, showWhich }: ResultChoices): O
     return {
         type: first.trouble === 'unlisted' && hasOneReason ? 'warning' : 'error',
         message: isWhole(job) ? 'The ZIP file was not saved' : `${failures.length.toLocaleString()} of ${filesOf(total)} ${wasOrWere(failures.length)} not ${done}`,
-        note: hasOneReason ? TROUBLES[first.trouble].note : 'Not all for the same reason.',
+        note: (hasOneReason ? TROUBLES[first.trouble].note : 'Not all for the same reason.') + notSwitched,
         actions: [goOn('Try again'), { label: 'See which', run: showWhich }],
     };
 };

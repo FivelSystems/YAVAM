@@ -89,7 +89,7 @@ package "View Layer (UI Components)" {
         class ScanOverlay {
             - Cancellation
         }
-        class EmptyState {
+        class SetupDialog {
             - Setup Wizard
         }
     }
@@ -104,7 +104,7 @@ package "View Layer (UI Components)" {
     
     Dashboard --> GlobalOverlays : props(toasts, menuState)
     Dashboard --> ScanOverlay : props(isCancelling)
-    Dashboard --> EmptyState : props(setupState)
+    Dashboard --> SetupDialog
 }
 
 note right of Dashboard

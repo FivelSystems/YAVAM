@@ -287,13 +287,13 @@ func rowToPackage(r database.PackageRow, libraryPath string) models.VarPackage {
 		CreationDate:  r.CreationDate,
 		Categories:    unmarshalStringSlice(r.CategoriesJSON),
 		Tags:          unmarshalStringSlice(r.TagsJSON),
-		Meta: models.MetaJSON{
+		Meta: identify(models.MetaJSON{
 			Creator:     r.Creator,
 			PackageName: r.PackageName,
 			Version:     r.Version,
 			Description: r.Description,
 			LicenseType: r.LicenseType,
-		},
+		}, absPath),
 	}
 }
 

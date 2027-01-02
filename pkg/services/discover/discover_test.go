@@ -90,11 +90,12 @@ func TestListsAreMadeWithoutNamingTheLibrary(t *testing.T) {
 	if err != nil || counts != (Counts{Missing: 1, Updates: 1}) {
 		t.Fatalf("counts %+v, %v", counts, err)
 	}
-	if len(source.Asked) != 0 {
+	slices.Sort(source.Asked)
+	if !slices.Equal(source.Asked, []string{"A.Skin.3", "C.Hat.2"}) {
 		t.Errorf("counting sent %v to the Hub", source.Asked)
 	}
 	for list, want := range map[List]string{Missing: "C.Hat.2", Updates: "A.Skin.3"} {
-		page, err := service.Browse(context.Background(), catalog, Query{Library: open, List: list, PerPage: 10})
+		page, err := service.Browse(context.Background(), catalog, Query{Library: open, Lists: []List{list}, PerPage: 10})
 		if got := titles(page); err != nil || !slices.Equal(got, []string{want}) || page.Total != 1 {
 			t.Errorf("%s: %v, %v", list, got, err)
 		}
@@ -102,9 +103,39 @@ func TestListsAreMadeWithoutNamingTheLibrary(t *testing.T) {
 	if slices.Contains(source.Asked, "D.Wig.1") {
 		t.Error("a package the Hub does not have was sent to it")
 	}
-	page, err := service.Browse(context.Background(), catalog, Query{Library: open, List: Missing, Text: "wig", PerPage: 10})
+	page, err := service.Browse(context.Background(), catalog, Query{Library: open, Lists: []List{Missing}, Text: "wig", PerPage: 10})
 	if err != nil || page.Total != 0 {
 		t.Errorf("filtered: %+v, %v", page, err)
+	}
+}
+
+func TestPackagesThatWereTakenDownAreNotOffered(t *testing.T) {
+	source, catalog := example()
+	source.TakenDown = []string{"A.Skin.4", "C.Hat.3", "D.Wig.1"}
+	service := NewService(source)
+	counts, err := service.Counts(context.Background(), catalog, open)
+	if err != nil || counts != (Counts{Missing: 1, Updates: 1}) {
+		t.Errorf("counts %+v, %v", counts, err)
+	}
+	for list, want := range map[List]string{Missing: "C.Hat.2", Updates: "A.Skin.3"} {
+		page, err := service.Browse(context.Background(), catalog, Query{Library: open, Lists: []List{list}, PerPage: 10})
+		if got := titles(page); err != nil || !slices.Equal(got, []string{want}) || page.Total != 1 || !page.Listings[0].CanDownload {
+			t.Errorf("%s: %v, %v", list, got, err)
+		}
+	}
+	needs, err := service.FindMissing(context.Background(), catalog, open+`\A.Scene.1.var`, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, need := range needs {
+		if want := map[string]string{"c.hat": "C.Hat.2"}[strings.ToLower(need.Creator+"."+need.Name)]; need.ID != want {
+			t.Errorf("%s: %+v", need.Declared, need)
+		}
+	}
+
+	source.Resources[1].Files = nil
+	if counts, err := service.Counts(context.Background(), catalog, open); err != nil || counts.Updates != 0 {
+		t.Errorf("only versions that are gone: %+v, %v", counts, err)
 	}
 }
 

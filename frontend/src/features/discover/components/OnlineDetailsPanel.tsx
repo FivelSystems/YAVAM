@@ -7,6 +7,7 @@ import { describeOnline, isHubDown, Needed, OnlineDetail, OnlineListing, openWeb
 import { isHost } from '../../../services/host';
 import { formatBytes } from '../../../utils/format';
 import { describeBackendError } from '../../../utils/passwordRules';
+import { toggleToken } from '../../../utils/search';
 import { CardPrivacy } from '../../library/components/card/cardTypes';
 import { RELATION_PICTURE, RelationRow } from '../../library/components/RelationRow';
 import { ACTION_SIZE, AmbientLight, DETAILS_SCROLL, DetailsNote, DetailsShell, PICTURE_AREA, SQUARE_ACTION } from '../../library/details/DetailsShell';
@@ -108,7 +109,7 @@ interface OnlineDetailsPanelProps {
 /** Details of one online package, with the same parts in the same order as for one in the library. */
 export const OnlineDetailsPanel = ({ id, listing: known, privacy, downloading, actions, onPrevious, onNext, onClose, onShowMenu }: OnlineDetailsPanelProps) => {
     const { activeLibraryPath } = useLibraryContext();
-    const { change } = useDiscover();
+    const { query, setQuery } = useDiscover();
     const showInLibrary = useShowInLibrary();
     const { detail, error } = useDetail(id, activeLibraryPath);
     const shown = detail ?? known;
@@ -120,7 +121,7 @@ export const OnlineDetailsPanel = ({ id, listing: known, privacy, downloading, a
                 <section className="flex flex-col items-center gap-1 text-center">
                     <h2 className={clsx('max-w-full text-[26px] leading-8 font-semibold text-content [overflow-wrap:anywhere]', privacy.hidePackageNames && HIDDEN_TEXT)}>{shown.title}</h2>
                     <p className="text-sm text-soft">
-                        <button className={clsx('text-content hover:underline', privacy.hideCreatorNames && HIDDEN_TEXT)} title="Show only packages by this creator" onClick={() => change({ creator: shown.creator, list: '' })}>{shown.creator}</button>
+                        <button className={clsx('text-content hover:underline', privacy.hideCreatorNames && HIDDEN_TEXT)} title="Show only packages by this creator" onClick={() => setQuery(toggleToken(query, 'creator', shown.creator))}>{shown.creator}</button>
                         {[captionOf(shown).meta.version && `v${captionOf(shown).meta.version}`, shown.size > 0 && formatBytes(shown.size), shown.type, shown.licenseType].filter(Boolean).map(fact => ` · ${fact}`).join('')}
                     </p>
                     {shown.downloads > 0 && <p className="text-[13px] text-muted">{shown.downloads.toLocaleString()} downloads on the VaM Hub</p>}

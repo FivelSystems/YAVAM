@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useMemo, useState } from 'react';
 import { useLibraryContext } from '../../context/LibraryContext';
 
-export type LibraryWindowName = 'libraries' | 'add' | 'password' | 'unlock' | 'move' | 'duplicate' | 'zip' | 'remove';
+export type LibraryWindowName = 'libraries' | 'add' | 'password' | 'unlock' | 'move' | 'switch' | 'duplicate' | 'zip' | 'remove' | 'unread-files';
 
 interface LibraryWindow {
     name: LibraryWindowName;

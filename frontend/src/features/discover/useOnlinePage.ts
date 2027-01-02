@@ -58,5 +58,5 @@ export const useOnlinePage = (search: Search, library: string, itemsPerPage: num
         setAttempt(number => number + 1);
     }, []);
 
-    return { page: result.page, error: result.error, counts, isLoading: result.asked !== query, retry };
+    return { page: result.page, shownQuery: result.asked, error: result.error, counts, isLoading: result.asked !== query, retry };
 };

@@ -4,6 +4,7 @@ package hubtest
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"os"
 	"strings"
 
@@ -17,6 +18,12 @@ type Hub struct {
 	Content []byte
 	Failure error
 	IsDown  bool
+	// IsChanged makes every download a different file than the one it is compared with.
+	IsChanged bool
+	// TakenDown are packages that the full list still names.
+	TakenDown []string
+	// Listed are further packages that only the full list names, with their page.
+	Listed map[string]int
 	// Asked are the ids and names that were sent to the Hub.
 	Asked []string
 }
@@ -78,6 +85,12 @@ func (h *Hub) Index(context.Context) (*hub.Index, error) {
 			files[file.Name] = int(resource.ID)
 		}
 	}
+	for _, id := range h.TakenDown {
+		files[id+".var"] = 999
+	}
+	for id, page := range h.Listed {
+		files[id+".var"] = page
+	}
 	content, err := json.Marshal(files)
 	if err != nil {
 		return nil, err
@@ -92,6 +105,21 @@ func (h *Hub) Download(_ context.Context, _ string, part *os.File, progress func
 	written, err := part.Write(h.Content)
 	progress(int64(written))
 	return err
+}
+
+func (h *Hub) ConfirmSame(ctx context.Context, id string, _ io.ReaderAt, _ int64) (hub.FoundPackage, error) {
+	files, err := h.Files(ctx, []string{id})
+	if err != nil {
+		return hub.FoundPackage{}, err
+	}
+	found := files[strings.ToLower(id)]
+	switch {
+	case !found.IsOffered():
+		return hub.FoundPackage{}, hub.ErrNotOffered
+	case h.IsChanged:
+		return hub.FoundPackage{}, hub.ErrNotSame
+	}
+	return found, nil
 }
 
 func (h *Hub) TryAgain() {}

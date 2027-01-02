@@ -1,5 +1,5 @@
 import { parseSearchQuery, buildQueryString } from './parse';
-import { SearchToken, TokenField } from './types';
+import { SearchToken, TokenField, ParsedQuery } from './types';
 
 /**
  * Query-string editing helpers shared by the search bar and the filter panel,
@@ -12,6 +12,13 @@ const quoteIfNeeded = (value: string): string => (/\s/.test(value) ? `"${value}"
 
 const formatChunk = (field: TokenField, value: string): string =>
     `${field}:${quoteIfNeeded(value)}`;
+
+const asksForStatus = (status: string) => ({ tokens }: ParsedQuery): boolean => tokens.some(({ field, value }) => field === 'status' && value === status);
+
+/** Whether the answer depends on knowing everything that could use a package. */
+export const asksForUnused = asksForStatus('unused');
+/** Whether only the online sources can answer it. */
+export const asksForTakenDown = asksForStatus('taken-down');
 
 /** True when a `require` token for this field/value is present (case-insensitive). */
 export const hasToken = (query: string, field: TokenField, value: string): boolean =>

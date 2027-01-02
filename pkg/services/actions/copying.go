@@ -7,6 +7,13 @@ import (
 	"yavam/pkg/utils"
 )
 
+// PauseAdding keeps packages from being installed into a library.
+func (c *Catalog) PauseAdding(libraryPath string) {
+	if library := c.library(libraryPath); library != nil {
+		library.isPaused = true
+	}
+}
+
 // planInstall covers copying packages into other libraries, from this computer or
 // from an online source.
 func (p *planner) planInstall() {
@@ -72,6 +79,8 @@ func (p *planner) copyInto(library *library, pkg *Package, isDependency bool, wa
 		c.State, c.Reason = Locked, AlreadyThere
 	case !library.CanEdit:
 		c.State, c.Reason = Locked, NotPermitted
+	case library.isPaused:
+		c.State, c.Reason = Locked, AddingPaused
 	case pkg.Online != nil && !pkg.Online.CanDownload:
 		c.State, c.Reason = Locked, OnlyFromCreator
 	case pkg.Online == nil && !p.mayDownloadFrom(pkg.Library):

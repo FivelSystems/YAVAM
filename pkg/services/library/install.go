@@ -1,17 +1,52 @@
 package library
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"yavam/pkg/services/jobs"
 )
+
+// replaceWithCopy copies source over target, which keeps its old content until the copy is complete.
+func replaceWithCopy(source, target string) error {
+	from, err := os.Open(source)
+	if err != nil {
+		return err
+	}
+	defer from.Close()
+	return jobs.ReplaceWhole(target, func(file io.Writer) error {
+		return jobs.CopyStream(context.Background(), file, from, func(int64) {})
+	})
+}
+
+// notInstalled describes the files that were left out. For a single file the reason is enough.
+func notInstalled(requested int, names, reasons []string) error {
+	if len(reasons) == 0 {
+		return nil
+	}
+	if requested == 1 {
+		return errors.New(reasons[0])
+	}
+	described := make([]string, len(names))
+	for i, name := range names {
+		described[i] = fmt.Sprintf("%s (%s)", name, reasons[i])
+	}
+	return fmt.Errorf("the following files were ignored or skipped: %s", strings.Join(described, ", "))
+}
 
 // Install copies a list of files to the target library folder
 func (s *defaultLibraryService) Install(files []string, targetLib string, overwrite bool, onProgress func(current, total int, filename string)) ([]string, error) {
 	var installed []string
-	var ignored []string
+	var ignored, reasons []string
+	ignore := func(name, reason string) {
+		ignored = append(ignored, name)
+		reasons = append(reasons, reason)
+	}
 
 	// 1. Pre-calculate total size for Disk Space Check
 	var totalSize uint64
@@ -46,7 +81,7 @@ func (s *defaultLibraryService) Install(files []string, targetLib string, overwr
 
 			lowerName := strings.ToLower(fileName)
 			if !strings.HasSuffix(lowerName, ".var") && !strings.HasSuffix(lowerName, ".var.disabled") {
-				ignored = append(ignored, fileName)
+				ignore(fileName, "not a package")
 				return // continue loop
 			}
 
@@ -62,7 +97,7 @@ func (s *defaultLibraryService) Install(files []string, targetLib string, overwr
 						}
 					}
 					// Skip
-					ignored = append(ignored, fmt.Sprintf("%s (skipped: exists)", fileName))
+					ignore(fileName, "already in this library")
 					return // continue
 				}
 			} else {
@@ -76,48 +111,16 @@ func (s *defaultLibraryService) Install(files []string, targetLib string, overwr
 				}
 			}
 
-			// COPY OPERATION
-			srcFile, err := os.Open(f)
-			if err != nil {
-				ignored = append(ignored, fmt.Sprintf("%s (read error: %v)", fileName, err))
-				return // continue
-			}
-
-			// Ensure we close srcFile if we return early (failed create)
-			// But we defer progress... wait, srcFile needs to be closed inside this scope.
-			// defer srcFile.Close() is dangerous if we return early? No, it runs on return.
-			// We handle explicit Close in code, let's stick to that or use defer carefully.
-			// Existing code uses manual Close(). Let's adapt.
-
-			destFile, err := os.Create(destPath)
-			if err != nil {
-				srcFile.Close()
-				if strings.Contains(err.Error(), "Access is denied") || strings.Contains(err.Error(), "user name or password") {
-					ignored = append(ignored, fmt.Sprintf("%s (Access Denied. Please log in to the folder.)", fileName))
-				} else {
-					ignored = append(ignored, fmt.Sprintf("%s (create error: %v)", fileName, err))
-				}
-				return // continue
-			}
-
-			_, err = io.Copy(destFile, srcFile)
-			srcFile.Close()
-			destFile.Close()
-
-			if err != nil {
-				ignored = append(ignored, fmt.Sprintf("%s (copy error: %v)", fileName, err))
-				return // continue
+			if err := replaceWithCopy(f, destPath); err != nil {
+				ignore(fileName, err.Error())
+				return
 			}
 
 			installed = append(installed, destPath)
 		}()
 	}
 
-	if len(ignored) > 0 {
-		return installed, fmt.Errorf("the following files were ignored or skipped: %s", strings.Join(ignored, ", "))
-	}
-
-	return installed, nil
+	return installed, notInstalled(len(files), ignored, reasons)
 }
 
 // CheckCollisions checks if files already exist in the destination library without copying

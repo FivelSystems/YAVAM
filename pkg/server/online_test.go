@@ -17,10 +17,11 @@ func TestLookingOnlineIsForSignedInDevices(t *testing.T) {
 	f.config.PublicAccess = true
 
 	questions := map[string]interface{}{
-		"/api/online/browse":  map[string]string{"library": library},
-		"/api/online/count":   map[string]string{"library": library},
-		"/api/online/detail":  map[string]string{"library": library, "id": "A.B.1"},
-		"/api/online/missing": map[string]interface{}{"filePath": file, "isOnline": true},
+		"/api/online/browse":     map[string]string{"library": library},
+		"/api/online/count":      map[string]string{"library": library},
+		"/api/online/detail":     map[string]string{"library": library, "id": "A.B.1"},
+		"/api/online/free-again": map[string]string{"library": library},
+		"/api/online/missing":    map[string]interface{}{"filePath": file, "isOnline": true},
 	}
 	for route, body := range questions {
 		if code, _ := f.call("", http.MethodPost, route, body); code != http.StatusUnauthorized {

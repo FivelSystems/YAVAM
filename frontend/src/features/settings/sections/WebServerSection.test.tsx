@@ -13,11 +13,13 @@ const remoteState = (overrides: Record<string, unknown> = {}) => ({
     hasCustomPassword: true,
     allowRemotePasswordLogin: false,
     serverBindAddress: 'all',
+    names: { allowed: [] as string[], refused: [] as string[], waiting: [] as string[] },
     pairing: { active: false, expiresAt: '' },
     ...overrides,
 });
 
-const events: Record<string, (data: unknown) => void> = {};
+const listeners: Record<string, ((data: unknown) => void)[]> = {};
+const events = new Proxy({} as Record<string, (data: unknown) => void>, { get: (_, name: string) => (data: unknown) => listeners[name]?.forEach(listener => listener(data)) });
 
 const installApp = (state = remoteState(), isRunning = true) => {
     const done = () => vi.fn().mockResolvedValue(undefined);
@@ -33,9 +35,10 @@ const installApp = (state = remoteState(), isRunning = true) => {
         CreatePairingCode: vi.fn(),
         SetAllowRemotePasswordLogin: done(),
         SetServerBindAddress: done(),
+        AllowServerName: done(), ForgetServerName: done(), SettleServerNames: done(),
     };
     vi.stubGlobal('go', { main: { App: app } });
-    vi.stubGlobal('runtime', { EventsOn: (name: string, listener: (data: unknown) => void) => { events[name] = listener; } });
+    vi.stubGlobal('runtime', { EventsOn: (name: string, listener: (data: unknown) => void) => { (listeners[name] ??= []).push(listener); } });
     return app;
 };
 
@@ -61,6 +64,43 @@ describe('WebServerSection', () => {
     afterEach(() => {
         vi.useRealTimers();
         vi.unstubAllGlobals();
+        Object.keys(listeners).forEach(name => delete listeners[name]);
+    });
+
+    describe('other names', () => {
+        const names = (allowed: string[], refused: string[] = [], waiting: string[] = []) => remoteState({ names: { allowed, refused, waiting } });
+
+        it('lists refused names as soon as a device used them, and answers the notification about them', async () => {
+            const app = installApp();
+            await open();
+            expect(screen.queryByText(/refused because/)).toBeNull();
+
+            app.GetRemoteAccessState.mockResolvedValue(names([], ['home', 'nas.lan'], ['home']));
+            await act(async () => events['server:activity:changed'](undefined));
+            expect(screen.getByRole('list', { name: 'Refused names' })).toHaveTextContent('home');
+            expect(app.SettleServerNames).toHaveBeenCalledWith(['home'], false);
+
+            app.GetRemoteAccessState.mockResolvedValue(names(['home'], ['nas.lan']));
+            await press('Allow home');
+            expect(app.AllowServerName).toHaveBeenCalledWith('home');
+            await act(async () => events['server:names:changed'](undefined));
+            expect(screen.getByRole('list', { name: 'Allowed names' })).toHaveTextContent('home');
+
+            await press('Remove home');
+            expect(app.ForgetServerName).toHaveBeenCalledWith('home');
+        });
+
+        it('shows what a pasted address becomes, and keeps a typed name that was not accepted', async () => {
+            const app = installApp();
+            app.AllowServerName.mockRejectedValue(new Error('This name is already on the list.'));
+            await open();
+            const field = screen.getByRole('textbox', { name: 'Another name for this computer' });
+            fireEvent.change(field, { target: { value: 'http://Desk.Example:18888/' } });
+            expect(screen.getByText(/^Adds/)).toHaveTextContent('Adds desk.example');
+            await press('Add');
+            expect(screen.getByText('This name is already on the list.')).toBeInTheDocument();
+            expect(field).toHaveValue('http://Desk.Example:18888/');
+        });
     });
 
     describe('pairing', () => {

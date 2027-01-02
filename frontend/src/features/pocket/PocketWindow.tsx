@@ -1,17 +1,22 @@
-import { CSSProperties, ReactNode, useEffect, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { AlertTriangle, ChevronsDownUp, ChevronsUpDown, HelpCircle, Loader2, PocketKnife } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
+import { SidePanel } from '../../components/ui/SidePanel';
 import { Toggle } from '../../components/ui/Toggle';
+import { toneStyle } from '../../components/ui/toneStyle';
 import { useJobs } from '../../context/JobsContext';
 import { useLibraryContext } from '../../context/LibraryContext';
 import { useScreenContext } from '../../context/ScreenContext';
 import { useLibraryAccess } from '../../hooks/useLibraryAccess';
 import { ActionMode, PlanRow } from '../../services/actions';
 import { isHost } from '../../services/host';
+import { isOwnUseUnknown } from '../../services/ownFiles';
+import { listed } from '../../utils/listed';
 import { countOf } from '../../utils/countOf';
 import { formatBytes } from '../../utils/format';
+import { OwnFilesGap } from '../own-files/OwnFilesGap';
 import { CardPrivacy } from '../library/components/card/cardTypes';
 import { ActionCards } from './components/ActionCards';
 import { EmptyPocket, JobInWindow, JobResult } from './components/ActionProgress';
@@ -20,7 +25,7 @@ import { LibraryPicker } from './components/LibraryPicker';
 import { PackageInfo } from './components/PackageInfo';
 import { RemovalConfirm } from './components/RemovalConfirm';
 import { ContentWall, OutcomeWall } from './components/TileWall';
-import { countDependencies, describePlan, listed, modeLabel, MODES, shownPlanName } from './actionWords';
+import { countDependencies, describePlan, modeLabel, MODES, shownPlanName } from './actionWords';
 import { isAlreadyThere, isRunning, runningCopies } from './planRows';
 import { OpenAction, usePocket } from './PocketContext';
 import { addContent, contentId, offerKey, removeContent } from './pocketContent';
@@ -29,7 +34,6 @@ import { useActionRun } from './useActionRun';
 import { useFoldedCards } from './useFoldedCards';
 
 const TEXT_BUTTON = 'shrink-0 inline-flex items-center gap-1.5 text-[13px] font-semibold text-accent-text hover:underline max-md:min-h-10';
-const SIDE_PADDING = 'px-4 md:[@media(max-height:819px)]:px-3.5';
 
 const Note = ({ Icon, children, action }: { Icon: typeof PocketKnife; children: ReactNode; action?: ReactNode }) => (
     <p className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-content/5 text-[13px] text-soft">
@@ -62,7 +66,7 @@ const ActionSession = ({ opened, privacy }: { opened: OpenAction; privacy: CardP
     const [info, setInfo] = useState<{ row: string; button: HTMLElement } | null>(null);
 
     const content = opened.isPocket ? pocket : opened.content;
-    const { choices, view, error, choose, isPlanning, hasDependencies, isLeftOut } = useActionPlan(content, opened.mode, opened.includesDependencies, isStarted);
+    const { choices, view, error, choose, isPlanning, hasDependencies, isLeftOut, hasOwnPicks } = useActionPlan(content, opened, isStarted);
     const action = view?.action ?? null;
     const { phase, job, run, leave, askFirst, goBack } = useActionRun(action, closeAction);
     const { isFolded, toggleFold, foldAll } = useFoldedCards();
@@ -119,7 +123,11 @@ const ActionSession = ({ opened, privacy }: { opened: OpenAction; privacy: CardP
 
     const missing = rows.reduce((sum, row) => sum + row.missing, 0);
     const unscanned = action && (action.mode === 'delete' || action.mode === 'disable') ? action.plan.unscanned : [];
+    const isTakingAway = action?.mode === 'delete' || action?.mode === 'disable';
+    const ownFiles = action?.plan.ownFiles ?? '';
+    const knowsOwnFiles = ownFiles !== '' && ownFiles !== 'off';
     const dependencyNote = choices.exceptions.size > 0 ? `Different for ${countOf(choices.exceptions.size, 'package')}`
+        : isTakingAway && !choices.includesUsed && choices.includesDependencies && isOwnUseUnknown(ownFiles) ? 'Left out until your own files are read'
         : mode === 'delete' && !choices.includesUsed ? 'Only those nothing else uses'
         : choices.includesDependencies ? 'For every package' : 'Left out for every package';
 
@@ -159,32 +167,33 @@ const ActionSession = ({ opened, privacy }: { opened: OpenAction; privacy: CardP
         return (
             <>
                 <div className="flex-1 min-h-0 flex flex-col md:flex-row max-md:overflow-y-auto custom-scrollbar">
-                    <div className="contents md:flex md:flex-col md:w-[304px] md:shrink-0 md:ml-3.5 md:mb-1 md:rounded-3xl md:bg-content/5 md:shadow-[inset_0_1.5px_0_rgb(255_255_255_/_.08)] md:overflow-hidden">
-                        <div className={clsx('contents md:grid md:flex-1 md:min-h-0 md:overflow-y-auto md:content-start custom-scrollbar md:gap-3.5 md:py-4 md:[@media(max-height:819px)]:gap-2.5 md:[@media(max-height:819px)]:py-2.5', SIDE_PADDING)}>
-                            <ActionCards rows={view.look.rows} chosen={mode} allowed={allowed} onChoose={next => { setInfo(null); choose.mode(next); }} />
-                            {allowed.length === 0 && <p className="max-md:px-4 text-sm text-soft">This device may only look at these libraries.</p>}
-                            {action && (
-                                <div className="grid gap-3.5 max-md:px-4 max-md:py-3.5">
-                                    {action.mode === 'download'
-                                        ? limits.length > 0 && <LimitMeters limits={limits} />
-                                        : <LibraryPicker label={MODES[action.mode].pickLibraries} look={view.look} content={content} selected={choices.targets ?? action.targets} onChange={choose.targets} allowsEmpty={action.mode === 'install'} />}
-                                    {missing > 0 && <p className="px-1 text-[13px] text-muted">{countDependencies(missing)} {missing === 1 ? 'is' : 'are'} missing from your libraries, so {missing === 1 ? 'it' : 'they'} cannot be included.</p>}
-                                    {exceeded.length > 0 && <OverLimit plan={action.plan} isPocket={opened.isPocket} onSkipDependencies={() => choose.allDependencies(false)} onKeepFitting={choose.onlyFitting} />}
-                                </div>
-                            )}
-                        </div>
-                        {action && (
-                            <div className={clsx('grid gap-3 py-3 border-t border-line/60 max-md:order-last max-md:sticky max-md:bottom-0 max-md:z-10 max-md:bg-surface', SIDE_PADDING)}>
-                                {(action.mode === 'delete' || action.mode === 'disable') && <Toggle size="sm" checked={choices.includesUsed} onChange={choose.used} label="Even if others depend on them" ariaLabel="Even if other packages depend on them" />}
+                    <SidePanel
+                        className="md:ml-3.5"
+                        footer={action && (
+                            <>
+                                {(action.mode === 'delete' || action.mode === 'disable') && <Toggle size="sm" checked={choices.includesUsed} onChange={choose.used} label={knowsOwnFiles ? 'Even if others or your own files use them' : 'Even if others depend on them'} ariaLabel={knowsOwnFiles ? 'Even if other packages or your own files use them' : 'Even if other packages depend on them'} />}
                                 <Toggle size="sm" checked={choices.includesDependencies} onChange={choose.allDependencies} label="Include dependencies" description={dependencyNote} />
+                            </>
+                        )}
+                    >
+                        <ActionCards rows={view.look.rows} chosen={mode} allowed={allowed} onChoose={next => { setInfo(null); choose.mode(next); }} />
+                        {allowed.length === 0 && <p className="max-md:px-4 text-sm text-soft">This device may only look at these libraries.</p>}
+                        {action && (
+                            <div className="grid gap-3.5 max-md:px-4 max-md:py-3.5">
+                                {action.mode === 'download'
+                                    ? limits.length > 0 && <LimitMeters limits={limits} />
+                                    : <LibraryPicker label={MODES[action.mode].pickLibraries} look={view.look} content={content} selected={choices.targets ?? action.targets} onChange={choose.targets} allowsEmpty={action.mode === 'install'} />}
+                                {missing > 0 && <p className="px-1 text-[13px] text-muted">{countDependencies(missing)} {missing === 1 ? 'is' : 'are'} missing from your libraries, so {missing === 1 ? 'it' : 'they'} cannot be included.</p>}
+                                {exceeded.length > 0 && <OverLimit plan={action.plan} isPocket={opened.isPocket} onSkipDependencies={() => choose.allDependencies(false)} onKeepFitting={choose.onlyFitting} />}
                             </div>
                         )}
-                    </div>
-                    <div className={clsx('md:flex-1 min-w-0 md:overflow-y-auto custom-scrollbar grid grid-cols-1 content-start gap-3.5 px-4 md:px-6 py-2.5 md:pb-8 max-md:flex-1', isPlanning && 'opacity-80')} style={mode ? { '--tone': MODES[mode].tone } as CSSProperties : undefined}>
+                    </SidePanel>
+                    <div className={clsx('md:flex-1 min-w-0 md:overflow-y-auto custom-scrollbar grid grid-cols-1 content-start gap-3.5 px-4 md:px-6 py-2.5 md:pb-8 max-md:flex-1', isPlanning && 'opacity-80')} style={mode ? toneStyle(MODES[mode].tone) : undefined}>
                         {error && <p role="alert" className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-danger/15 text-[13px] text-content"><AlertTriangle size={17} className="shrink-0 text-danger" />{error}</p>}
                         {unscanned.length > 0 && <Note Icon={HelpCircle}>{listed(unscanned.map(nameOf))} {unscanned.length === 1 ? 'was' : 'were'} never scanned to the end, so more packages may depend on these than shown.</Note>}
+                        {isTakingAway && <OwnFilesGap state={ownFiles} what={total === 1 ? 'this package' : 'these packages'} />}
                         {others.length > 0 && (
-                            <Note Icon={PocketKnife} action={<button className={TEXT_BUTTON} onClick={() => actOn(mode ?? 'enable', addContent(content, others), { includesDependencies: choices.includesDependencies })}>Include {others.length === 1 ? 'it' : 'them'}</button>}>
+                            <Note Icon={PocketKnife} action={<button className={TEXT_BUTTON} onClick={() => actOn(mode ?? 'enable', addContent(content, others), { includesDependencies: choices.includesDependencies, cleanup: opened.cleanup })}>Include {others.length === 1 ? 'it' : 'them'}</button>}>
                                 {others.length === 1 ? 'Another package is in your pocket. It is' : `${others.length.toLocaleString()} other packages are in your pocket. They are`} not part of this.
                             </Note>
                         )}
@@ -230,6 +239,7 @@ const ActionSession = ({ opened, privacy }: { opened: OpenAction; privacy: CardP
             isOpen
             size="full"
             isFlush
+            isPersistent={isReviewing && hasOwnPicks}
             className="md:!max-w-[1320px] md:!max-h-[820px] bg-glow"
             title={heading}
             headerActions={isReviewing && (

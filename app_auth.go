@@ -61,6 +61,45 @@ func (a *App) SetAllowRemotePasswordLogin(allowed bool) error {
 	return service.SetAllowRemotePasswordLogin(allowed)
 }
 
+// AllowServerName lets devices open the web interface by another name of this computer.
+func (a *App) AllowServerName(name string) error {
+	service, err := a.remoteAccessService()
+	if err != nil {
+		return err
+	}
+	err = service.AllowName(name)
+	a.reportServerNames()
+	return err
+}
+
+// ForgetServerName takes back AllowServerName.
+func (a *App) ForgetServerName(name string) error {
+	service, err := a.remoteAccessService()
+	if err != nil {
+		return err
+	}
+	err = service.ForgetName(name)
+	a.reportServerNames()
+	return err
+}
+
+// SettleServerNames stops asking about refused names the user has seen or ignored.
+func (a *App) SettleServerNames(names []string, isIgnored bool) error {
+	service, err := a.remoteAccessService()
+	if err != nil {
+		return err
+	}
+	err = service.SettleNames(names, isIgnored)
+	a.reportServerNames()
+	return err
+}
+
+func (a *App) reportServerNames() {
+	if a.ctx != nil {
+		runtime.EventsEmit(a.ctx, "server:names:changed")
+	}
+}
+
 // SetServerBindAddress accepts "all", "loopback" or the IP of a local network
 // interface, and rebinds the web server if it is running.
 func (a *App) SetServerBindAddress(address string) error {

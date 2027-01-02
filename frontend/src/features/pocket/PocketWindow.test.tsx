@@ -12,7 +12,7 @@ const toasts = { showToast: vi.fn(), removeToast: vi.fn(), addToast: vi.fn() };
 const selection = { isSelecting: true, clearSelection: vi.fn() };
 const jobsContext = { jobs: [] as Job[], showInWindow: vi.fn(), stopJob: vi.fn(), continueJob: vi.fn() };
 const library = { libraries: [MAIN, OTHER], activeLibraryPath: MAIN, isMixed: false, nameOf: (path: string) => path.split('/').pop(), libraryOf: (path: string) => (path.startsWith(OTHER) ? OTHER : MAIN) };
-const access = { canEdit: () => true, canDownload: () => true, isLocked: () => false };
+const access = { canEdit: () => true, isPaused: () => false, canDownload: () => true, isLocked: () => false };
 vi.mock('../../context/ToastContext', () => ({ useToasts: () => toasts }));
 vi.mock('../../context/SelectionContext', () => ({ useSelectionContext: () => selection }));
 vi.mock('../../context/JobsContext', () => ({ useJobs: () => jobsContext }));
@@ -101,6 +101,25 @@ describe('PocketWindow', () => {
         expect(jobsContext.showInWindow).toHaveBeenCalledWith('job');
     });
 
+    it.each([
+        ['warns in red before the last copy of something taken down goes', { staysIn: [], isNewerThere: false }, 'Your last copy of a package that was taken down', false],
+        ['says where a copy of something taken down stays', { staysIn: [OTHER], isNewerThere: true }, 'This was taken down, but you keep a copy', true],
+    ])('%s', async (_, where, title, isOnlyNoted) => {
+        const answer = plan.getMockImplementation()!;
+        plan.mockImplementation(async request => {
+            const result = await answer(request);
+            if (result.removal) Object.assign(result.removal, { takenDown: [{ key: result.rows[0].key, source: 'VaM Hub', lastSeen: 0, older: '', ...where }] });
+            return result;
+        });
+        start();
+        act(() => pocket.act('delete', [packageOf('Dress')]));
+        fireEvent.click(await screen.findByRole('button', { name: 'Delete 1 package…' }));
+        expect(screen.getByText(title)).toBeTruthy();
+        expect(screen.queryAllByText(/A newer version stays in other\./)).toHaveLength(isOnlyNoted ? 1 : 0);
+        expect(screen.queryAllByText('You will have no copy left')).toHaveLength(isOnlyNoted ? 1 : 0);
+        plan.mockImplementation(answer);
+    });
+
     it('does not delete a dependency that another package uses, unless asked to', async () => {
         start();
         act(() => pocket.act('delete', [packageOf('Dress')], { includesDependencies: true }));
@@ -111,6 +130,60 @@ describe('PocketWindow', () => {
         fireEvent.click(screen.getByRole('switch', { name: 'Even if other packages depend on them' }));
         await waitFor(async () => expect(await isTicked('Cloth')).toBe(true));
         expect(button('Delete 2 packages…')).toBeTruthy();
+    });
+
+    describe('with own files of the user', () => {
+        const EVENING = { files: [{ name: 'Evening', kind: 'scene' as const, folder: 'Saves/scene', game: 'Game', isLoose: false, path: '' }], count: 1 };
+        const change = (edit: (plan: ActionPlan) => void) => plan.mockImplementation(async request => {
+            const answer = await original(request);
+            edit(answer);
+            return answer;
+        });
+        const original = plan.getMockImplementation()!;
+        afterEach(() => { plan.mockImplementation(original); });
+
+        it('warns before deleting what they use, and does not stand in the way', async () => {
+            change(answer => {
+                answer.ownFiles = 'done';
+                if (answer.mode !== 'delete') return;
+                answer.rows[0].copies[0].ownUse = EVENING;
+                answer.removal!.own = { here: EVENING, away: null, spare: [OTHER] };
+            });
+            start();
+            act(() => pocket.act('delete', [packageOf('Dress')]));
+            await tile('Dress');
+            fireEvent.click(screen.getAllByRole('button', { name: 'Used by 1' })[0]);
+            expect(screen.getByText('Your own files will stop working properly without it')).toBeTruthy();
+            fireEvent.click(button('Delete 1 package…'));
+            expect(screen.getByText('1 of your own files will stop working properly')).toBeTruthy();
+            expect(screen.getByText(/^Evening uses something you are removing\. other still has a copy/)).toBeTruthy();
+            expect((button('Move 1 file to the Recycle Bin') as HTMLButtonElement).disabled).toBe(false);
+        });
+
+        it('tells another device only that there are some', async () => {
+            const hidden = { files: [], count: 0 };
+            change(answer => {
+                answer.ownFiles = 'done';
+                if (answer.mode !== 'delete') return;
+                answer.rows[0].copies[0].ownUse = hidden;
+                answer.removal!.own = { here: hidden, away: null, spare: [] };
+            });
+            start();
+            act(() => pocket.act('delete', [packageOf('Dress')]));
+            expect(await screen.findByRole('button', { name: 'Your own files' })).toBeTruthy();
+            fireEvent.click(button('Delete 1 package…'));
+            expect(screen.getByText('Your own files will stop working properly')).toBeTruthy();
+            expect(screen.getByText(/^They use something you are removing/)).toBeTruthy();
+        });
+
+        it('says when it cannot know yet', async () => {
+            change(answer => { answer.ownFiles = 'reading'; });
+            start();
+            act(() => pocket.act('disable', [packageOf('Dress')], { includesDependencies: true }));
+            expect(await screen.findByText(/still being read/)).toBeTruthy();
+            expect(screen.getByText('Left out until your own files are read')).toBeTruthy();
+            expect(screen.getByRole('switch', { name: 'Even if other packages or your own files use them' })).toBeTruthy();
+        });
     });
 
     it('leaves dependencies out with the package that brought them', async () => {

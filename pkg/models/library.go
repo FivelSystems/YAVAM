@@ -23,6 +23,12 @@ type Library struct {
 	// LastScannedAt is when the whole library was last read, in Unix seconds.
 	// 0 means the index may have gaps.
 	LastScannedAt int64 `json:"lastScannedAt"`
+
+	// Pause is what the folder is to the game ("game", "content" or "above") if nothing
+	// can be added because the game would not load it. CanSwitch is set if there is an
+	// AddonPackages folder to switch to. Only lists that are shown fill these in.
+	Pause     string `json:"pause"`
+	CanSwitch bool   `json:"canSwitch"`
 }
 
 // LibrarySummary is what the index knows about a library as a whole.

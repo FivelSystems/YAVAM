@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import clsx from 'clsx';
-import { Box, Copy, LocateFixed, MoreHorizontal, PocketKnife, Power } from 'lucide-react';
+import { Box, CloudOff, Copy, LocateFixed, MoreHorizontal, PocketKnife, Power } from 'lucide-react';
 import { VarPackage } from '../../../types';
 import { usePackageContext } from '../../../context/PackageContext';
 import { useActionContext } from '../../../context/ActionContext';
@@ -20,6 +20,13 @@ import { getBlurStyle } from '../utils';
 import { ACTION_SIZE, AmbientLight, DETAILS_SCROLL, DetailsNote, DetailsShell, ICON_BUTTON, PICTURE_AREA, SQUARE_ACTION } from './DetailsShell';
 import { PackageContent, usePackageContents } from './usePackageContents';
 import { packageProblem } from './packageProblem';
+import { describeUse } from '../describeUse';
+import { describeTakenDown } from '../takenDownWords';
+import { OwnFileRows } from '../../own-files/OwnFileRows';
+import { OwnFilesGap } from '../../own-files/OwnFilesGap';
+import { describeCovered } from '../../own-files/ownFileWords';
+import { useOwnFilesUsing } from '../../own-files/useOwnFilesUsing';
+import { useAuth } from '../../auth/AuthContext';
 import { useRelatedPackages } from './useRelatedPackages';
 
 export interface PanelPrivacy {
@@ -140,11 +147,15 @@ const PackageActions = ({ pkg, onShowMenu }: Pick<PackageDetailsPanelProps, 'pkg
 };
 
 const PackageDetails = ({ pkg, privacy, isCreatorFiltered, onToggleCreatorFilter, onRelatedClick, onShowMenu }: PackageDetailsPanelProps) => {
-    const { packages } = usePackageContext();
+    const { packages, usageGap, unreadIn, isOwnChecked } = usePackageContext();
+    const { nameOf } = useLibraryContext();
     const { setPackageRating, setPackageFavorite, handleCopyPath } = useActionContext();
     const { rating, isFavorite, rate, toggleFavorite } = useLiveRatingFavorite(pkg, setPackageRating, setPackageFavorite);
     const { contents, state: contentsState } = usePackageContents(pkg.filePath);
     const { dependencies, dependents } = useRelatedPackages(pkg, packages);
+    const { isGuest } = useAuth();
+    const ownFiles = useOwnFilesUsing(pkg.filePath, !isGuest);
+    const ownUse = ownFiles?.use;
     const thumbnail = useThumbnail(pkg);
     const [selectedIndex, setSelectedIndex] = useState(0);
     const [isViewerOpen, setIsViewerOpen] = useState(false);
@@ -215,6 +226,11 @@ const PackageDetails = ({ pkg, privacy, isCreatorFiltered, onToggleCreatorFilter
                 {problem && (
                     <DetailsNote Icon={problem.icon} title={problem.label} className={problem.className}>{problem.note}</DetailsNote>
                 )}
+                {pkg.takenDown && !pkg.isCorrupt && (
+                    <DetailsNote Icon={CloudOff} title="Taken down" className="text-star">
+                        {describeTakenDown(pkg.takenDown)} {pkg.isExactDuplicate ? 'Your copies may be the only ones left.' : 'Your copy may be the only one left.'}
+                    </DetailsNote>
+                )}
 
                 {previews.length > 1 && (
                     <section aria-label="Previews" className="space-y-1.5">
@@ -238,7 +254,9 @@ const PackageDetails = ({ pkg, privacy, isCreatorFiltered, onToggleCreatorFilter
                 {contentsState === 'failed' && !pkg.isCorrupt && <p className="text-xs text-muted">The contents of this package could not be read.</p>}
 
                 <DependencyGroup title="Dependencies" items={dependencies} emptyMessage="No dependencies." {...relatedProps} />
-                <DependencyGroup title="Used by" items={dependents} emptyMessage="No package depends on it." {...relatedProps} />
+                <DependencyGroup title="Used by" items={dependents} emptyMessage={describeUse(pkg, { usageGap, unreadIn, isOwnChecked }, nameOf)} lead={ownUse ? { count: ownUse.count, content: <OwnFileRows use={ownUse} privacy={privacy} /> } : undefined} {...relatedProps} />
+                {!ownUse && ownFiles?.covered?.map(covered => <p key={covered.game + covered.by} className="text-sm text-soft">{describeCovered(covered)}</p>)}
+                {ownFiles && !ownUse && <OwnFilesGap state={ownFiles.state} what="this package" />}
 
                 <section className="space-y-2">
                     <h3 className="text-[15px] font-medium">About</h3>

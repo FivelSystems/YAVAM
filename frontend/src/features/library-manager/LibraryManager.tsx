@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import clsx from 'clsx';
 import { Reorder } from 'framer-motion';
-import { ChevronLeft, FolderPlus, Lock, SlidersHorizontal } from 'lucide-react';
+import { ChevronLeft, FolderPlus, Lock, SlidersHorizontal, Library } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import { useLibraryContext } from '../../context/LibraryContext';
@@ -10,6 +10,7 @@ import { useLibraryAccess } from '../../hooks/useLibraryAccess';
 import { useLibrarySummaries } from '../../hooks/useLibrarySummaries';
 import { isHost } from '../../services/host';
 import { LibrarySummary } from '../../services/libraries';
+import { OwnFileFolders } from '../own-files/OwnFileFolders';
 import { LibraryDetails } from './components/LibraryDetails';
 import { AllLibrariesRow, LibraryRow, OpenNow, ROW } from './components/LibraryRow';
 import { LibraryStatus } from './components/LibraryStatus';
@@ -83,7 +84,7 @@ export const LibraryManager = ({ isOpen, initialPath }: ManagerProps) => {
 
     if (isManageable && isPhone && isSettingUp && selected) {
         return (
-            <Modal isOpen={isOpen} onClose={closeAll} title={nameOf(selected.path)} footer={<Button variant="secondary" icon={<ChevronLeft size={17} />} className="mr-auto" onClick={() => setIsSettingUp(false)}>All libraries</Button>}>
+            <Modal isOpen={isOpen} onClose={closeAll} title={nameOf(selected.path)} Icon={Library} footer={<Button variant="secondary" icon={<ChevronLeft size={17} />} className="mr-auto" onClick={() => setIsSettingUp(false)}>All libraries</Button>}>
                 <LibraryDetails key={selected.path} library={selected} summary={summaries[selected.path]} />
             </Modal>
         );
@@ -94,17 +95,18 @@ export const LibraryManager = ({ isOpen, initialPath }: ManagerProps) => {
             setIsSettingUp(true);
         };
         return (
-            <Modal isOpen={isOpen} onClose={closeAll} title="Libraries">
+            <Modal isOpen={isOpen} onClose={closeAll} title="Libraries" Icon={Library}>
                 <div className="grid grid-cols-1 gap-3">
                     <AllLibrariesRow summaries={summaries} onOpened={closeAll} />
                     <SimpleList summaries={summaries} onOpen={openAndClose} onSetUp={isManageable ? setUp : undefined} />
                     {isManageable && addButton}
+                    {isManageable && <OwnFileFolders />}
                 </div>
             </Modal>
         );
     }
     return (
-        <Modal isOpen={isOpen} onClose={closeAll} title="Libraries" size="xl" isFlush className="h-[min(740px,calc(100vh-48px))]">
+        <Modal isOpen={isOpen} onClose={closeAll} title="Libraries" Icon={Library} size="xl" isFlush className="h-[min(740px,calc(100vh-48px))]">
             <div className="h-full flex gap-2 px-4 pb-4">
                 <div className="w-[280px] lg:w-[340px] shrink-0 flex flex-col gap-3 overflow-y-auto custom-scrollbar rounded-3xl bg-content/5 p-3.5">
                     <AllLibrariesRow summaries={summaries} onOpened={closeAll} />
@@ -123,6 +125,7 @@ export const LibraryManager = ({ isOpen, initialPath }: ManagerProps) => {
                         ))}
                     </Reorder.Group>
                     {addButton}
+                    <OwnFileFolders />
                 </div>
                 <div className="flex-1 min-w-0 overflow-y-auto custom-scrollbar px-4 pb-4">
                     {selected && <LibraryDetails key={selected.path} library={selected} summary={summaries[selected.path]} />}

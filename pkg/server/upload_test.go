@@ -92,6 +92,22 @@ func TestUpload_RejectsOtherExtensionsWithoutCreatingFiles(t *testing.T) {
 	}
 }
 
+func TestUpload_RefusedWhereTheGameLoadsNothing(t *testing.T) {
+	folder := t.TempDir()
+	s := startUploadTestServer(t, folder)
+	for _, name := range []string{"AddonPackages", "Custom", "Saves"} {
+		if err := os.Mkdir(filepath.Join(folder, name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if status := postUpload(t, s, folder, "A.Look.1.var"); status != http.StatusConflict {
+		t.Errorf("status %d", status)
+	}
+	if got := listDir(t, folder); len(got) != 3 {
+		t.Errorf("files were added: %v", got)
+	}
+}
+
 func TestUpload_OneInvalidFileRejectsWholeRequest(t *testing.T) {
 	library := t.TempDir()
 	s := startUploadTestServer(t, library)
@@ -149,6 +165,16 @@ func TestUpload_ConflictFoundInSubfolder(t *testing.T) {
 	s := startUploadTestServer(t, library)
 	if code := postUpload(t, s, library, "A.B.1.var"); code != http.StatusConflict {
 		t.Fatalf("expected 409, got %d", code)
+	}
+
+	for _, settings := range s.manager.Libraries() {
+		settings.IncludeSubfolders = false
+		if err := s.manager.UpdateLibrary(settings); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if code := postUpload(t, s, library, "A.B.1.var"); code != http.StatusOK {
+		t.Fatalf("subfolders are not part of the library: expected 200, got %d", code)
 	}
 }
 

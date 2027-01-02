@@ -55,7 +55,7 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !s.permits(w, r, changePackages, targetPath) {
+	if !s.permits(w, r, changePackages, targetPath) || !s.acceptsPackages(w, targetPath) {
 		return
 	}
 
@@ -91,6 +91,8 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 		created = append(created, destination)
 		s.log(fmt.Sprintf("Uploaded: %s (%d bytes)", utils.SanitizeForLog(item.fileName), item.header.Size))
 	}
+
+	s.manager.FilesAdded(created)
 
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(map[string]interface{}{
@@ -130,7 +132,7 @@ func (s *Server) vetUploads(libraryPath string, headers []*multipart.FileHeader)
 		return items, http.StatusOK, nil
 	}
 
-	existing, err := libraryIdentities(libraryPath)
+	existing, err := libraryIdentities(libraryPath, scanner.Options{TopLevelOnly: !s.includesSubfolders(libraryPath)})
 	if err != nil {
 		return nil, http.StatusInternalServerError, errors.New("Could not inspect target library")
 	}
@@ -156,11 +158,19 @@ func checkUploadExtension(fileName string) (identity string, err error) {
 	return identity, nil
 }
 
+func (s *Server) includesSubfolders(libraryPath string) bool {
+	for _, library := range s.manager.Libraries() {
+		if utils.CanonPath(library.Path) == utils.CanonPath(libraryPath) {
+			return library.IncludeSubfolders
+		}
+	}
+	return true
+}
+
 // libraryIdentities returns the identities of every package in the library, in
-// enabled or disabled form. It searches recursively, matching how libraries are
-// scanned.
-func libraryIdentities(libraryPath string) (map[string]bool, error) {
-	existing, _, err := scanner.NewScanner().ScanForPackages(libraryPath, scanner.Options{})
+// enabled or disabled form, as far as the library is scanned.
+func libraryIdentities(libraryPath string, options scanner.Options) (map[string]bool, error) {
+	existing, _, err := scanner.NewScanner().ScanForPackages(libraryPath, options)
 	if err != nil {
 		return nil, err
 	}
@@ -172,7 +182,6 @@ func libraryIdentities(libraryPath string) (map[string]bool, error) {
 	}
 	return identities, nil
 }
-
 
 // saveUpload creates the destination exclusively and removes it again if the
 // copy fails, so no partial file is left behind.

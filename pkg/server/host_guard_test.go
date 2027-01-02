@@ -1,9 +1,11 @@
 package server
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -56,7 +58,7 @@ func TestHostGuard_RejectsUnrecognisedNames(t *testing.T) {
 			t.Errorf("Host %q: expected 421, got %d", host, w.Code)
 		}
 		body := decodeBody(t, w)
-		if body["success"] != false || body["message"] != messageRequestNotAllowed {
+		if body["success"] != false || body["message"] != messageNameNotAllowed {
 			t.Errorf("Host %q: unexpected body %v", host, body)
 		}
 	}
@@ -72,6 +74,44 @@ func TestHostGuard_HonoursConfiguredExtraHosts(t *testing.T) {
 	}
 	if w := statusWithHost(s, "other.home.lan"); w.Code != http.StatusMisdirectedRequest {
 		t.Errorf("unlisted name: expected 421, got %d", w.Code)
+	}
+}
+
+func TestHostGuard_RemembersRefusedNames(t *testing.T) {
+	s := newHostGuardServer(t, &config.Config{})
+
+	statusWithHost(s, testMachineName+":18888")
+	if names := s.RefusedNames(); len(names) != 0 {
+		t.Fatalf("an accepted name was remembered: %q", names)
+	}
+
+	statusWithHost(s, "Home:18888")
+	statusWithHost(s, "nas.lan")
+	statusWithHost(s, "home")
+	statusWithHost(s, "not a name")
+	if names := s.RefusedNames(); !slices.Equal(names, []string{"home", "nas.lan"}) {
+		t.Fatalf("got %q, want each refused name once, newest first", names)
+	}
+
+	if err := s.manager.UpdateConfig(func(cfg *config.Config) { cfg.ServerAllowedHosts = []string{"home"} }); err != nil {
+		t.Fatal(err)
+	}
+	s.DropRefusedName("home")
+	if names := s.RefusedNames(); !slices.Equal(names, []string{"nas.lan"}) {
+		t.Errorf("got %q after dropping one", names)
+	}
+	if w := statusWithHost(s, "home:18888"); w.Code != http.StatusOK {
+		t.Errorf("allowed without a restart: expected 200, got %d", w.Code)
+	}
+}
+
+func TestHostGuard_RemembersOnlyAFewRefusedNames(t *testing.T) {
+	s := newHostGuardServer(t, &config.Config{})
+	for number := range 100 {
+		statusWithHost(s, fmt.Sprintf("made-up-%d.example", number))
+	}
+	if names := s.RefusedNames(); len(names) != maxRefusedNames || names[0] != "made-up-99.example" {
+		t.Errorf("got %q", names)
 	}
 }
 

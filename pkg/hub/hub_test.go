@@ -273,7 +273,7 @@ func TestLiveHub(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, sort := range Sorts {
-		page, err := catalogue.Search(ctx, Query{Sort: sort, Type: HubType("plugin"), PerPage: 5})
+		page, err := catalogue.Search(ctx, Query{Sort: sort, Type: HubTypes([]string{"plugin"}), PerPage: 5})
 		if err != nil || len(page.Resources) == 0 {
 			t.Errorf("sort %s: %d resources, %v", name, len(page.Resources), err)
 		}
@@ -296,4 +296,13 @@ func TestLiveHub(t *testing.T) {
 		t.Errorf("picture: %v, %v", answer, err)
 	}
 	t.Logf("%d files in the index, %d bytes downloaded, picture %s", index.Len(), received, resource.ImageURL)
+}
+
+func TestSeveralCategoriesAreOneListWithoutSpaces(t *testing.T) {
+	if got := HubTypes([]string{"Look", "hair", "Textures"}); got != "Looks,Hairstyles,Textures" {
+		t.Errorf("got %q", got)
+	}
+	if got := HubTypes(nil); got != "" {
+		t.Errorf("no category became %q", got)
+	}
 }

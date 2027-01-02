@@ -1,27 +1,35 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import TitleBar from './components/layout/TitleBar';
 import { NavigationRail } from './features/layout/NavigationRail';
+import { DeviceNotices } from './features/layout/DeviceNotices';
+import { useAuth } from './features/auth/AuthContext';
 import { CleanupScreen } from './features/cleanup/CleanupScreen';
 import { DiscoverScreen } from './features/discover/DiscoverScreen';
 import { FindMissingDialog } from './features/discover/FindMissingDialog';
+import { RefusedNameNotice } from './features/settings/RefusedNameNotice';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { FilterToolbar } from './features/layout/FilterToolbar';
 import { PackageLayout } from './features/layout/PackageLayout';
 import { CloseAppDialog } from './features/system/CloseAppDialog';
 import { SystemModals } from './features/system/SystemModals';
+import { PausedBanner } from './features/game-folder/PausedNote';
+import { useSwitchNotices } from './features/game-folder/useSwitchNotices';
 import { PocketWindow } from './features/pocket/PocketWindow';
 import { PackageMenu } from './features/library/menu/PackageMenu';
 import { usePackageShortcuts } from './features/library/menu/usePackageShortcuts';
+import { useRandomPackage } from './hooks/useRandomPackage';
 import { UploadModal } from './features/upload/UploadModal';
 import { ToastContainer } from './features/layout/ToastContainer';
 import { useScanNotices } from './features/layout/useScanNotices';
-import { EmptyState } from './features/layout/EmptyState';
+import { NoLibraryPage } from './features/library/NoLibraryPage';
+import { SetupDialog } from './features/setup/SetupDialog';
+import { isHost } from './services/host';
 import DragDropOverlay from './features/upload/DragDropOverlay';
 import { useToasts } from './context/ToastContext';
 
 // Contexts
 import { useKeybindSubscription } from './context/KeybindContext';
-import { useLibraryKeybind, useScreenContext } from './context/ScreenContext';
+import { useScreenContext } from './context/ScreenContext';
 import { useLibraryContext } from './context/LibraryContext';
 import { usePackageContext } from './context/PackageContext';
 import { useFilterContext } from './context/FilterContext';
@@ -29,6 +37,7 @@ import { ScanOverlay } from './features/layout/ScanOverlay';
 import { JobResultDialog } from './features/jobs/JobResultDialog';
 import { JobsCard } from './features/jobs/JobsCard';
 import { LibraryWindows } from './features/library-manager/LibraryWindows';
+import { useLibraryWindow } from './features/library-manager/LibraryWindowContext';
 import { LockedLibraryPage } from './features/library-manager/LockedLibraryPage';
 import { useSelectionContext } from './context/SelectionContext';
 import { VarPackage } from './types';
@@ -50,7 +59,7 @@ const DashboardContent = () => {
         hidePackageNames: censorThumbnails && hidePackageNames,
         hideCreatorNames: censorThumbnails && hideCreatorNames,
     };
-    const { isLocked } = useLibraryAccess();
+    const { isLocked, canAdd, isPaused } = useLibraryAccess();
 
     // -- Modal State --
     const [showUpdateModal, setShowUpdateModal] = useState(false);
@@ -72,6 +81,7 @@ const DashboardContent = () => {
                 const currentVersion = await window.go.main.App.GetAppVersion();
                 // @ts-ignore
                 const config = await window.go.main.App.GetConfig();
+                if (!config.setupDone) return;
                 const lastSeen = config.lastSeenVersion;
 
                 if (currentVersion !== lastSeen) {
@@ -121,24 +131,37 @@ const DashboardContent = () => {
         loading, isCancelling, packages, scanPackages
     } = usePackageContext();
     const {
-        libraries, activeLibraryPath, needsSetup, setNeedsSetup, addLibrary
+        libraries, activeLibraryPath, hostLibrariesLoaded, needsSetup, nameOf, shownLibraries
     } = useLibraryContext();
     const {
-        filteredPkgs, locatePackage, resolvedLocate
+        locatePackage, resolvedLocate
     } = useFilterContext();
     const {
-        clearSelection, selectedPackage, setSelectedPackage, setIsDetailsPanelOpen
+        clearSelection, selectedPackage, openPackage
     } = useSelectionContext();
 
     const { screen, setScreen } = useScreenContext();
+    const { isGuest } = useAuth();
+    useEffect(() => {
+        if (isGuest && (screen === 'discover' || screen === 'cleanup')) setScreen('library');
+    }, [isGuest, screen, setScreen]);
     useScanNotices();
+    useSwitchNotices();
     usePackageShortcuts();
+    useRandomPackage();
 
     // Drag & Drop (Upload)
     const {
         isUploadModalOpen, setIsUploadModalOpen,
         uploadQueue, setUploadQueue, handleDrop, handleWebDrop
     } = useDragDrop(activeLibraryPath);
+
+    const { open: openLibraryWindow } = useLibraryWindow();
+    const hasLibrary = libraries.length > 0;
+    const addDroppedFiles = useCallback((paths: string[]) => {
+        if (hasLibrary) handleDrop(paths);
+        else if (isHost() && !needsSetup) openLibraryWindow('add');
+    }, [hasLibrary, needsSetup, handleDrop, openLibraryWindow]);
 
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const [highlightedRequest, setHighlightedRequest] = useState<{ id: string; ts: number } | null>(null);
@@ -167,7 +190,7 @@ const DashboardContent = () => {
 
         // A selection left over from another library points at a package this library does not hold.
         if (localInstance && selectedPackage?.filePath !== localInstance.filePath) {
-            setSelectedPackage(localInstance);
+            openPackage(localInstance);
         }
         locatePackage(finalPkg.filePath, activeLibraryPath);
     };
@@ -176,25 +199,6 @@ const DashboardContent = () => {
         e.preventDefault();
         setScreen(screen === 'settings' ? 'library' : 'settings');
     }, [screen, setScreen]);
-    useLibraryKeybind('random_pkg',() => {
-        if (filteredPkgs.length === 0) return;
-        const randomIndex = Math.floor(Math.random() * filteredPkgs.length);
-        const randomPkg = filteredPkgs[randomIndex];
-        setSelectedPackage(randomPkg);
-        setIsDetailsPanelOpen(true);
-    }, [filteredPkgs, setSelectedPackage, setIsDetailsPanelOpen]);
-
-    // -- Early Returns for Setup / Empty States --
-    if (needsSetup) {
-        return (
-            <EmptyState
-                needsSetup={needsSetup}
-                setNeedsSetup={setNeedsSetup}
-                addLibrary={addLibrary}
-                activeLibraryPath={activeLibraryPath}
-            />
-        );
-    }
 
     // -- Render --
     return (
@@ -207,15 +211,19 @@ const DashboardContent = () => {
 
             <div className="flex-1 min-h-0 flex flex-col-reverse md:flex-row overflow-hidden relative">
                 {/* Drag Overlay */}
-                <DragDropOverlay onDrop={handleDrop} />
+                <DragDropOverlay onDrop={addDroppedFiles} />
 
                 <NavigationRail />
 
                 <div className="flex-1 flex flex-col min-w-0 min-h-0 relative">
+                    <DeviceNotices />
+                    {(screen === 'library' || screen === 'discover') && <PausedBanner libraries={screen === 'discover' ? [activeLibraryPath] : shownLibraries} />}
                     {screen === 'settings' ? (
                         <SettingsPage layout={layout} privacy={privacy} onShowWhatsNew={showWhatsNew} />
                     ) : screen === 'discover' ? (
                         <DiscoverScreen view={{ viewMode, setViewMode, gridSize, setGridSize }} privacy={shownPrivacy} />
+                    ) : hostLibrariesLoaded && !hasLibrary ? (
+                        <NoLibraryPage />
                     ) : isLocked(activeLibraryPath) ? (
                         <LockedLibraryPage />
                     ) : screen === 'cleanup' ? (
@@ -264,6 +272,9 @@ const DashboardContent = () => {
                 onAppendFiles={() => setUploadQueue([])}
                 libraries={libraries}
                 initialLibrary={activeLibraryPath}
+                canAddTo={path => canAdd(path) && !isLocked(path)}
+                isPaused={isPaused}
+                nameOf={nameOf}
                 onSuccess={() => { clearSelection(); scanPackages(); }}
             />
 
@@ -275,7 +286,9 @@ const DashboardContent = () => {
                 />
             )}
 
-            <LibraryWindows />
+            {needsSetup && isHost() && <SetupDialog />}
+            {isHost() && <RefusedNameNotice />}
+            <LibraryWindows privacy={shownPrivacy} />
             <JobResultDialog privacy={shownPrivacy} />
             <ToastContainer><JobsCard privacy={shownPrivacy} /></ToastContainer>
         </div>

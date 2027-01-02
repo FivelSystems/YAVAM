@@ -21,11 +21,10 @@ export interface CategoryShortcuts {
 }
 
 /**
- * Picking a category shows only that one, and picking the only active one shows everything.
+ * The shortcuts of a screen, which only edit its query. Picking a category shows only that one, and picking the only active one shows everything.
  * Ctrl+click (Cmd+click on macOS) adds a category to the picked ones or removes it.
  */
-export const useCategoryShortcuts = (): CategoryShortcuts => {
-    const { searchQuery, setSearchQuery } = useFilterContext();
+export const categoryShortcuts = (searchQuery: string, setSearchQuery: (query: string) => void): CategoryShortcuts => {
     const queryWithoutCategory = clearField(searchQuery, 'type');
     const isActive = (type: string) => hasToken(searchQuery, 'type', type);
     return {
@@ -38,4 +37,9 @@ export const useCategoryShortcuts = (): CategoryShortcuts => {
             setSearchQuery(isOnlyActive ? queryWithoutCategory : addToken(queryWithoutCategory, 'type', type));
         },
     };
+};
+
+export const useCategoryShortcuts = (): CategoryShortcuts => {
+    const { searchQuery, setSearchQuery } = useFilterContext();
+    return categoryShortcuts(searchQuery, setSearchQuery);
 };

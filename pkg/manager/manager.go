@@ -16,7 +16,9 @@ import (
 	"yavam/pkg/services/config"
 	"yavam/pkg/services/jobs"
 	"yavam/pkg/services/library"
+	"yavam/pkg/services/ownfiles"
 	"yavam/pkg/services/system"
+	"yavam/pkg/services/takendown"
 	"yavam/pkg/utils"
 )
 
@@ -31,14 +33,24 @@ type Manager struct {
 	scans    scanRegistry
 	index    indexCache
 	online   *online
+	added    addedFiles
 
 	// Jobs is all long work on packages.
 	Jobs *jobs.Queue
 	// OnJobsChanged and OnLibraryChanged tell the interface. Set them before use.
 	OnJobsChanged    func(owner string)
 	OnLibraryChanged func(libraryPath string)
+	// OnLibrarySwitched tells that a library reads another folder now.
+	OnLibrarySwitched func(from, to string)
+	// OnOwnFilesChanged tells that it is known better which packages own files use, or
+	// which libraries were read.
+	OnOwnFilesChanged func()
+	ownFiles          *ownfiles.Service
+	// OnTakenDownChanged tells that it is known better which packages left the internet.
+	OnTakenDownChanged func()
+	takenDown          *takendown.Service
 
-	// cleanupMu keeps two cleanups from each deleting the copy the other keeps.
+	// cleanupMu is held while a suggestion of Cleanup is verified and carried out.
 	cleanupMu sync.Mutex
 }
 
@@ -53,6 +65,13 @@ func (m *Manager) UpdateConfig(fn func(*config.Config)) error {
 // Close cleans up resources including the database connection.
 func (m *Manager) Close() error {
 	m.Jobs.Close()
+	if m.ownFiles != nil {
+		m.ownFiles.Close()
+	}
+	if m.takenDown != nil {
+		m.takenDown.Close()
+	}
+	m.flushAdded()
 	if m.db != nil {
 		if err := m.db.Close(); err != nil {
 			log.Printf("[Manager] DB close error: %v", err)
@@ -91,6 +110,10 @@ func NewManager(sys system.SystemService, lib library.LibraryService, cfg config
 		online:   newOnline(hub.NewCatalogue()),
 	}
 	m.Jobs = m.newJobQueue()
+	if db != nil {
+		m.ownFiles = ownfiles.NewService(db, m.usageChanged)
+		m.takenDown = takendown.NewService(m.online.source, db, m.takenDownChanged)
+	}
 
 	// Imports the library list left in config.json by builds that predate the
 	// database; the DB is the only home of the list from then on.
@@ -132,6 +155,11 @@ func (m *Manager) ScanFull(
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	defer m.scans.register(rootPath, cancel)()
+	defer func() {
+		m.RefreshOwnFiles()
+		// The scan may have found packages that own files use.
+		m.usageChanged()
+	}()
 	return m.library.ScanFull(ctx, rootPath, onDiscovered, onScanned, onAnalysisDone, onStage)
 }
 
@@ -219,11 +247,16 @@ func (m *Manager) InstallPackage(files []string, vamPath string, onProgress func
 	if err := m.ValidatePath(vamPath); err != nil {
 		return nil, err
 	}
-	return m.library.Install(files, vamPath, true, func(c, t int, f string) {
+	if err := m.requireAdding(vamPath); err != nil {
+		return nil, err
+	}
+	installed, err := m.library.Install(files, vamPath, false, func(c, t int, f string) {
 		if onProgress != nil {
 			onProgress(c, t)
 		}
 	})
+	m.FilesAdded(installed)
+	return installed, err
 }
 
 func (m *Manager) checkDependencies(pkgs []models.VarPackage) []models.VarPackage {
@@ -329,6 +362,9 @@ func (m *Manager) CopyPackagesToLibrary(filePaths []string, destLibPath string, 
 		return nil, err
 	}
 	if err := m.ValidatePaths(filePaths); err != nil {
+		return nil, err
+	}
+	if err := m.requireAdding(destLibPath); err != nil {
 		return nil, err
 	}
 	fmt.Printf("[Manager] CopyPackagesToLibrary called. Overwrite: %v, Count: %d\n", overwrite, len(filePaths))

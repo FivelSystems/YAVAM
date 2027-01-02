@@ -1,88 +1,58 @@
-import { useEffect, useRef, useState } from 'react';
-import { Loader2, Search as SearchIcon, X } from 'lucide-react';
-import { parseSearchQuery } from '../../../utils/search';
-import { CATEGORIES } from '../../library/categories';
-import { Search, useDiscover } from '../DiscoverContext';
+import { useMemo, useRef } from 'react';
+import { usePackageContext } from '../../../context/PackageContext';
+import { OnlineCounts, OnlineListing } from '../../../services/discover';
+import { FieldName, fieldsOf } from '../../../utils/search';
+import { SearchVocabulary } from '../../../utils/search/suggest';
+import { Facet, FilterSections } from '../../library/search/FilterPanelParts';
+import { TermBar } from '../../library/search/TermBar';
+import { useDiscover } from '../DiscoverContext';
+import { LIST_OF_STATUS } from '../onlineQuery';
 
-/** Every search goes to the VaM Hub, so it waits until the typing pauses. */
-const TYPING_PAUSE_MS = 500;
+const unique = (values: string[]) => [...new Map(values.filter(Boolean).map(value => [value.toLowerCase(), value])).values()];
 
-type TermField = 'creator' | 'tag' | 'type';
-const isTermField = (field: string): field is TermField => field === 'creator' || field === 'tag' || field === 'type';
+interface OnlineSearchBarProps {
+    listings: OnlineListing[];
+    counts: OnlineCounts | null;
+    total: number | null;
+    isLoading: boolean;
+}
 
-/** Takes `creator:`, `tag:` and `type:` out of the text. They hold one value each, because the VaM Hub takes only one. */
-export const readTyped = (typed: string): Partial<Search> => {
-    const { tokens } = parseSearchQuery(typed);
-    const found: Partial<Search> = { text: tokens.filter(({ field }) => !isTermField(field)).map(({ raw }) => raw.replace(/"/g, '')).join(' ') };
-    for (const { field, raw, value } of tokens) {
-        if (!isTermField(field) || !value) continue;
-        const written = raw.slice(raw.indexOf(':') + 1).replace(/"/g, '');
-        found[field] = field === 'type' ? CATEGORIES.find(({ type }) => type.toLowerCase() === value)?.type ?? written : written;
-    }
-    return found;
-};
+/** The library's search bar, for what is on the VaM Hub. */
+export const OnlineSearchBar = ({ listings, counts, total, isLoading }: OnlineSearchBarProps) => {
+    const { query, setQuery } = useDiscover();
+    const { packages, availableTags } = usePackageContext();
+    const inputRef = useRef<HTMLInputElement>(null);
 
-const Term = ({ field, value, onRemove }: { field: string; value: string; onRemove: () => void }) => (
-    <span className="h-8 md:h-7 shrink-0 max-w-[45%] inline-flex items-center pl-2 rounded-lg border bg-accent/30 text-accent-text border-accent/50 text-xs font-bold whitespace-nowrap">
-        <span className="opacity-70">{field}:</span>
-        <span className="truncate">{value}</span>
-        <button type="button" onClick={onRemove} aria-label={`Remove ${field}:${value}`} title="Remove" className="h-full px-1.5 opacity-70 hover:opacity-100"><X size={12} /></button>
-    </span>
-);
+    const shownCreators = useMemo(() => unique(listings.map(({ creator }) => creator)), [listings]);
+    const vocab = useMemo<SearchVocabulary>(() => ({
+        scope: 'online',
+        found: {
+            creator: unique([...packages.map(({ meta }) => meta?.creator ?? ''), ...shownCreators]).sort((a, b) => a.localeCompare(b)),
+            tag: availableTags,
+        },
+    }), [packages, availableTags, shownCreators]);
 
-/** Searches the VaM Hub. Words are looked for in titles, creators, descriptions and tags. */
-export const OnlineSearchBar = ({ total, isLoading }: { total: number | null; isLoading: boolean }) => {
-    const { search, change } = useDiscover();
-    const [draft, setDraft] = useState(search.text);
-    const sent = useRef(search.text);
+    const facets = useMemo(() => {
+        const found: Partial<Record<FieldName, string[]>> = { creator: shownCreators, tag: availableTags };
+        return Object.fromEntries(fieldsOf('online').map(({ name, definition }) => {
+            const terms = definition.terms ?? (found[name] ?? []).map(value => ({ value, label: value }));
+            return [name, terms.map(({ value, label }): Facet => ({ field: name, value, label, count: name === 'status' ? counts?.[LIST_OF_STATUS[value]] : undefined }))];
+        }));
+    }, [shownCreators, availableTags, counts]);
 
-    useEffect(() => {
-        if (search.text === sent.current) return;
-        sent.current = search.text;
-        setDraft(search.text);
-    }, [search.text]);
-
-    const send = (typed: string) => {
-        const found = readTyped(typed);
-        sent.current = found.text ?? '';
-        setDraft(sent.current);
-        change(found);
-    };
-    const latestSend = useRef(send);
-    latestSend.current = send;
-
-    useEffect(() => {
-        // An unfinished term, such as "creator:so", is sent with Enter or a space.
-        if (draft.trim() === sent.current || /\w+:\S*$/.test(draft)) return;
-        const timer = setTimeout(() => latestSend.current(draft), TYPING_PAUSE_MS);
-        return () => clearTimeout(timer);
-    }, [draft]);
-
-    const terms = (['creator', 'tag', 'type'] as const).filter(field => search[field]);
     return (
-        <div className="relative min-w-0 flex-1 md:flex-[6_1_420px] md:max-w-[900px] flex items-center gap-2 h-[46px] pl-4 pr-1.5 bg-raised/80 rounded-pill focus-within:ring-2 focus-within:ring-inset focus-within:ring-accent">
-            {isLoading ? <Loader2 size={18} className="shrink-0 animate-spin text-accent-text" /> : <SearchIcon size={18} className="shrink-0 text-soft" />}
-            {terms.map(field => <Term key={field} field={field} value={search[field]} onRemove={() => change({ [field]: '' })} />)}
-            <input
-                type="text"
-                className="flex-1 min-w-[40px] h-full bg-transparent outline-none text-sm text-ellipsis placeholder-muted text-content"
-                placeholder={terms.length > 0 ? 'Add more' : 'Search the VaM Hub'}
-                aria-label="Search the VaM Hub"
-                value={draft}
-                onChange={e => (/\w+:\S+\s$/.test(e.target.value) ? send(e.target.value) : setDraft(e.target.value))}
-                onKeyDown={e => {
-                    if (e.key === 'Enter') send(draft);
-                    if (e.key === 'Escape') send('');
-                    if (e.key === 'Backspace' && !draft && terms.length > 0) change({ [terms[terms.length - 1]]: '' });
-                }}
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-            />
-            {total !== null && <span aria-live="polite" className="hidden min-[900px]:inline shrink-0 pr-2 text-xs text-soft whitespace-nowrap tabular-nums">{total.toLocaleString()} found</span>}
-            {(terms.length > 0 || draft) && (
-                <button type="button" onClick={() => { send(''); change({ creator: '', tag: '', type: '' }); }} aria-label="Clear search" title="Clear search" className="p-1.5 rounded-full text-soft hover:text-content hover:bg-content/10 transition-colors shrink-0"><X size={15} /></button>
-            )}
-        </div>
+        <TermBar
+            source={{
+                query, setQuery, vocab,
+                label: 'the VaM Hub',
+                placeholder: 'Search the VaM Hub',
+                resultCount: total === null ? '' : `${total.toLocaleString()} found`,
+                showLabel: total === null ? 'Show packages' : `Show ${total.toLocaleString()} ${total === 1 ? 'package' : 'packages'}`,
+                waitsForTerms: true,
+                isBusy: isLoading,
+            }}
+            inputRef={inputRef}
+            renderPanel={parts => <FilterSections scope="online" facets={facets} query={query} setQuery={setQuery} {...parts} />}
+        />
     );
 };

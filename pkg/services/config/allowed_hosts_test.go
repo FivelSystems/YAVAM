@@ -1,11 +1,30 @@
 package config
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
+
+func TestParseHostName(t *testing.T) {
+	accepted := map[string]string{
+		"home": "home", " Home ": "home", "home:18888": "home", "http://Home:18888/": "home",
+		"https://box.tail-net.ts.net/library?x=1": "box.tail-net.ts.net", "nas.lan.": "nas.lan", "my_pc": "my_pc",
+	}
+	for input, want := range accepted {
+		if got, err := ParseHostName(input); got != want || err != nil {
+			t.Errorf("%q: got %q, %v; want %q", input, got, err, want)
+		}
+	}
+	for _, input := range []string{"", " ", ".", "a..b", "192.168.1.20", "[::1]:80", "two words", "*", "*.lan", "user@home", "http://", "näs", strings.Repeat("a", 300)} {
+		if got, err := ParseHostName(input); !errors.Is(err, ErrInvalidHostName) {
+			t.Errorf("%q: got %q, %v; want a refusal", input, got, err)
+		}
+	}
+}
 
 func TestNormaliseAllowedHosts(t *testing.T) {
 	got := normaliseAllowedHosts([]string{" YAVAM.Home.Lan ", "", "yavam.home.lan", "nas.lan."})

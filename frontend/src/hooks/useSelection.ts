@@ -1,5 +1,6 @@
-import { useState, useCallback } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { VarPackage } from '../types';
+import { useListSelection } from './useListSelection';
 
 /** 'anchored': desktop right-click popover, positioned at (x, y).
  *  'sheet': mobile bottom sheet (long-press or the card's overflow button) â€” no position needed. */
@@ -12,66 +13,22 @@ export const useSelection = (filteredPkgs: VarPackage[], itemsPerPage: number, g
     const [isDetailsPanelOpen, setIsDetailsPanelOpen] = useState(false);
     const [contextMenu, setContextMenu] = useState<{ open: boolean, x: number, y: number, pkg: VarPackage | null, mode: SelectionTargetMode }>({ open: false, x: 0, y: 0, pkg: null, mode: 'anchored' });
 
-    // Handle Click (Shift/Ctrl Logic)
-    const handlePackageClick = useCallback((pkg: VarPackage, e?: React.MouseEvent) => {
-        if (e && (e.ctrlKey || e.metaKey)) {
-            // Multi-select toggle
-            setSelectedIds(prev => {
-                const newSet = new Set(prev);
-                if (newSet.has(pkg.filePath)) newSet.delete(pkg.filePath);
-                else newSet.add(pkg.filePath);
-                return newSet;
-            });
-            // Update anchor
-            setSelectedPackage(pkg);
-            setIsDetailsPanelOpen(true);
-        } else if (e && e.shiftKey && selectedPackage) {
-            // Shift select (range)
-            const start = filteredPkgs.findIndex(p => p.filePath === selectedPackage.filePath);
-            const end = filteredPkgs.findIndex(p => p.filePath === pkg.filePath);
-            if (start !== -1 && end !== -1) {
-                const min = Math.min(start, end);
-                const max = Math.max(start, end);
-                const range = filteredPkgs.slice(min, max + 1).map(p => p.filePath);
-                setSelectedIds(prev => {
-                    const newSet = new Set(prev);
-                    range.forEach(id => newSet.add(id));
-                    return newSet;
-                });
-            }
-            setSelectedPackage(pkg);
-            setIsDetailsPanelOpen(true);
-        } else {
-            // Single select
-            if (selectedPackage?.filePath === pkg.filePath && selectedIds.size === 1) {
-                // Toggle off / Deselect
-                setSelectedPackage(null);
-                setSelectedIds(new Set());
-                setIsDetailsPanelOpen(false);
-            } else {
-                setSelectedPackage(pkg);
-                setSelectedIds(new Set([pkg.filePath]));
-                setIsDetailsPanelOpen(true);
-            }
-        }
-    }, [filteredPkgs, selectedPackage, selectedIds, currentPage, itemsPerPage]);
+    /** Opens one package. The details, the mark in the grid and the shortcuts all follow it. */
+    const openPackage = useCallback((pkg: VarPackage) => {
+        setSelectedPackage(pkg);
+        setSelectedIds(new Set([pkg.filePath]));
+        setIsDetailsPanelOpen(true);
+    }, []);
 
-    const isOpenPackageSelected = !!selectedPackage && selectedIds.has(selectedPackage.filePath);
-    /** Packages are being picked, as opposed to one being open. An open package is always selected too. */
-    const isSelecting = selectedIds.size > 1 || (selectedIds.size === 1 && !isOpenPackageSelected);
+    const ids = useMemo(() => filteredPkgs.map(({ filePath }) => filePath), [filteredPkgs]);
+    const setOpenId = useCallback((id: string | null) => {
+        setSelectedPackage(filteredPkgs.find(({ filePath }) => filePath === id) ?? null);
+        setIsDetailsPanelOpen(id !== null);
+    }, [filteredPkgs]);
+    const { isSelecting, click, toggle, step } = useListSelection({ ids, openId: selectedPackage?.filePath ?? null, setOpenId, selectedIds, setSelectedIds });
 
-    const toggleSelected = useCallback((pkg: VarPackage) => {
-        if (!isSelecting && selectedIds.has(pkg.filePath)) {
-            setSelectedPackage(null);
-            setIsDetailsPanelOpen(false);
-            return;
-        }
-        setSelectedIds(previous => {
-            const next = new Set(previous);
-            if (!next.delete(pkg.filePath)) next.add(pkg.filePath);
-            return next;
-        });
-    }, [isSelecting, selectedIds]);
+    const handlePackageClick = useCallback((pkg: VarPackage, e?: React.MouseEvent) => click(pkg.filePath, e), [click]);
+    const toggleSelected = useCallback((pkg: VarPackage) => toggle(pkg.filePath), [toggle]);
 
     // Handle Context Menu
     const handleContextMenu = useCallback((e: React.MouseEvent, pkg: VarPackage) => {
@@ -107,37 +64,12 @@ export const useSelection = (filteredPkgs: VarPackage[], itemsPerPage: number, g
         });
     }, [selectedIds]);
 
-    // Navigation Logic Helper
-    const navigate = useCallback((direction: -1 | 1, add: boolean) => {
-        if (!selectedPackage) return;
-
-        const currentIndex = filteredPkgs.findIndex(p => p.filePath === selectedPackage.filePath);
-        if (currentIndex === -1) return;
-
-        const newIndex = currentIndex + direction;
-        if (newIndex < 0 || newIndex >= filteredPkgs.length) return;
-
-        const newPkg = filteredPkgs[newIndex];
-        setSelectedPackage(newPkg);
-
-        // Auto-switch page if needed
-        const newPage = Math.floor(newIndex / itemsPerPage) + 1;
-        if (newPage !== currentPage) {
-            goToPage(newPage);
-        }
-
-        if (add) {
-            setSelectedIds(prev => {
-                const newSet = new Set(prev);
-                newSet.add(newPkg.filePath);
-                return newSet;
-            });
-        } else {
-            setSelectedIds(new Set([newPkg.filePath]));
-        }
-
-        if (!isDetailsPanelOpen) setIsDetailsPanelOpen(true);
-    }, [filteredPkgs, selectedPackage, itemsPerPage, currentPage, isDetailsPanelOpen, goToPage]);
+    const navigate = useCallback((direction: -1 | 1, adds: boolean) => {
+        const index = step(direction, adds);
+        if (index === null) return;
+        const page = Math.floor(index / itemsPerPage) + 1;
+        if (page !== currentPage) goToPage(page);
+    }, [step, itemsPerPage, currentPage, goToPage]);
 
     const selectAllPage = useCallback(() => {
         const startIndex = (currentPage - 1) * itemsPerPage;
@@ -160,6 +92,7 @@ export const useSelection = (filteredPkgs: VarPackage[], itemsPerPage: number, g
         selectedPackage, setSelectedPackage,
         isDetailsPanelOpen, setIsDetailsPanelOpen,
         contextMenu, setContextMenu,
+        openPackage,
         handlePackageClick,
         isSelecting,
         toggleSelected,

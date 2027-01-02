@@ -133,12 +133,13 @@ An architecture review of the "Optimize Library" deduplication flow found a seco
 
 ### 9. Library Cleanup: new delete route reviewed before release (Dec 2026) -> **HARDENING**
 **Description:**
-The Cleanup screen adds `App.CleanUpPackage` and `POST /api/cleanup`, which delete a file because of something a client concluded from an earlier scan. A stale or wrong conclusion must not cost the last good copy of a package.
+The Cleanup screen deletes files because of something concluded from an earlier scan. Since Jan 2027 the backend draws these conclusions, and deleting runs as a bulk job (see 10) instead of a route of its own. A stale or wrong conclusion must not cost the last good copy of a package.
 
 **Measures Applied:**
--   The route requires a signed-in administrator session; guests are refused.
--   The file and the one that stays instead must both resolve inside the same configured library (`Manager.CleanUpPackage`).
+-   Asking for suggestions and deleting both require a signed-in device that may change the library; guests are refused.
+-   The file and the one that stays instead must both come from the index of the same configured library. A client names only the file and the reason, never the one that stays.
 -   The suggestion is verified on disk right before deleting (`library.VerifyCleanup`): size, regular package file, byte-for-byte equality for duplicates, a readable higher version for old versions, and an unreadable archive for corrupt files.
+-   Packages that are available online are suggested only if the Hub itself hands out a file of the same name and size, and neither side marks it as paid. Those that other packages depend on are listed apart and need a reason of their own in the request, so a file listed as not needed is refused once something depends on it. Right before each file goes, the backend asks the Hub anew and compares the file with what a download would deliver (`hub.ConfirmSame`): the full size and the archive's list of contents with every checksum. Without that proof the file is kept. Dependencies and further copies that come along have to meet the same condition.
 -   Files go to the Recycle Bin only, one at a time, and only the exact file named (`DeleteExactToTrash`), so overlapping requests cannot remove every copy. The drive check also follows folder links.
 
 ### 10. Library permissions and bulk jobs: reviewed before release (Jan 2027) -> **HARDENING**
@@ -165,3 +166,38 @@ YAVAM can search the VaM Hub and download packages from it. Everything the Hub a
 -   File names from the Hub must be valid package names before they become a path. Downloads have an upper size limit, must arrive complete and be a readable package, and never overwrite one.
 -   Page addresses are built from the numeric id and never taken from an answer. Descriptions are shown as plain text.
 -   Requests carry no information about YAVAM or the user.
+
+### 12. Names a browser may open YAVAM by: reviewed before release (Jan 2027) -> **HARDENING**
+**Description:**
+The web server answers only to names it knows, which stops a foreign website from reaching it through a changed DNS entry. The computer can now be asked about a name that was refused, and that name comes from an untrusted request.
+
+**Measures Applied:**
+-   Only the computer itself is asked and can answer. No route of the web server reads or changes the list (`app_auth.go`).
+-   A refused name is parsed like a typed one and dropped if it is not a plain host name. It is shown as text.
+-   At most six refused names are remembered, and 50 answered ones. After two ignored questions YAVAM asks nothing for an hour, so a stream of requests cannot nag someone into agreeing.
+-   The buttons of the question do nothing for the first second, so a click meant for something else cannot allow a name.
+-   Allowing a name only lets a browser reach the sign-in page under it. Signing in and the permissions of libraries stay the same.
+
+### 13. The user's own scenes and presets: reviewed before release (Jan 2027) -> **HARDENING**
+**Description:**
+YAVAM reads the `Custom` and `Saves` folders of a game to find out which packages the user's own files need. These files are private and irreplaceable, and lie outside the configured libraries.
+
+**Measures Applied:**
+-   Read-only: the reader (`pkg/services/ownfiles`) opens files for reading and has no function that writes, moves or deletes.
+-   The folders follow from the configured libraries. No request can name one, and no route hands out an own file.
+-   Further folders can be added only on the computer itself, and only if they hold `Custom` or `Saves`.
+-   Folders, unread files and pictures have no route in the web server. A picture is opened only beside an own file that YAVAM has read, and up to 16 MB.
+-   The answer about unused packages names only packages the device may see, and no library it cannot open.
+-   Devices learn only that own files use a package in a library they may see. Names, folders, kinds and their number are removed by the backend, which a test checks in the raw answers. Guests are refused.
+-   The event that says something changed carries no data.
+-   Names and paths of own files are not logged.
+
+### 14. Packages that were taken down: reviewed before release (Jan 2027) -> **HARDENING**
+**Description:**
+To find packages that the VaM Hub no longer has, YAVAM looks up packages of the user's libraries there, about once a day and without a click. That tells the Hub more than a search does.
+
+**Measures Applied:**
+-   Nothing is asked while looking online is off, which is the default. The privacy settings and the first use of Discover say that this happens.
+-   Only names that the Hub's public list contains, or that were seen there before, are sent. Names of private or paid packages from elsewhere are not.
+-   Guests are refused (`/api/packages/taken-down`). Other devices get answers only about packages in libraries they may open, and are never told that a hidden library holds a copy.
+-   The event that says something changed carries no data. Package names are not logged.

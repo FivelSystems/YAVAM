@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import { getStoredToken, logout as serviceLogout } from '../../services/auth';
-import { fetchWithAuth } from '../../services/api';
+import { fetchFromHost, fetchWithAuth } from '../../services/api';
+import { isAnsweredByYavam, useIsReachable } from '../../services/connection';
 
 interface AuthContextType {
     isAuthenticated: boolean; // Has valid Admin Token
@@ -21,6 +22,7 @@ interface AuthContextType {
 
 const SESSION_REVOKED_EVENT = 'auth:revoked';
 const SESSION_CHECK_MS = 15_000;
+const RECONNECT_CHECK_MS = 3_000;
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
@@ -28,6 +30,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [isGuest, setIsGuest] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
+    const isReachable = useIsReachable();
+    const hasAccess = useRef(false);
+    hasAccess.current = isAuthenticated || isGuest;
 
     const [isLoginModalOpen, setLoginModalOpenState] = useState(false);
     // Mirrors the state so handlers registered once on mount still see whether the modal is open.
@@ -36,7 +41,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoginModalOpenRef.current = open;
         setLoginModalOpenState(open);
     };
-    const [isLoginForced, setIsLoginForced] = useState(false);
+    const [isLoginForced, setIsLoginForcedState] = useState(false);
+    const isLoginForcedRef = useRef(false);
+    const setIsLoginForced = (isForced: boolean) => {
+        isLoginForcedRef.current = isForced;
+        setIsLoginForcedState(isForced);
+    };
     const [loginMessage, setLoginMessage] = useState<string | undefined>(undefined);
 
     // Verify Token or Public Access
@@ -58,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 // Validate token with server to ensure it is still valid/not revoked
                 // We must use a strictly protected endpoint that is NOT allowed for guests
                 const res = await fetchWithAuth('/api/auth/verify');
+                if (!isAnsweredByYavam(res) && hasAccess.current) return;
                 if (res.ok) {
                     setIsAuthenticated(true);
                     setIsGuest(false);
@@ -69,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                     setIsAuthenticated(false);
                     setIsGuest(false);
                     // If we have a token but it failed, it might be revoked. Open modal.
-                    openLoginModal(true, "Your session has been revoked by the server.");
+                    openLoginModal(true, "This device was signed out. Your search is still here.");
                 } else {
                     // Server error, keep authenticated if token exists? Or risk it?
                     // Better to assume valid unless 401.
@@ -84,12 +95,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 // CRITICAL: Use native fetch, NOT fetchWithAuth.
                 // If this returns 401, we just want to know it's private.
                 // We DO NOT want to trigger the global logout interceptor (which calls cleanLogout -> checkAuth -> infinite loop).
-                const res = await fetch('/api/config');
+                const res = await fetchFromHost('/api/config');
+                if (!isAnsweredByYavam(res) && hasAccess.current) return;
                 if (res.ok) {
                     const cfg = await res.json();
                     if (cfg.publicAccess) {
                         setIsGuest(true);
-                        setIsLoginModalOpen(false); // Ensure closed
+                        // A guest may have opened it to sign in.
+                        if (isLoginForcedRef.current) setIsLoginModalOpen(false);
                     } else {
                         // Private + No Token -> Force Login
                         setIsGuest(false);
@@ -103,8 +116,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 }
             }
         } catch (error) {
+            // Losing the connection ends no session, and what is on screen stays useful.
+            if (hasAccess.current) return;
             console.error("Auth Check Failed (Exception):", error);
-            // Fallback
             setIsAuthenticated(false);
             setIsGuest(false);
             openLoginModal(true);
@@ -149,14 +163,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // 2. Polling for Revocation (Only when active)
     useEffect(() => {
-        if (!isAuthenticated && !isGuest) return;
+        if (!isAuthenticated && !isGuest && isReachable) return;
 
         const interval = setInterval(() => {
             checkAuth();
-        }, SESSION_CHECK_MS);
+        }, isReachable ? SESSION_CHECK_MS : RECONNECT_CHECK_MS);
 
         return () => clearInterval(interval);
-    }, [isAuthenticated, isGuest]);
+    }, [isAuthenticated, isGuest, isReachable]);
 
     const openLoginModal = (force = false, message?: string) => {
         if (isLoginModalOpenRef.current) {

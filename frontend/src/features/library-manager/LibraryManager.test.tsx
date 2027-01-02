@@ -30,7 +30,7 @@ const app = {
 
 const Opener = () => { const { open } = useLibraryWindow(); return <button onClick={() => open('libraries')}>open</button>; };
 const show = async () => {
-    render(<ToastProvider><LibraryProvider><LibraryWindowProvider><Opener /><LibraryWindows /></LibraryWindowProvider></LibraryProvider></ToastProvider>);
+    render(<ToastProvider><LibraryProvider><LibraryWindowProvider><Opener /><LibraryWindows privacy={{ censorThumbnails: false, blurAmount: 0, hidePackageNames: false, hideCreatorNames: false }} /></LibraryWindowProvider></LibraryProvider></ToastProvider>);
     await act(async () => undefined);
     await act(async () => { fireEvent.click(screen.getByText('open')); });
 };
@@ -94,5 +94,31 @@ describe('the libraries window', () => {
         fireEvent.change(screen.getByLabelText('Repeat the password'), { target: { value: 'open up' } });
         await press('Set password');
         expect(app.SetLibraryPassword).toHaveBeenCalledExactlyOnceWith('C:\\Main', 'open up');
+    });
+
+    it('keeps a typed password through Escape and a click beside the window', async () => {
+        libraries = [library('C:\\Main', { isLocked: true })];
+        await show();
+        await press('Set its own…');
+        fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'open up' } });
+        await act(async () => {
+            fireEvent.keyDown(window, { key: 'Escape' });
+            fireEvent.click(screen.getByRole('dialog', { name: 'Password for Main' }).previousElementSibling!);
+        });
+        expect(screen.getByLabelText('New password')).toHaveValue('open up');
+    });
+
+    it('cannot be left while it is still saving', async () => {
+        let finish = () => {};
+        app.SetLibraryPassword.mockReturnValueOnce(new Promise<undefined>(resolve => { finish = () => resolve(undefined); }));
+        libraries = [library('C:\\Main', { isLocked: true })];
+        await show();
+        await press('Set its own…');
+        fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'open up' } });
+        fireEvent.change(screen.getByLabelText('Repeat the password'), { target: { value: 'open up' } });
+        await press('Set password');
+        expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+        await act(async () => finish());
+        expect(screen.queryByLabelText('New password')).toBeNull();
     });
 });

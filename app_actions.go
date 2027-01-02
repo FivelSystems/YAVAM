@@ -1,11 +1,16 @@
 package main
 
 import (
+	"encoding/base64"
+
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
+	"yavam/pkg/manager"
 	"yavam/pkg/models"
+	"yavam/pkg/server"
 	"yavam/pkg/services/actions"
 	"yavam/pkg/services/jobs"
+	"yavam/pkg/services/ownfiles"
 )
 
 // connectManager passes on what changes in the background to whoever it concerns.
@@ -21,6 +26,58 @@ func (a *App) connectManager() {
 		runtime.EventsEmit(a.ctx, "library:changed", models.ScanEvent{LibraryPath: libraryPath})
 		a.server.LibraryContentChanged(libraryPath)
 	}
+	a.manager.OnLibrarySwitched = func(from, to string) {
+		runtime.EventsEmit(a.ctx, "library:switched", map[string]string{"from": from, "to": to})
+		a.librariesChanged()
+	}
+	a.manager.OnOwnFilesChanged = func() {
+		runtime.EventsEmit(a.ctx, server.OwnFilesChangedEvent)
+		a.server.OwnFilesChanged()
+	}
+	a.manager.OnTakenDownChanged = func() {
+		runtime.EventsEmit(a.ctx, server.TakenDownChangedEvent)
+		a.server.TakenDownChanged()
+	}
+	a.manager.RefreshOwnFiles()
+}
+
+// FindOwnFilesUsing says which scenes, looks and presets of the user would miss a package.
+func (a *App) FindOwnFilesUsing(path string) (actions.OwnFilesAnswer, error) {
+	return a.manager.OwnFilesUsing(a.manager.HostViewer(), path)
+}
+
+// GetOwnFileFolders lists where the user's own files are read, or could be.
+func (a *App) GetOwnFileFolders() ([]ownfiles.Folder, error) {
+	return a.manager.OwnFileFolders()
+}
+
+// ReadOwnFiles turns reading the own files in a folder on or off.
+func (a *App) ReadOwnFiles(path string, isRead bool) error {
+	return a.manager.ReadOwnFiles(path, isRead)
+}
+
+// RetryOwnFiles reads what could not be read before and returns when it is done.
+func (a *App) RetryOwnFiles() ([]ownfiles.Folder, error) {
+	return a.manager.RetryOwnFiles()
+}
+
+// GetOwnFilePicture returns the picture beside an own file as a data URL, or "".
+func (a *App) GetOwnFilePicture(path string) string {
+	picture, err := a.manager.OwnFilePicture(path)
+	if err != nil {
+		return ""
+	}
+	return "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(picture)
+}
+
+// GetUsage says what decides whether packages are unused, besides their dependents.
+func (a *App) GetUsage() (manager.Usage, error) {
+	return a.manager.UsageFor(a.manager.HostViewer())
+}
+
+// GetTakenDown says which packages nobody can download any more.
+func (a *App) GetTakenDown() (manager.TakenDown, error) {
+	return a.manager.TakenDownFor(a.manager.HostViewer())
 }
 
 // PlanAction works out what a bulk action would do, without doing it.

@@ -20,10 +20,17 @@ import (
 // ErrCleanupRefused wraps every reason a file is left alone although Cleanup suggested it.
 var ErrCleanupRefused = errors.New("left alone")
 
+// ErrCopiesDiffer is the refusal for two files that only looked like copies.
+var ErrCopiesDiffer = fmt.Errorf("%w: its contents differ from the copy to keep", ErrCleanupRefused)
+
 const compareBufferBytes = 1 << 20
 
 func refuseCleanup(reason string) error {
 	return fmt.Errorf("%w: %s", ErrCleanupRefused, reason)
+}
+
+func refuseCleanupAfter(err error, reason string) error {
+	return fmt.Errorf("%w: %s: %w", ErrCleanupRefused, reason, err)
 }
 
 // VerifyCleanup confirms that what Cleanup suggested about a file is still true.
@@ -49,6 +56,8 @@ func VerifyCleanup(item models.CleanupItem) error {
 	}
 
 	switch item.Kind {
+	case models.CleanupOnline, models.CleanupOnlineNeeded:
+		return nil
 	case models.CleanupCorrupt:
 		return verifyUnreadable(item.FilePath, info.Size())
 	case models.CleanupDuplicate, models.CleanupObsolete:
@@ -73,7 +82,7 @@ func VerifyCleanup(item models.CleanupItem) error {
 func verifyUnreadable(path string, size int64) error {
 	file, err := os.Open(path)
 	if err != nil {
-		return refuseCleanup("it could not be checked because it is in use")
+		return refuseCleanupAfter(err, "it could not be checked because it is in use")
 	}
 	defer file.Close()
 
@@ -102,10 +111,10 @@ func verifyKeeperExists(item models.CleanupItem, info os.FileInfo) error {
 func verifyIdentical(path, keeperPath string) error {
 	same, err := haveSameContent(path, keeperPath)
 	if err != nil {
-		return refuseCleanup("it could not be compared with the copy to keep")
+		return refuseCleanupAfter(err, "it could not be compared with the copy to keep")
 	}
 	if !same {
-		return refuseCleanup("its contents differ from the copy to keep")
+		return ErrCopiesDiffer
 	}
 	return nil
 }
@@ -165,23 +174,11 @@ func verifyNewer(path, keeperPath string) error {
 	return nil
 }
 
-// readPackageMeta identifies a package the way a scan does: meta.json first,
-// then the file name for whatever it leaves out.
+// readPackageMeta opens a package and identifies it the way a scan does.
 func readPackageMeta(path string) (models.MetaJSON, error) {
 	meta, _, _, err := parser.ParseVarMetadataWithOptions(path, parser.ParseOptions{})
 	if err != nil {
 		return models.MetaJSON{}, err
 	}
-	named := models.VarPackage{FileName: filepath.Base(path)}
-	ensureMetaFromFilename(&named)
-	if meta.Creator == "" {
-		meta.Creator = named.Meta.Creator
-	}
-	if meta.PackageName == "" {
-		meta.PackageName = named.Meta.PackageName
-	}
-	if meta.Version == "" {
-		meta.Version = named.Meta.Version
-	}
-	return meta, nil
+	return identify(meta, path), nil
 }

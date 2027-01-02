@@ -60,6 +60,21 @@ func TestJobsOfOneLaneWaitForEachOther(t *testing.T) {
 	waitFor(t, q, Host, second, Ended)
 }
 
+func TestIdleRefusesWhileAnyDeviceIsWorking(t *testing.T) {
+	q := NewQueue(nil)
+	slow, started, release := blocking("slow")
+	id := q.Start(Plan{Owner: "phone", Lane: Disk, Items: []Item{slow}})
+	<-started
+	if err := q.Idle(); !errors.Is(err, ErrWorking) {
+		t.Errorf("while working: %v", err)
+	}
+	close(release)
+	waitFor(t, q, "phone", id, Ended)
+	if err := q.Idle(); err != nil {
+		t.Errorf("afterwards: %v", err)
+	}
+}
+
 func TestFailuresAreListedAndContinueDoesOnlyTheRest(t *testing.T) {
 	q := NewQueue(nil)
 	runs := map[string]int{}

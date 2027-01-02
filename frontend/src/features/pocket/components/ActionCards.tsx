@@ -1,5 +1,4 @@
-import { CSSProperties } from 'react';
-import clsx from 'clsx';
+import { ToneCards } from '../../../components/ui/ToneCards';
 import { ActionMode, PlanRow } from '../../../services/actions';
 import { isHost } from '../../../services/host';
 import { formatBytes } from '../../../utils/format';
@@ -43,38 +42,12 @@ function describeActions(rows: PlanRow[]): Record<ActionMode, Offer> {
 export const ActionCards = ({ rows, chosen, allowed, onChoose }: ActionCardsProps) => {
     const offers = describeActions(rows);
     return (
-        <div className="grid gap-1.5 max-md:sticky max-md:top-0 max-md:z-10 max-md:px-2.5 max-md:pb-2 max-md:bg-surface max-md:border-b max-md:border-line/60">
-            <h3 id="pocket-question" className={clsx('px-1 pb-1 text-sm text-soft', chosen && 'max-md:hidden')}>{chosen ? 'Do this with them' : 'What do you want to do with them?'}</h3>
-            <div role="radiogroup" aria-labelledby="pocket-question" className="grid gap-1.5 max-md:grid-flow-col max-md:auto-cols-fr max-md:gap-1">
-                {allowed.map(mode => {
-                    const Icon = modeIcon(mode);
-                    const isChosen = chosen === mode;
-                    const { text, isUseless } = offers[mode];
-                    return (
-                        <button
-                            key={mode}
-                            role="radio"
-                            aria-checked={isChosen}
-                            disabled={isUseless}
-                            style={{ '--tone': MODES[mode].tone } as CSSProperties}
-                            onClick={() => onChoose(mode)}
-                            className={clsx(
-                                'group flex items-center gap-3 px-2.5 py-[7px] rounded-xl text-left transition-transform duration-200 ease-spring enabled:active:scale-[.96] disabled:opacity-45',
-                                'max-md:flex-col max-md:gap-1 max-md:px-0.5 max-md:py-2 max-md:text-center md:[@media(max-height:819px)]:py-1',
-                                isChosen
-                                    ? 'text-status-ink bg-[linear-gradient(color-mix(in_srgb,var(--tone)_78%,white),var(--tone))] shadow-[inset_0_1.5px_0_rgb(255_255_255_/_.5),0_4px_0_color-mix(in_srgb,var(--tone)_62%,black)]'
-                                    : 'text-content enabled:hover:bg-[color-mix(in_srgb,var(--tone)_12%,var(--raised))]',
-                            )}
-                        >
-                            <span className={clsx('w-9 h-9 shrink-0 grid place-items-center rounded-full', isChosen ? 'bg-white/30' : 'text-[var(--tone)] bg-[color-mix(in_srgb,var(--tone)_18%,transparent)]')}><Icon size={20} /></span>
-                            <span className="min-w-0 max-w-full">
-                                <b className="block font-display text-sm leading-[19px] font-medium max-md:text-xs max-md:truncate">{modeLabel(mode)}</b>
-                                <small className={clsx('block text-xs leading-4 max-md:hidden md:[@media(max-height:819px)]:hidden', !isChosen && 'text-soft')}>{text}</small>
-                            </span>
-                        </button>
-                    );
-                })}
-            </div>
-        </div>
+        <ToneCards
+            title={chosen ? 'Do this with them' : 'What do you want to do with them?'}
+            hidesTitleOnPhone={chosen !== null}
+            chosen={chosen}
+            onChoose={onChoose}
+            cards={allowed.map(mode => ({ id: mode, label: modeLabel(mode), Icon: modeIcon(mode), tone: MODES[mode].tone, text: offers[mode].text, isDisabled: offers[mode].isUseless }))}
+        />
     );
 };

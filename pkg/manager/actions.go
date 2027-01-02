@@ -30,6 +30,9 @@ type Viewer struct {
 	Libraries []models.Library
 	// ClosedFoldersIn names libraries inside another one that they cannot look into.
 	ClosedFoldersIn func(libraryPath string) []string
+	// SeesOwnFiles is only true at the computer. Other devices learn that own files
+	// use a package, never which or how many.
+	SeesOwnFiles bool
 }
 
 // HostViewer is the person at the computer, who may do everything.
@@ -39,7 +42,7 @@ func (m *Manager) HostViewer() Viewer {
 		libraries[i].CanEdit, libraries[i].CanDownload, libraries[i].CanDownloadMany = true, true, true
 		libraries[i].HasBundleLimit = false
 	}
-	return Viewer{Owner: jobs.Host, Libraries: libraries}
+	return Viewer{Owner: jobs.Host, Libraries: libraries, SeesOwnFiles: true}
 }
 
 func (m *Manager) catalogFor(viewer Viewer) (*actions.Catalog, error) {
@@ -55,7 +58,11 @@ func (m *Manager) catalogFor(viewer Viewer) (*actions.Catalog, error) {
 		}
 		sources = append(sources, actions.Library{Library: library, Packages: packages, OwnerOf: innermostOf(viewer.Libraries)})
 	}
-	return actions.NewCatalog(sources, nil), nil
+	catalog := actions.NewCatalog(sources, nil)
+	if m.ownFiles != nil {
+		catalog.AddOwnFiles(m.ownFiles.Snapshot(m.GetLibraries()), viewer.SeesOwnFiles)
+	}
+	return catalog, nil
 }
 
 // innermostOf returns a function that finds the library a file belongs to when
@@ -81,7 +88,23 @@ func (m *Manager) PlanAction(viewer Viewer, request actions.Request) (*actions.P
 	if err := m.addOffers(catalog, request); err != nil {
 		return nil, err
 	}
-	return catalog.Build(request)
+	if request.Mode == actions.Install {
+		for _, target := range request.Targets {
+			if m.PauseOf(target).IsRefused {
+				catalog.PauseAdding(target)
+			}
+		}
+	}
+	if request.Mode == actions.Delete {
+		if err := m.addOnlineKnowledge(catalog); err != nil {
+			return nil, err
+		}
+	}
+	plan, err := catalog.Build(request)
+	if err == nil && plan.Removal != nil {
+		plan.Removal.IsPartial = len(viewer.Libraries) < len(m.GetLibraries())
+	}
+	return plan, err
 }
 
 // planConfirmed plans again and keeps only what the user saw and agreed to. Files
@@ -174,7 +197,10 @@ func toggleItem(row *actions.Row, c *actions.Copy) jobs.Item {
 
 func (m *Manager) deleteItem(row *actions.Row, c *actions.Copy) jobs.Item {
 	item := itemOf(row, c)
-	item.Run = func(context.Context, func(int64)) error {
+	item.Run = func(ctx context.Context, _ func(int64)) error {
+		if c.Cleanup != "" {
+			return m.deleteVerified(ctx, models.CleanupItem{FilePath: c.Path, Kind: c.Cleanup, Size: c.Size, KeeperPath: c.Keeper})
+		}
 		return m.deleteUnchanged(c.Path, c.Size)
 	}
 	return item
@@ -242,25 +268,17 @@ func (m *Manager) packageFilesChanged(paths []string) {
 	}
 }
 
-// BundleName suggests a file name for a ZIP with the given packages.
+// BundleName suggests a file name for a ZIP: that of the only picked package, or one with the date.
 func BundleName(plan *actions.Plan) string {
-	var picked, dependencies []*actions.Row
+	var picked []*actions.Row
 	for _, row := range plan.Rows {
-		if len(row.Copies) == 0 {
-			continue
-		}
-		if row.Parent == "" {
+		if row.Parent == "" && len(row.Copies) > 0 {
 			picked = append(picked, row)
-		} else {
-			dependencies = append(dependencies, row)
 		}
 	}
 	name := "YAVAM packages " + time.Now().Format("2006-01-02 15-04")
 	if len(picked) == 1 {
 		name = strings.TrimSuffix(picked[0].Package.FileName, filepath.Ext(picked[0].Package.FileName))
-	}
-	if len(dependencies) > 0 {
-		name += "+deps"
 	}
 	return name + ".zip"
 }

@@ -1,85 +1,92 @@
 import clsx from 'clsx';
-import { Check, EyeOff, Folder, Trash2 } from 'lucide-react';
+import { EyeOff, Folder } from 'lucide-react';
+import { DisabledSticker, LIFTS_ON_HOVER, PICTURE, PictureSheen } from '../../../components/ui/PictureTile';
+import { TILE_CARD } from '../../../components/ui/TileWall';
 import { formatBytes } from '../../../utils/format';
+import { shownName } from '../../../utils/shownName';
 import { PackageThumbnail } from '../../library/components/PackageThumbnail';
 import { RowPrivacy } from '../../library/components/RelationRow';
-import { DuplicateSet, Finding, folderOf } from '../cleanupFindings';
-import { MAIN_FOLDER_LABEL } from './KeepRulePicker';
-import { shownName } from '../../../utils/shownName';
+import { describeStaying, DuplicateSet, Finding, isUndecided, packageFileId, shownFolder } from '../cleanupFindings';
+import { GOING_TONE, GoingMark, goingPicture, goingThumbnail, goingTitle } from './GoingMark';
+import { MenuArea, ShowPackageMenu } from './MenuArea';
 
 interface CopyTileProps {
     copy: Finding;
-    folder: string;
     /** Set only when the copies have different file names. */
     fileName?: string;
     isGoing: boolean;
     privacy: RowPrivacy;
     onToggle: () => void;
+    onShowMenu: ShowPackageMenu;
 }
 
-const CopyTile = ({ copy: { pkg }, folder, fileName, isGoing, privacy, onToggle }: CopyTileProps) => {
-    const place = folder || MAIN_FOLDER_LABEL;
+const CopyTile = ({ copy: { pkg, folder }, fileName, isGoing, privacy, onToggle, onShowMenu }: CopyTileProps) => {
+    const place = shownFolder(folder);
     const date = pkg.creationDate ? new Date(pkg.creationDate).toLocaleDateString() : '';
     return (
-        <button
-            role="checkbox"
-            aria-checked={!isGoing}
-            aria-label={`Keep the ${pkg.isEnabled ? '' : 'disabled '}copy of ${shownName(pkg, privacy)} in ${place}`}
-            title={isGoing ? 'Will be deleted. Press to keep it.' : 'Stays. Press to delete it.'}
-            onClick={onToggle}
-            className="min-w-0 md:w-36 grid content-start gap-1.5 text-left rounded-xl"
-        >
-            <span className={clsx('relative block aspect-square rounded-xl border-[3px] overflow-hidden', isGoing ? 'border-danger' : 'border-go')}>
-                <PackageThumbnail pkg={pkg} privacy={privacy} className={clsx('w-full h-full', isGoing && 'opacity-40 grayscale')} />
-                <span className={clsx('absolute top-1.5 left-1.5 w-6 h-6 rounded-full grid place-items-center text-status-ink', isGoing ? 'bg-danger' : 'bg-go')}>
-                    {isGoing ? <Trash2 size={13} /> : <Check size={14} strokeWidth={3} />}
-                </span>
-            </span>
-            <span className={clsx('flex items-start gap-1 text-xs [overflow-wrap:anywhere]', folder ? 'text-content' : 'text-soft')}><Folder size={12} className="shrink-0 mt-0.5" />{place}</span>
-            {fileName && <span className="text-[11px] text-warning [overflow-wrap:anywhere]">{fileName}</span>}
-            <span className="text-[11px] text-muted">{[date, !pkg.isEnabled && 'disabled'].filter(Boolean).join(' · ')}</span>
-        </button>
+        <MenuArea pkg={pkg} onShowMenu={onShowMenu} className="min-w-0 text-center" style={GOING_TONE}>
+            <button
+                role="checkbox"
+                aria-checked={isGoing}
+                aria-label={`Delete the ${pkg.isEnabled ? '' : 'disabled '}copy of ${shownName(pkg, privacy)} in ${place}`}
+                title={goingTitle(isGoing)}
+                onClick={onToggle}
+                className={clsx(PICTURE, LIFTS_ON_HOVER, goingPicture(isGoing))}
+            >
+                <PackageThumbnail pkg={pkg} privacy={privacy} className={clsx('w-full h-full rounded-[inherit]', goingThumbnail(isGoing))} />
+                <PictureSheen />
+                <GoingMark isGoing={isGoing} />
+                {!pkg.isEnabled && <DisabledSticker />}
+            </button>
+            <b className={clsx('line-clamp-2 font-display text-[13.5px] leading-[17px] font-medium [overflow-wrap:anywhere]', folder ? 'text-content' : 'text-soft')}>
+                <Folder size={13} className="inline -mt-0.5 mr-1 max-md:hidden" />{place}
+            </b>
+            {fileName && <small className="block text-xs leading-4 text-warning [overflow-wrap:anywhere]">{fileName}</small>}
+            {date && <small className="block truncate text-xs leading-4 text-soft">{date}</small>}
+        </MenuArea>
     );
 };
 
 interface DuplicateCardProps {
     set: DuplicateSet;
-    libraryPath: string;
+    /** How many copies fit side by side. */
+    across: number;
     privacy: RowPrivacy;
     isPicked: (finding: Finding) => boolean;
     onToggle: (finding: Finding) => void;
     onIgnore: () => void;
+    onShowMenu: ShowPackageMenu;
 }
 
 /** Every copy of one package. Pressing a copy switches it between staying and going. */
-export const DuplicateCard = ({ set: { copies }, libraryPath, privacy, isPicked, onToggle, onIgnore }: DuplicateCardProps) => {
+export const DuplicateCard = ({ set, across, privacy, isPicked, onToggle, onIgnore, onShowMenu }: DuplicateCardProps) => {
+    const { copies } = set;
     const { pkg } = copies[0];
     const name = shownName(pkg, privacy);
-    const hasDifferentNames = new Set(copies.map(copy => copy.pkg.fileName.replace(/\.disabled$/i, '').toLowerCase())).size > 1;
+    const hasDifferentNames = new Set(copies.map(copy => packageFileId(copy.pkg))).size > 1;
+    const warning = isUndecided(set, isPicked) ? 'Choose which copy goes' : describeStaying(copies, isPicked);
     return (
-        <article aria-label={name} className="max-w-full p-4 grid gap-2.5 content-start rounded-2xl bg-surface/80 shadow-panel">
-            <header className="flex items-start gap-2">
+        <article aria-label={name} className={TILE_CARD} style={{ gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))` }}>
+            <header className="col-span-full flex items-center gap-1 pt-1 pl-2 max-md:pl-1">
                 <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-[15px] font-medium text-content">{name}</h3>
-                    {copies.every(isPicked)
-                        ? <p className="text-xs text-danger">No copy stays</p>
-                        : <p className="truncate text-xs text-muted">{!privacy.hideCreatorNames && `${pkg.meta.creator} · `}v{pkg.meta.version} · {copies.length} × {formatBytes(pkg.size, 1)}</p>}
+                    <h3 className="truncate text-base leading-[21px] font-medium text-content">{name}</h3>
+                    {warning
+                        ? <p className={clsx('text-[12.5px] leading-[17px] font-bold', copies.every(isPicked) ? 'text-danger' : 'text-warning')}>{warning}</p>
+                        : <p className="truncate text-[12.5px] leading-[17px] text-soft">{!privacy.hideCreatorNames && `${pkg.meta.creator} · `}v{pkg.meta.version} · {copies.length} × {formatBytes(pkg.size, 1)}</p>}
                 </div>
                 <button onClick={onIgnore} aria-label={`Never suggest ${name}`} title="Never suggest this" className="w-9 h-9 md:w-7 md:h-7 shrink-0 grid place-items-center rounded-full text-muted hover:text-content hover:bg-content/10"><EyeOff size={14} /></button>
             </header>
-            <div className="grid grid-cols-2 md:flex md:flex-wrap gap-2.5">
-                {copies.map(copy => (
-                    <CopyTile
-                        key={copy.pkg.filePath}
-                        copy={copy}
-                        folder={folderOf(copy.pkg, libraryPath)}
-                        fileName={hasDifferentNames && !privacy.hidePackageNames && !privacy.hideCreatorNames ? copy.pkg.fileName : undefined}
-                        isGoing={isPicked(copy)}
-                        privacy={privacy}
-                        onToggle={() => onToggle(copy)}
-                    />
-                ))}
-            </div>
+            {copies.map(copy => (
+                <CopyTile
+                    key={copy.pkg.filePath}
+                    copy={copy}
+                    fileName={hasDifferentNames && !privacy.hidePackageNames && !privacy.hideCreatorNames ? copy.pkg.fileName : undefined}
+                    isGoing={isPicked(copy)}
+                    privacy={privacy}
+                    onToggle={() => onToggle(copy)}
+                    onShowMenu={onShowMenu}
+                />
+            ))}
         </article>
     );
 };

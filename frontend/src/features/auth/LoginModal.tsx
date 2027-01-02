@@ -1,7 +1,11 @@
-import { useState, useEffect, useCallback } from 'react';
+import { FormEvent, ReactNode, useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Lock, LogIn, AlertCircle, Timer, X, KeyRound, Smartphone } from 'lucide-react';
+import { Loader2, LogIn } from 'lucide-react';
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/ui/Input';
+import Modal from '../../components/ui/Modal';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
+import { SettingError } from '../settings/components/SettingRow';
 import {
     login,
     pairWithCode,
@@ -22,350 +26,164 @@ interface LoginModalProps {
     message?: string;
 }
 
-interface FormError {
-    message: string;
-    code?: string;
-}
+const FORM_ID = 'sign-in-form';
 
-const INPUT_CLASS = "w-full bg-canvas/70 border border-line rounded-xl px-4 py-3 text-content placeholder-muted focus:outline-none focus:border-accent transition-colors disabled:opacity-50";
+type Proof = 'code' | 'password';
+const PROOFS: { value: Proof; label: string }[] = [
+    { value: 'code', label: 'Pairing code' },
+    { value: 'password', label: 'Password' },
+];
 
-function errorTitle(code?: string): string {
-    switch (code) {
-        case 'RATE_LIMIT': return "Please Wait a Moment";
-        case 'INVALID_CODE': return "Code Not Accepted";
-        default: return "Sign-in Failed";
-    }
-}
+/** Sends what was typed. Too many attempts make the device wait. */
+function useSignIn(onSignedIn: (token: string) => void) {
+    const [isChecking, setIsChecking] = useState(false);
+    const [error, setError] = useState('');
+    const [waitSeconds, setWaitSeconds] = useState(0);
+    const isWaiting = waitSeconds > 0;
 
-function FormErrorNotice({ error }: { error: FormError }) {
-    const isRateLimit = error.code === 'RATE_LIMIT';
-    return (
-        <div
-            role="alert"
-            className={`flex items-start gap-3 text-sm p-4 rounded-lg ${isRateLimit ? 'bg-warning/10 text-warning' : 'bg-danger/10 text-danger'}`}
-        >
-            {isRateLimit ? <Timer className="w-5 h-5 shrink-0" /> : <AlertCircle className="w-5 h-5 shrink-0" />}
-            <div>
-                <div className="font-semibold mb-0.5">{errorTitle(error.code)}</div>
-                <p className="opacity-90">{error.message}</p>
-            </div>
-        </div>
-    );
-}
+    useEffect(() => {
+        if (!isWaiting) return;
+        const timer = setInterval(() => setWaitSeconds(seconds => Math.max(0, seconds - 1)), COOLDOWN_TICK_MS);
+        return () => clearInterval(timer);
+    }, [isWaiting]);
 
-interface SubmitButtonProps {
-    loading: boolean;
-    cooldown: number;
-    disabled: boolean;
-    idleLabel: string;
-    idleIcon: React.ReactNode;
-}
-
-function SubmitButton({ loading, cooldown, disabled, idleLabel, idleIcon }: SubmitButtonProps) {
-    return (
-        <button
-            type="submit"
-            disabled={loading || disabled || cooldown > 0}
-            className={`w-full font-display font-semibold py-3 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg
-                ${cooldown > 0
-                    ? 'bg-raised text-soft cursor-not-allowed'
-                    : 'bg-gloss shadow-gloss hover:brightness-110 text-accent-ink shadow-accent/20'
-                } disabled:opacity-70 disabled:cursor-not-allowed`}
-        >
-            {loading ? (
-                <div className="flex items-center gap-2 opacity-80">
-                    <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                    <span>Verifying...</span>
-                </div>
-            ) : cooldown > 0 ? (
-                <>
-                    <Timer className="w-4 h-4" />
-                    <span>Try again in {cooldown}s</span>
-                </>
-            ) : (
-                <>
-                    {idleIcon}
-                    <span>{idleLabel}</span>
-                </>
-            )}
-        </button>
-    );
-}
-
-interface SignInFormProps {
-    cooldown: number;
-    onCooldown: (seconds: number) => void;
-    onSignedIn: (token: string) => void;
-}
-
-function useSubmit(
-    action: () => Promise<string>,
-    { onCooldown, onSignedIn }: Pick<SignInFormProps, 'onCooldown' | 'onSignedIn'>
-) {
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<FormError | null>(null);
-
-    const submit = async () => {
-        setLoading(true);
-        setError(null);
+    const submit = async (action: () => Promise<string>) => {
+        setIsChecking(true);
+        setError('');
         try {
             onSignedIn(await action());
-        } catch (err) {
-            if (err instanceof AuthError) {
-                setError({ message: err.message, code: err.code });
-                if (err.code === 'RATE_LIMIT') onCooldown(err.retryAfter ?? FALLBACK_COOLDOWN_SECONDS);
-            } else {
-                setError({ message: "An unexpected error occurred.", code: 'UNKNOWN' });
-            }
+        } catch (failure) {
+            setError(failure instanceof AuthError ? failure.message : 'Something went wrong. Please try again.');
+            if (failure instanceof AuthError && failure.code === 'RATE_LIMIT') setWaitSeconds(failure.retryAfter ?? FALLBACK_COOLDOWN_SECONDS);
         } finally {
-            setLoading(false);
+            setIsChecking(false);
         }
     };
-
-    return { loading, error, submit };
+    return { submit, isChecking, error, clearError: () => setError(''), waitSeconds, isWaiting };
 }
 
-function PairingCodeForm(props: SignInFormProps) {
-    const [code, setCode] = useState('');
-    const { loading, error, submit } = useSubmit(() => pairWithCode(code), props);
-
-    return (
-        <form
-            onSubmit={(e) => { e.preventDefault(); if (props.cooldown === 0) submit(); }}
-            className="space-y-4"
-        >
-            <div>
-                <label htmlFor="pairing-code" className="flex items-center gap-2 text-sm font-medium text-soft mb-2">
-                    <Smartphone className="w-4 h-4" /> Pairing Code
-                </label>
-                <input
-                    id="pairing-code"
-                    type="text"
-                    inputMode="text"
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    maxLength={9}
-                    value={code}
-                    onChange={(e) => setCode(formatPairingCodeInput(e.target.value))}
-                    placeholder="XXXX-XXXX"
-                    className={`${INPUT_CLASS} text-center text-2xl font-mono tracking-widest`}
-                    autoFocus
-                    disabled={loading || props.cooldown > 0}
-                />
-                <p className="text-xs text-muted mt-2">
-                    The code is shown in the desktop app under Settings &gt; Web server.
-                </p>
-            </div>
-
-            {error && <FormErrorNotice error={error} />}
-
-            <SubmitButton
-                loading={loading}
-                cooldown={props.cooldown}
-                disabled={!isCompletePairingCode(code)}
-                idleLabel="Pair this device"
-                idleIcon={<KeyRound className="w-4 h-4" />}
-            />
-        </form>
-    );
+interface FieldProps {
+    value: string;
+    onChange: (value: string) => void;
+    disabled: boolean;
 }
 
-function PasswordForm(props: SignInFormProps) {
-    const [password, setPassword] = useState('');
-    const { loading, error, submit } = useSubmit(() => login(password), props);
+const CodeField = ({ value, onChange, disabled }: FieldProps) => (
+    <div className="grid gap-2">
+        <label htmlFor="pairing-code" className="font-semibold text-content">Code shown on your computer</label>
+        <Input
+            id="pairing-code"
+            autoComplete="off"
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={9}
+            value={value}
+            onChange={event => onChange(formatPairingCodeInput(event.target.value))}
+            placeholder="XXXX-XXXX"
+            className="h-14 text-center text-[22px] tracking-widest"
+            autoFocus
+            disabled={disabled}
+        />
+        <p className="text-muted">On your computer: Settings, Web server, Pair a device.</p>
+    </div>
+);
 
-    return (
-        <form
-            onSubmit={(e) => { e.preventDefault(); if (props.cooldown === 0) submit(); }}
-            className="space-y-4"
-        >
-            <div>
-                <label htmlFor="access-password" className="block text-sm font-medium text-soft mb-2">Access Password</label>
-                <input
-                    id="access-password"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter password..."
-                    className={INPUT_CLASS}
-                    disabled={loading || props.cooldown > 0}
-                />
-            </div>
+const PasswordField = ({ value, onChange, disabled }: FieldProps) => (
+    <div className="grid gap-2">
+        <label htmlFor="access-password" className="font-semibold text-content">Password</label>
+        <Input id="access-password" type="password" autoComplete="current-password" value={value} onChange={event => onChange(event.target.value)} autoFocus disabled={disabled} />
+        <p className="text-muted">On your computer it can be changed in Settings, Web server.</p>
+    </div>
+);
 
-            {error && <FormErrorNotice error={error} />}
-
-            <SubmitButton
-                loading={loading}
-                cooldown={props.cooldown}
-                disabled={!password}
-                idleLabel="Authenticate"
-                idleIcon={<LogIn className="w-4 h-4" />}
-            />
-        </form>
-    );
-}
-
-interface StatusNoticeProps {
-    title: string;
-    body: string;
-    onRetry: () => void;
-    retryLabel: string;
-}
-
-function StatusNotice({ title, body, onRetry, retryLabel }: StatusNoticeProps) {
-    return (
-        <div className="text-center space-y-4">
-            <h3 className="text-content font-semibold">{title}</h3>
-            <p className="text-sm text-soft">{body}</p>
-            <button
-                type="button"
-                onClick={onRetry}
-                className="text-sm text-accent-text hover:text-accent-text font-medium transition-colors"
-            >
-                {retryLabel}
-            </button>
-        </div>
-    );
-}
-
-function PasswordUnavailableHint() {
+const PasswordUnavailableHint = () => {
     const { port } = window.location;
     return (
-        <p className="text-xs text-muted text-center">
-            Password sign-in is turned off for other devices. Use the pairing code from the YAVAM desktop app (Settings &gt; Web server).
-            {port && ` On the computer running YAVAM you can also open http://localhost:${port} to sign in with the password.`}
+        <p className="text-muted">
+            Password sign-in is turned off for other devices.
+            {port && ` On the computer running YAVAM you can open http://localhost:${port} to sign in with the password.`}
         </p>
     );
-}
+};
 
 export default function LoginModal({ isOpen, onClose, force = false, message }: LoginModalProps) {
     const navigate = useNavigate();
     const [status, setStatus] = useState<AuthStatus | null>(null);
-    const [statusError, setStatusError] = useState<string | null>(null);
-    const [cooldown, setCooldown] = useState(0);
+    const [statusError, setStatusError] = useState('');
+    const [picked, setPicked] = useState<Proof>('code');
+    const [typed, setTyped] = useState('');
+    const { submit, isChecking, error, clearError, waitSeconds, isWaiting } = useSignIn(token => {
+        onClose(token); // Passed on, because the stored one may not be readable yet.
+        navigate('/');
+    });
 
     // One probe per open or manual retry; never polled.
     const loadStatus = useCallback(async () => {
         setStatus(null);
-        setStatusError(null);
+        setStatusError('');
         try {
             setStatus(await getAuthStatus());
-        } catch (err) {
-            setStatusError(err instanceof Error ? err.message : "Could not load sign-in options.");
+        } catch (failure) {
+            setStatusError(failure instanceof Error ? failure.message : 'Could not load the ways to sign in.');
         }
     }, []);
 
     useEffect(() => {
-        if (isOpen) {
-            setCooldown(0);
-            loadStatus();
-        }
+        if (!isOpen) return;
+        setTyped('');
+        void loadStatus();
     }, [isOpen, loadStatus]);
 
-    useEffect(() => {
-        if (cooldown > 0) {
-            const timer = setInterval(() => setCooldown(c => Math.max(0, c - 1)), COOLDOWN_TICK_MS);
-            return () => clearInterval(timer);
-        }
-    }, [cooldown > 0]);
+    const allowed = PROOFS.filter(({ value }) => (value === 'code' ? status?.pairingAvailable : status?.passwordLoginAllowed));
+    const proof = allowed.some(({ value }) => value === picked) ? picked : allowed[0]?.value;
+    const canSubmit = !isWaiting && (proof === 'code' ? isCompletePairingCode(typed) : Boolean(typed));
+    const isReady = Boolean(status) && !status?.setupRequired && Boolean(proof);
 
-    const handleSignedIn = (token: string) => {
-        onClose(token); // Pass token to avoid race condition
-        navigate('/');
+    const change = (value: string) => {
+        setTyped(value);
+        clearError();
+    };
+    const pick = (value: Proof) => {
+        setPicked(value);
+        change('');
+    };
+    const send = (event: FormEvent) => {
+        event.preventDefault();
+        if (canSubmit && !isChecking) void submit(() => (proof === 'code' ? pairWithCode(typed) : login(typed)));
     };
 
-    const formProps: SignInFormProps = { cooldown, onCooldown: setCooldown, onSignedIn: handleSignedIn };
-
-    const renderBody = () => {
-        if (statusError) {
-            return <StatusNotice title="Can't reach the server" body={statusError} onRetry={loadStatus} retryLabel="Try again" />;
-        }
-        if (!status) {
-            return (
-                <div className="flex justify-center py-6" aria-label="Loading sign-in options">
-                    <div className="w-6 h-6 border-2 border-content/30 border-t-white rounded-full animate-spin" />
-                </div>
-            );
-        }
-        if (status.setupRequired) {
-            return (
-                <StatusNotice
-                    title="Setup required"
-                    body="An administrator password must be set from the desktop app first."
-                    onRetry={loadStatus}
-                    retryLabel="Check again"
-                />
-            );
-        }
+    const field: FieldProps = { value: typed, onChange: change, disabled: isChecking || isWaiting };
+    const renderBody = (): ReactNode => {
+        if (statusError) return <><p className="font-semibold text-content">YAVAM does not answer</p><p>{statusError}</p></>;
+        if (!status) return <Loader2 aria-label="Loading the ways to sign in" className="mx-auto my-6 animate-spin" />;
+        if (status.setupRequired) return <><p className="font-semibold text-content">Setup required</p><p>A password must be set on the computer that runs YAVAM first.</p></>;
         return (
-            <div className="space-y-6">
-                {status.pairingAvailable && <PairingCodeForm {...formProps} />}
-                {status.pairingAvailable && status.passwordLoginAllowed && (
-                    <div className="flex items-center gap-3 text-xs text-muted uppercase">
-                        <div className="flex-1 h-px bg-line" />
-                        <span>or use the password</span>
-                        <div className="flex-1 h-px bg-line" />
-                    </div>
-                )}
-                {status.passwordLoginAllowed
-                    ? <PasswordForm {...formProps} />
-                    : <PasswordUnavailableHint />}
-            </div>
+            <form id={FORM_ID} onSubmit={send} className="grid grid-cols-1 gap-4">
+                {allowed.length > 1 && proof && <SegmentedControl ariaLabel="How to sign in" options={allowed} value={proof} onChange={pick} isWide />}
+                {proof === 'code' && <CodeField {...field} />}
+                {proof === 'password' && <PasswordField {...field} />}
+                {error && <SettingError>{error}</SettingError>}
+                {!status.passwordLoginAllowed && <PasswordUnavailableHint />}
+            </form>
         );
     };
 
     return (
-        <AnimatePresence>
-            {isOpen && (
-                <>
-                    {/* Backdrop */}
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        onClick={force ? undefined : () => onClose()}
-                        className="fixed inset-0 bg-shade/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
-                    >
-                        {/* Modal */}
-                        <motion.div
-                            initial={{ scale: 0.95, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            exit={{ scale: 0.95, opacity: 0 }}
-                            onClick={e => e.stopPropagation()}
-                            className="w-full max-w-md bg-surface rounded-3xl shadow-floating overflow-hidden relative"
-                        >
-                            {!force && (
-                                <button
-                                    onClick={() => onClose()}
-                                    aria-label="Close"
-                                    className="absolute top-4 right-4 p-2 text-muted hover:text-content rounded-full hover:bg-content/10 transition-colors"
-                                >
-                                    <X size={20} />
-                                </button>
-                            )}
-
-                            {/* Header */}
-                            <div className="bg-glow-corner p-8 pb-2 text-center">
-                                <div className="w-16 h-16 bg-accent/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                                    <Lock className="w-8 h-8 text-accent-text" />
-                                </div>
-                                <h2 className="text-2xl font-semibold text-content mb-2">
-                                    {force ? "Authentication Required" : "Unlock Admin Access"}
-                                </h2>
-                                <p className="text-soft text-sm">
-                                    {message || (force
-                                        ? "This server is private. Please authenticate to continue."
-                                        : "Sign in to perform this action.")}
-                                </p>
-                            </div>
-
-                            <div className="p-8">{renderBody()}</div>
-                        </motion.div>
-                    </motion.div>
-                </>
-            )}
-        </AnimatePresence>
+        <Modal
+            isOpen={isOpen}
+            onClose={() => { if (!force) onClose(); }}
+            showCloseButton={!force}
+            title={message ? 'Please sign in again' : 'Sign in to YAVAM'}
+            Icon={LogIn}
+            footer={isReady
+                ? <Button type="submit" form={FORM_ID} disabled={!canSubmit} loading={isChecking}>{isWaiting ? `Try again in ${waitSeconds}s` : message ? 'Continue' : 'Sign in'}</Button>
+                : (statusError || status) && <Button variant="secondary" onClick={loadStatus}>Try again</Button>}
+        >
+            <div className="grid grid-cols-1 gap-4 text-sm text-soft">
+                {message && <p>{message}</p>}
+                {renderBody()}
+            </div>
+        </Modal>
     );
 }

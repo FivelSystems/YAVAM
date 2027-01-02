@@ -3,6 +3,7 @@ import { ActionMenuItem } from '../../../components/ui/ActionMenu';
 import { useActionContext } from '../../../context/ActionContext';
 import { useLibraryContext } from '../../../context/LibraryContext';
 import { usePackageContext } from '../../../context/PackageContext';
+import { useScreenContext } from '../../../context/ScreenContext';
 import { useSelectionContext } from '../../../context/SelectionContext';
 import { useLibraryAccess } from '../../../hooks/useLibraryAccess';
 import { isHost } from '../../../services/host';
@@ -13,12 +14,13 @@ import { usePocket } from '../../pocket/PocketContext';
 
 const only = (isShown: boolean, item: ActionMenuItem) => (isShown ? [item] : []);
 
-/** The package the menu was opened on, or the whole selection when it is part of one. */
+/** The package the menu was opened on, or in the grid the whole selection when it is part of one. */
 export const useMenuTargets = (pkg: VarPackage | null): VarPackage[] => {
     const { packages } = usePackageContext();
     const { selectedIds } = useSelectionContext();
+    const { screen } = useScreenContext();
     if (!pkg) return [];
-    return selectedIds.size > 1 && selectedIds.has(pkg.filePath) ? packages.filter(({ filePath }) => selectedIds.has(filePath)) : [pkg];
+    return screen === 'library' && selectedIds.size > 1 && selectedIds.has(pkg.filePath) ? packages.filter(({ filePath }) => selectedIds.has(filePath)) : [pkg];
 };
 
 /**
@@ -29,6 +31,7 @@ export const usePackageMenuItems = (targets: VarPackage[]): ActionMenuItem[][] =
     const { packages } = usePackageContext();
     const { libraries, libraryOf } = useLibraryContext();
     const { isSelecting, toggleSelected } = useSelectionContext();
+    const { screen } = useScreenContext();
     const { handleOpenFolder, handleCopyPath, handleCopyFiles, handleCutFile } = useActionContext();
     const { addToPocket, dropFromPocket, isInPocket, act } = usePocket();
     const { findMissingFor } = useDiscover();
@@ -53,7 +56,7 @@ export const usePackageMenuItems = (targets: VarPackage[]): ActionMenuItem[][] =
         [
             ...only((canEdit || canDownload) && !isPocketed, { key: 'pocket-add', Icon: PocketKnife, label: `Add${count} to pocket`, shortcut: 'A', run: () => addToPocket(targets) }),
             ...only(isPocketed, { key: 'pocket-remove', Icon: PocketKnife, label: `Take${count} out of the pocket`, shortcut: 'Shift+A', run: () => dropFromPocket(targets.map(({ filePath }) => filePath)) }),
-            ...only(isSingle && !isSelecting, { key: 'select', Icon: CheckSquare, label: 'Select', run: () => toggleSelected(pkg) }),
+            ...only(screen === 'library' && isSingle && !isSelecting, { key: 'select', Icon: CheckSquare, label: 'Select', run: () => toggleSelected(pkg) }),
         ],
         [
             ...only(canEdit && disabled.length > 0, { key: 'enable', Icon: Power, tone: 'go', label: `Enable${isSingle ? '' : ` ${disabled.length.toLocaleString()}`}…`, shortcut: isSingle ? 'T' : undefined, run: () => act('enable', disabled) }),

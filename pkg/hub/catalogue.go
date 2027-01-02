@@ -3,6 +3,8 @@ package hub
 import (
 	"context"
 	"errors"
+	"maps"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -108,17 +110,28 @@ func (c *Catalogue) Resource(ctx context.Context, id int) (Resource, error) {
 // result is keyed by lower-case id.
 func (c *Catalogue) Files(ctx context.Context, ids []string) (map[string]FoundPackage, error) {
 	found, unknown := c.recall(ids)
-	for len(unknown) > 0 {
-		batch := unknown[:min(len(unknown), maxPerLookup)]
-		unknown = unknown[len(batch):]
-		answer, err := c.client.FindPackages(ctx, batch)
-		if err != nil {
-			return nil, err
-		}
-		c.remember(batch, answer)
-		for id, file := range answer {
-			found[id] = file
-		}
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	var lookups sync.WaitGroup
+	var foundMu sync.Mutex
+	for batch := range slices.Chunk(unknown, maxPerLookup) {
+		lookups.Add(1)
+		go func() {
+			defer lookups.Done()
+			answer, err := c.client.FindPackages(ctx, batch)
+			if err != nil {
+				cancel(err)
+				return
+			}
+			c.remember(batch, answer)
+			foundMu.Lock()
+			defer foundMu.Unlock()
+			maps.Copy(found, answer)
+		}()
+	}
+	lookups.Wait()
+	if err := context.Cause(ctx); err != nil {
+		return nil, err
 	}
 	return found, nil
 }

@@ -3,11 +3,16 @@ import { useBackgroundScans } from '../hooks/useBackgroundScans';
 import { useLibraryAccess } from '../hooks/useLibraryAccess';
 import { useOtherLibraries } from '../hooks/useOtherLibraries';
 import { usePackages } from '../hooks/usePackages';
+import { useListUpkeep } from '../hooks/useListUpkeep';
+import { useTakenDown } from '../hooks/useTakenDown';
+import { useUsage } from '../hooks/useUsage';
+import { idOf } from '../services/takenDown';
+import { familyOf } from '../services/usage';
 import { VarPackage } from '../types';
 import { useLibraryContext } from './LibraryContext';
 import { useKeybindSubscription } from './KeybindContext';
 
-interface PackageContextType extends ReturnType<typeof usePackages>, Omit<ReturnType<typeof useBackgroundScans>, 'scanInBackground' | 'stopBackgroundScan'> {
+interface PackageContextType extends ReturnType<typeof usePackages>, Omit<ReturnType<typeof useUsage>, 'ownFamilies'>, Omit<ReturnType<typeof useTakenDown>, 'takenDown'>, Omit<ReturnType<typeof useBackgroundScans>, 'scanInBackground' | 'stopBackgroundScan'> {
     /** Everything on screen: the open library and those shown together with it. */
     packages: VarPackage[];
     /** The open library alone. */
@@ -22,7 +27,7 @@ interface PackageContextType extends ReturnType<typeof usePackages>, Omit<Return
 const PackageContext = createContext<PackageContextType | undefined>(undefined);
 
 export const PackageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const { activeLibraryPath, shownLibraries, isMixed, nameOf, libraryOf } = useLibraryContext();
+    const { librarySettings, activeLibraryPath, shownLibraries, isMixed, nameOf, libraryOf, reloadHostLibraries } = useLibraryContext();
     const { canEdit, isLocked } = useLibraryAccess();
     const readablePath = isLocked(activeLibraryPath) ? '' : activeLibraryPath;
     const canScan = canEdit(activeLibraryPath);
@@ -33,22 +38,27 @@ export const PackageProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const { otherPackages, updateOtherPackages, reloadOtherLibrary } = useOtherLibraries(otherPaths);
     const { scanInBackground, stopBackgroundScan, ...backgroundScans } = useBackgroundScans(loading, reloadOtherLibrary);
 
+    const { ownFamilies, ...usage } = useUsage(librarySettings);
+    const { takenDown, ...takenDownState } = useTakenDown(librarySettings);
     /** Keeps the same object for an unchanged package, so its card is not drawn again. */
-    const named = useRef(new WeakMap<VarPackage, VarPackage>());
+    const described = useRef(new WeakMap<VarPackage, VarPackage>());
     const packages = useMemo(() => {
-        if (!isMixed) return open.packages;
-        const withName = (pkg: VarPackage) => {
-            const libraryName = nameOf(libraryOf(pkg.filePath));
-            const known = named.current.get(pkg);
-            if (known?.libraryName === libraryName) return known;
-            const next = { ...pkg, libraryName };
-            named.current.set(pkg, next);
+        const describe = (pkg: VarPackage) => {
+            const libraryName = isMixed ? nameOf(libraryOf(pkg.filePath)) : undefined;
+            const isUsedByOwnFiles = ownFamilies.has(familyOf(pkg));
+            const gone = pkg.isCorrupt ? undefined : takenDown[idOf(pkg)];
+            if (!libraryName && !isUsedByOwnFiles && !gone) return pkg;
+            const known = described.current.get(pkg);
+            if (known && known.libraryName === libraryName && known.isUsedByOwnFiles === isUsedByOwnFiles && known.takenDown === gone) return known;
+            const next = { ...pkg, libraryName, isUsedByOwnFiles, takenDown: gone };
+            described.current.set(pkg, next);
             return next;
         };
+        if (!isMixed) return ownFamilies.size > 0 || Object.keys(takenDown).length > 0 ? open.packages.map(describe) : open.packages;
         // A library inside another one is listed by both.
         const ownPaths = new Set(open.packages.map(pkg => pkg.filePath));
-        return [...open.packages, ...otherPackages.filter(pkg => !ownPaths.has(pkg.filePath))].map(withName);
-    }, [open.packages, otherPackages, isMixed, nameOf, libraryOf]);
+        return [...open.packages, ...otherPackages.filter(pkg => !ownPaths.has(pkg.filePath))].map(describe);
+    }, [open.packages, otherPackages, isMixed, nameOf, libraryOf, ownFamilies, takenDown]);
 
     const setPackages = useCallback((update: React.SetStateAction<VarPackage[]>) => {
         setOpenPackages(update);
@@ -70,16 +80,23 @@ export const PackageProvider: React.FC<{ children: React.ReactNode }> = ({ child
         else stopBackgroundScan(path);
     }, [activeLibraryPath, cancelScan, stopBackgroundScan]);
 
+    useListUpkeep(() => {
+        void reloadHostLibraries();
+        if (open.scanError) void scanPackages('opened');
+        else void open.reloadList();
+    });
+
     useKeybindSubscription('refresh', () => {
         if (!loading && canScan) refresh();
     }, [refresh, loading, canScan]);
 
+    // Right after signing in, a device can learn what it may do later than which library is open.
     useEffect(() => {
         void scanPackages('opened');
-    }, [readablePath]);
+    }, [readablePath, canScan]);
 
     return (
-        <PackageContext.Provider value={{ ...open, ...backgroundScans, packages, libraryPackages: open.packages, setPackages, refresh, scanLibrary, stopScanOf }}>
+        <PackageContext.Provider value={{ ...open, ...backgroundScans, ...usage, ...takenDownState, packages, libraryPackages: open.packages, setPackages, refresh, scanLibrary, stopScanOf }}>
             {children}
         </PackageContext.Provider>
     );

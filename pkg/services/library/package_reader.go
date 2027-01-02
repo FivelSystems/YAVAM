@@ -31,7 +31,7 @@ func readPackage(base models.VarPackage, thumbnails *cache.ThumbnailCache, parse
 		return base
 	}
 
-	base.Meta = completeMeta(meta, base.Meta)
+	base.Meta = identify(meta, base.FilePath)
 	base.LicenseType = meta.LicenseType
 
 	sortCategories(categories)
@@ -55,18 +55,4 @@ func readPackage(base models.VarPackage, thumbnails *cache.ThumbnailCache, parse
 	base.HasThumbnail = hasThumbnail
 	base.ThumbnailBase64 = ""
 	return base
-}
-
-// completeMeta fills what meta.json leaves out with what the file name says.
-func completeMeta(meta, named models.MetaJSON) models.MetaJSON {
-	if meta.Creator == "" {
-		meta.Creator = named.Creator
-	}
-	if meta.PackageName == "" {
-		meta.PackageName = named.PackageName
-	}
-	if meta.Version == "" {
-		meta.Version = named.Version
-	}
-	return meta
 }

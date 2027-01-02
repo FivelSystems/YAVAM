@@ -100,7 +100,7 @@ func (o *scanOrchestrator) runThreePhase(ctx context.Context, rawPkgs []models.V
 			return ctx.Err()
 		default:
 		}
-		ensureMetaFromFilename(&p)
+		p.Meta = identify(p.Meta, p.FilePath)
 		discovered = append(discovered, p)
 		o.onDiscovered(p)
 

@@ -4,7 +4,8 @@ import { useFollowFiles } from '../hooks/useFollowFiles';
 import { useFilterContext } from './FilterContext';
 import { usePackageContext } from './PackageContext';
 import { VarPackage } from '../types';
-import { useLibraryKeybind } from './ScreenContext';
+import { useListKeybinds } from '../hooks/useListKeybinds';
+import { lastPage } from '../utils/pagination';
 
 interface SelectionContextType {
     selectedIds: Set<string>;
@@ -15,6 +16,7 @@ interface SelectionContextType {
     setIsDetailsPanelOpen: (v: boolean) => void;
     contextMenu: { open: boolean; x: number; y: number; pkg: VarPackage | null; mode: SelectionTargetMode };
     setContextMenu: (v: any) => void;
+    openPackage: (pkg: VarPackage) => void;
     handlePackageClick: (pkg: VarPackage, e?: React.MouseEvent) => void;
     isSelecting: boolean;
     toggleSelected: (pkg: VarPackage) => void;
@@ -33,36 +35,15 @@ export const SelectionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const selectionLogic = useSelection(filteredPkgs, itemsPerPage, goToPage, currentPage);
     useFollowFiles({ packages, isComplete: !loading && packages.length > 0, ...selectionLogic });
 
-    // Keybinds
-
-    useLibraryKeybind('select_all', (e) => {
-        e.preventDefault();
-        selectionLogic.selectAllPage();
-    }, [selectionLogic]);
-
-    useLibraryKeybind('clear_selection', (e) => {
-        // Only if not in input
-        if (selectionLogic.selectedIds.size > 0) {
-            selectionLogic.clearSelection();
-            e.preventDefault();
-        }
-    }, [selectionLogic]);
-
-    useLibraryKeybind('select_next', (e) => { e.preventDefault(); selectionLogic.navigate(1, false); }, [selectionLogic]);
-    useLibraryKeybind('select_prev', (e) => { e.preventDefault(); selectionLogic.navigate(-1, false); }, [selectionLogic]);
-    useLibraryKeybind('select_next_add', (e) => { e.preventDefault(); selectionLogic.navigate(1, true); }, [selectionLogic]);
-    useLibraryKeybind('select_prev_add', (e) => { e.preventDefault(); selectionLogic.navigate(-1, true); }, [selectionLogic]);
-
-    useLibraryKeybind('prev_page', (e) => {
-        e.preventDefault();
-        if (currentPage > 1) goToPage(currentPage - 1);
-    }, [currentPage, goToPage]);
-
-    useLibraryKeybind('next_page', (e) => {
-        e.preventDefault();
-        const maxPage = Math.ceil(filteredPkgs.length / itemsPerPage);
-        if (currentPage < maxPage) goToPage(currentPage + 1);
-    }, [currentPage, filteredPkgs.length, itemsPerPage, goToPage]);
+    useListKeybinds('library', {
+        navigate: selectionLogic.navigate,
+        selectPage: selectionLogic.selectAllPage,
+        clearSelection: selectionLogic.clearSelection,
+        hasSelection: selectionLogic.selectedIds.size > 0,
+        page: currentPage,
+        lastPage: lastPage(filteredPkgs.length, itemsPerPage),
+        goToPage,
+    });
 
     return (
         <SelectionContext.Provider value={selectionLogic}>

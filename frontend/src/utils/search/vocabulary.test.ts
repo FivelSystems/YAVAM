@@ -15,8 +15,8 @@ describe('status words', () => {
     });
 
     it('suggests every status, including obsolete', () => {
-        const suggested = getSuggestions('status:', { creators: [], types: [], tags: [], licenses: [] }).map(s => s.label);
-        expect(suggested).toEqual(['enabled', 'disabled', 'missing', 'obsolete', 'duplicate', 'corrupt', 'removable', 'standalone']);
+        const suggested = getSuggestions('status:', { scope: 'library', found: {} }).map(s => s.label);
+        expect(suggested).toEqual(['enabled', 'disabled', 'missing', 'obsolete', 'duplicate', 'corrupt', 'unused', 'standalone']);
     });
 });
 

@@ -15,6 +15,7 @@ import (
 	"sync/atomic"
 	"time"
 	"yavam/pkg/appicon"
+	"yavam/pkg/filedialog"
 	yavamfs "yavam/pkg/fs"
 	"yavam/pkg/manager"
 	"yavam/pkg/models"
@@ -56,7 +57,9 @@ type App struct {
 	trayRunning         bool
 	activity            *activity.Journal
 	canAskBeforeClosing atomic.Bool // the window is up and shows its own question
-	pendingFactoryReset bool // Flag to trigger wipe on restart
+	pendingFactoryReset bool        // Flag to trigger wipe on restart
+	isRestarting        atomic.Bool
+	restart             func(exit func(), args ...string) error
 
 	// Scan Cancellation
 	scanMu     sync.Mutex
@@ -79,6 +82,7 @@ func NewApp(assets fs.FS, m *manager.Manager) *App {
 	return &App{
 		manager: m,
 		assets:  assets,
+		restart: utils.RestartApplication,
 	}
 }
 
@@ -181,13 +185,6 @@ func (a *App) OpenFolderInExplorer(path string) {
 // errors.Is on the Go side, or match the message substring from the JS side.
 func (a *App) DeleteFileToRecycleBin(path string) error {
 	return a.manager.DeleteToTrash(path)
-}
-
-// CleanUpPackage sends one file suggested by Cleanup to the recycle bin if the
-// suggestion still holds on disk. Errors are those of DeleteFileToRecycleBin,
-// plus library.ErrCleanupRefused with the reason the file was left alone.
-func (a *App) CleanUpPackage(libraryPath string, item models.CleanupItem) error {
-	return a.manager.CleanUpPackage(libraryPath, item)
 }
 
 // BulkDeleteFilesToRecycleBin deletes multiple files to the recycle bin.
@@ -527,9 +524,7 @@ func (a *App) InstallFiles(files []string, vamPath string) ([]string, error) {
 // SelectDirectory opens a native dialog to select a folder
 func (a *App) SelectDirectory() (string, error) {
 	return a.nativeDialogs.open(func() (string, error) {
-		return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{
-			Title: "Select Library Folder",
-		})
+		return filedialog.PickFolder(filedialog.Options{Title: "Select Library Folder"})
 	})
 }
 
@@ -544,12 +539,7 @@ func (a *App) GetConfiguredLibraries() []string {
 }
 
 func (a *App) AddConfiguredLibrary(path string) error {
-	err := a.manager.AddLibrary(path)
-	if err != nil {
-		return err
-	}
-	a.librariesChanged()
-	return nil
+	return a.AddLibrary(path, "")
 }
 
 func (a *App) RemoveConfiguredLibrary(path string) error {
@@ -685,6 +675,9 @@ func (a *App) OpenAppDataFolder() {
 
 // ClearAppData sets the flag to wipe data on next launch
 func (a *App) ClearAppData() error {
+	if err := a.manager.Jobs.Idle(); err != nil {
+		return err
+	}
 	a.pendingFactoryReset = true
 
 	// Stop Server (release locks)
@@ -726,6 +719,9 @@ func (a *App) CheckForUpdates() (*updater.UpdateInfo, error) {
 
 // ApplyUpdate performs the update process
 func (a *App) ApplyUpdate(url string) error {
+	if err := a.manager.Jobs.Idle(); err != nil {
+		return err
+	}
 	return updater.ApplyUpdate(url)
 }
 
@@ -846,20 +842,24 @@ func (a *App) IsServerRunning() bool {
 	return a.server.IsRunning()
 }
 
-// RestartApp restarts the application
+// RestartApp restarts the application. Asking again while it restarts does nothing:
+// every call would start one more YAVAM, and after a reset each of them erases data.
 func (a *App) RestartApp() error {
+	if !a.isRestarting.CompareAndSwap(false, true) {
+		return nil
+	}
 	a.isQuitting = true // Force quit mode for restart
 	var args []string
 	if a.pendingFactoryReset {
 		args = append(args, "--factory-reset")
 	}
 
-	// Use unified restart logic
-	err := utils.RestartApplication(func() {
+	err := a.restart(func() {
 		runtime.Quit(a.ctx)
 	}, args...)
 	if err != nil {
 		a.isQuitting = false
+		a.isRestarting.Store(false)
 		a.pendingFactoryReset = false // A later restart must not erase data by surprise.
 	}
 	return err
@@ -881,13 +881,7 @@ func (a *App) SetLastSeenVersion(version string) error {
 func (a *App) ExportSettings() (string, error) {
 	// Open Save Dialog
 	path, err := a.nativeDialogs.open(func() (string, error) {
-		return runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
-			Title:           "Export Settings",
-			DefaultFilename: "YAVAM_Backup.zip",
-			Filters: []runtime.FileFilter{
-				{DisplayName: "Zip Files (*.zip)", Pattern: "*.zip"},
-			},
-		})
+		return filedialog.SaveFile(filedialog.Options{Title: "Export Settings", FileName: "YAVAM_Backup.zip", Filter: zipFiles})
 	})
 
 	if err != nil || path == "" {
@@ -902,13 +896,11 @@ func (a *App) ExportSettings() (string, error) {
 
 // ImportSettings imports settings from a zip file and restarts
 func (a *App) ImportSettings() error {
+	if err := a.manager.Jobs.Idle(); err != nil {
+		return err
+	}
 	zipPath, err := a.nativeDialogs.open(func() (string, error) {
-		return runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
-			Title: "Import Settings Backup",
-			Filters: []runtime.FileFilter{
-				{DisplayName: "Zip Files (*.zip)", Pattern: "*.zip"},
-			},
-		})
+		return filedialog.OpenFile(filedialog.Options{Title: "Import Settings Backup", Filter: zipFiles})
 	})
 	if err != nil {
 		return err

@@ -1,38 +1,24 @@
 import { useMemo } from 'react';
 import { usePackageContext } from '../../context/PackageContext';
 import { VarPackage } from '../../types';
-import { buildMatcher, isNonRedistributableLicense, licenseSlug, parseSearchQuery, TokenField } from '../../utils/search';
-import { SIZE_TERMS, STATUS_TERMS } from '../../utils/search/vocabulary';
+import { buildMatcher, FieldName, fieldsOf, isNonRedistributableLicense, parseSearchQuery } from '../../utils/search';
+import { FieldDefinition } from '../../utils/search/fields';
+import type { Facet } from './search/FilterPanelParts';
+import { unansweredIn } from './searchGap';
 
-/** One value that can be filtered by, and how many packages have it. */
-export interface Facet {
-    field: TokenField;
-    value: string;
-    label: string;
-    count: number;
-    /** Colours the count when these packages have a problem or cannot be downloaded again for free. */
-    tone?: FacetTone;
-}
+type CountedFacet = Facet & { count: number };
 
-type FacetTone = 'normal' | 'warning' | 'error';
-
-const STATUS_TONES: Record<string, FacetTone> = { missing: 'error', corrupt: 'error', obsolete: 'warning', duplicate: 'warning' };
-
-const withTone = (facets: Facet[], toneOf: (value: string) => FacetTone | undefined): Facet[] =>
-    facets.map(facet => ({ ...facet, tone: toneOf(facet.value) }));
+const STATUS_TONES: Record<string, Facet['tone']> = { missing: 'error', corrupt: 'error', obsolete: 'warning', duplicate: 'warning' };
 
 export const countMatches = (packages: VarPackage[], term: string): number =>
     packages.filter(buildMatcher(parseSearchQuery(term))).length;
 
-const fixedFacets = (packages: VarPackage[], field: TokenField, terms: readonly { value: string; label: string }[]): Facet[] =>
-    terms.map(({ value, label }) => ({ field, value, label, count: countMatches(packages, `${field}:${value}`) }));
-
-/** Facets for the values found in the library, most common first. */
-const foundFacets = (packages: VarPackage[], field: TokenField, labelsOf: (pkg: VarPackage) => (string | undefined)[], valueOf = (label: string) => label): Facet[] => {
-    const facets = new Map<string, Facet>();
-    packages.forEach(pkg => new Set(labelsOf(pkg)).forEach(label => {
+/** The values found in the packages, most common first. */
+const countFound = (packages: VarPackage[], field: FieldName, { valuesOf, toTerm = value => value }: FieldDefinition): Facet[] => {
+    const facets = new Map<string, CountedFacet>();
+    packages.forEach(pkg => new Set(valuesOf?.(pkg)).forEach(label => {
         if (!label) return;
-        const value = valueOf(label);
+        const value = toTerm(label);
         const facet = facets.get(value) ?? { field, value, label, count: 0 };
         facet.count++;
         facets.set(value, facet);
@@ -40,19 +26,25 @@ const foundFacets = (packages: VarPackage[], field: TokenField, labelsOf: (pkg: 
     return [...facets.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 };
 
-export const usePackageFacets = () => {
-    const { packages, creatorStatus, typeStatus } = usePackageContext();
+/** What to press for every field of the library, with how many packages have it. */
+export const usePackageFacets = (): Partial<Record<FieldName, Facet[]>> => {
+    const { packages, creatorStatus, typeStatus, usageGap, takenDownGap } = usePackageContext();
     return useMemo(() => {
-        // Corrupt packages have no readable content, so only their own status counts them.
-        const readable = packages.filter(p => !p.isCorrupt);
-        return {
-            status: withTone(fixedFacets(packages, 'status', STATUS_TERMS), value => STATUS_TONES[value]),
-            category: withTone(foundFacets(readable, 'type', p => (p.categories?.length ? p.categories : [p.type])), value => typeStatus[value]),
-            creator: withTone(foundFacets(packages, 'creator', p => [p.meta.creator]), value => creatorStatus[value]),
-            favorite: fixedFacets(packages, 'favorite', [{ value: 'true', label: 'Favourites' }]),
-            size: fixedFacets(packages, 'size', SIZE_TERMS),
-            tag: foundFacets(readable, 'tag', p => p.tags ?? []),
-            license: withTone(foundFacets(packages, 'license', p => [p.licenseType?.trim() || 'Unspecified'], licenseSlug), slug => (isNonRedistributableLicense(slug) ? 'warning' : undefined)),
+        const readable = packages.filter(pkg => !pkg.isCorrupt);
+        const toneOf: Partial<Record<FieldName, (value: string) => Facet['tone']>> = {
+            status: value => STATUS_TONES[value],
+            type: value => typeStatus[value],
+            creator: value => creatorStatus[value],
+            license: value => (isNonRedistributableLicense(value) ? 'warning' : undefined),
         };
-    }, [packages, creatorStatus, typeStatus]);
+        return Object.fromEntries(fieldsOf('library').map(({ name, definition }) => {
+            const counted = definition.terms
+                ? definition.terms.map(({ value, label }) => {
+                    const term = `${name}:${value}`, isUnknown = unansweredIn(term, { usageGap, takenDownGap }) !== null;
+                    return { field: name, value, label, isUnknown, count: isUnknown ? undefined : countMatches(packages, term) };
+                })
+                : countFound(definition.needsContent ? readable : packages, name, definition);
+            return [name, counted.map(facet => ({ ...facet, tone: toneOf[name]?.(facet.value) }))];
+        }));
+    }, [packages, creatorStatus, typeStatus, usageGap, takenDownGap]);
 };

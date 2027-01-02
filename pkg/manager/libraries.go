@@ -12,6 +12,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"yavam/pkg/database"
+	"yavam/pkg/gamefolder"
 	"yavam/pkg/models"
 	"yavam/pkg/utils"
 )
@@ -149,6 +150,9 @@ func (m *Manager) MoveLibrary(from, to string) error {
 		return ErrLibraryBusy
 	}
 	if err := requireFolder(to); err != nil {
+		return err
+	}
+	if err := gamefolder.Refusal(to); err != nil {
 		return err
 	}
 	if err := m.db.MoveLibrary(from, filepath.Clean(to)); err != nil {

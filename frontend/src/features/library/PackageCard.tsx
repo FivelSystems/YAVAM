@@ -1,6 +1,7 @@
-import { memo, useEffect, useRef } from 'react';
+import { memo, useRef } from 'react';
 import clsx from 'clsx';
 import { useInViewport } from '../../hooks/useInViewport';
+import { useKeepInView } from '../../hooks/useKeepInView';
 import { useLongPress } from '../../hooks/useLongPress';
 import { useScanReveal } from '../../hooks/useScanReveal';
 import { VarPackage } from '../../types';
@@ -41,9 +42,7 @@ const PackageCard = memo(({
     const revealClassName = useScanReveal(isPending, isScanActive);
     const source = useCardThumbnail(pkg, cardRef, isListed);
 
-    useEffect(() => {
-        if (isAnchor) cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }, [isAnchor]);
+    useKeepInView(cardRef, isAnchor);
 
     const handleClick = (e: React.MouseEvent) => {
         // The long press already opened the action sheet, and its release also counts as a click.

@@ -66,6 +66,7 @@ type Server struct {
 
 	machineNames   map[string]bool // hostnames this machine answers to, see machineHostNames
 	refusalNotices *refusalNotices
+	refusedNames   refusedNames
 }
 
 const (
@@ -420,10 +421,15 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 	mux.HandleFunc("/api/bundle", s.handleBundle)
 	mux.Handle("/api/jobs", s.AuthMiddleware(http.HandlerFunc(s.handleJobs)))
 	mux.Handle("/api/online/status", s.AuthMiddleware(http.HandlerFunc(s.handleOnlineStatus)))
-	mux.Handle("/api/online/browse", s.AuthMiddleware(onlineHandler(s, s.manager.BrowseOnline)))
+	mux.Handle("/api/online/browse", s.AuthMiddleware(questionHandler(s, s.manager.BrowseOnline)))
 	mux.Handle("/api/online/count", s.AuthMiddleware(s.handleOnlineCount()))
 	mux.Handle("/api/online/detail", s.AuthMiddleware(s.handleOnlineDetail()))
 	mux.Handle("/api/online/missing", s.AuthMiddleware(s.handleFindMissing()))
+	mux.Handle("/api/online/free-again", s.AuthMiddleware(s.handleFindFreeAgain()))
+	mux.Handle("/api/packages/usage", s.AuthMiddleware(s.handleUsage()))
+	mux.Handle("/api/packages/taken-down", s.AuthMiddleware(s.handleTakenDown()))
+	mux.Handle("/api/own-files/using", s.AuthMiddleware(s.handleFindOwnFilesUsing()))
+	mux.Handle("/api/cleanup/find", s.AuthMiddleware(http.HandlerFunc(s.handleFindCleanup)))
 	mux.Handle("/api/library/unlock", s.AuthMiddleware(http.HandlerFunc(s.handleLibraryUnlock)))
 
 	// Disk Space Endpoint
@@ -677,9 +683,6 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 		s.writeDeleteResult(w, r, req.FilePath, s.manager.DeleteToTrash(req.FilePath))
 	})))
 
-	// Cleanup Endpoint
-	mux.Handle("/api/cleanup", s.AuthMiddleware(http.HandlerFunc(s.handleCleanup)))
-
 	// Install Endpoint (Copy/Move to Library)
 	mux.Handle("/api/install", s.AuthMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "POST" {
@@ -701,7 +704,7 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 			return
 		}
 
-		if !s.permits(w, r, changePackages, destPath) || !s.permits(w, r, downloadPackages, req.FilePaths...) {
+		if !s.permits(w, r, changePackages, destPath) || !s.permits(w, r, downloadPackages, req.FilePaths...) || !s.acceptsPackages(w, destPath) {
 			return
 		}
 

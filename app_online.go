@@ -3,7 +3,9 @@ package main
 import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
+	"yavam/pkg/manager"
 	"yavam/pkg/server"
+	"yavam/pkg/services/actions"
 	"yavam/pkg/services/discover"
 )
 
@@ -40,6 +42,16 @@ func (a *App) DescribeOnline(library, id string) (discover.Detail, error) {
 // FindMissing says where the missing dependencies of a package can be had.
 func (a *App) FindMissing(path string, isOnline bool) ([]discover.Needed, error) {
 	return a.manager.FindMissing(a.ctx, a.manager.HostViewer(), path, isOnline)
+}
+
+// FindFreeAgain says which packages of a library the Hub hands out for free.
+func (a *App) FindFreeAgain(library string) (discover.FreeAgain, error) {
+	return a.manager.FindFreeAgain(a.ctx, a.manager.HostViewer(), library)
+}
+
+// FindCleanup suggests what could go from a library. Nothing is deleted.
+func (a *App) FindCleanup(query actions.CleanupQuery) (manager.CleanupResult, error) {
+	return a.manager.FindCleanup(a.ctx, a.manager.HostViewer(), query)
 }
 
 // TryHubAgain asks the Hub again right after it did not answer.

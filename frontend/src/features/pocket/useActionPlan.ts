@@ -3,7 +3,9 @@ import { useLibraryContext } from '../../context/LibraryContext';
 import { useLibraryAccess } from '../../hooks/useLibraryAccess';
 import { ActionMode, ActionPlan, ActionRequest, planAction, PlanCopy, PlanRow } from '../../services/actions';
 import { onHostEvent } from '../../services/host';
+import { OWN_FILES_CHANGED } from '../../services/ownFiles';
 import { describeBackendError } from '../../utils/passwordRules';
+import { OpenAction } from './PocketContext';
 import { Content, contentId, splitContent } from './pocketContent';
 import { familiesOf, Family, isRunning, runningCopies, Ticks, withoutUnwanted } from './planRows';
 
@@ -56,7 +58,7 @@ const isUnticked = (row: PlanRow, ticks: Ticks, startedOn: ReadonlySet<string>) 
 };
 
 /** Holds the choices of the action window and keeps the plan for them up to date. */
-export const useActionPlan = (content: Content, initialMode: ActionMode | null, includesDependencies: boolean | undefined, isPaused: boolean) => {
+export const useActionPlan = (content: Content, { mode: initialMode, includesDependencies, cleanup }: OpenAction, isPaused: boolean) => {
     const { libraries, activeLibraryPath } = useLibraryContext();
     const { canEdit } = useLibraryAccess();
     const [choices, setChoices] = useState(() => fresh(initialMode, includesDependencies));
@@ -70,7 +72,7 @@ export const useActionPlan = (content: Content, initialMode: ActionMode | null, 
             answers.current.clear();
             setRevision(number => number + 1);
         };
-        const stops = ['library:changed', 'libraries:changed'].map(event => onHostEvent(event, startOver));
+        const stops = ['library:changed', 'libraries:changed', OWN_FILES_CHANGED].map(event => onHostEvent(event, startOver));
         return () => stops.forEach(stop => stop());
     }, []);
 
@@ -99,7 +101,7 @@ export const useActionPlan = (content: Content, initialMode: ActionMode | null, 
         };
 
         const makeView = async (): Promise<PlanView> => {
-            const base = { ...splitContent(content), chosen: choices.chosen, includeDependencies: true, includeUsed: choices.includesUsed };
+            const base = { ...splitContent(content), chosen: choices.chosen, includeDependencies: true, includeUsed: choices.includesUsed, cleanup };
             const look = await ask({ ...base, mode: 'look', targets: [], chosen: [], includeUsed: false, overrides: {} });
             const { mode, ticks, exceptions } = choices;
             if (!mode) return { look, action: null };
@@ -126,7 +128,7 @@ export const useActionPlan = (content: Content, initialMode: ActionMode | null, 
             })
             .catch(reason => { if (isCurrent) setError(describeBackendError(reason)); });
         return () => { isCurrent = false; };
-    }, [content, choices, revision, isPaused, libraries, activeLibraryPath, canEdit, ask]);
+    }, [content, choices, revision, isPaused, libraries, activeLibraryPath, canEdit, cleanup, ask]);
 
     const change = useCallback((patch: (previous: Choices) => Partial<Choices>) => setChoices(previous => ({ ...previous, ...patch(previous) })), []);
 
@@ -190,6 +192,8 @@ export const useActionPlan = (content: Content, initialMode: ActionMode | null, 
 
     return {
         choices, view, error, choose,
+        /** Packages were ticked or unticked by hand, which takes time to do again. */
+        hasOwnPicks: Object.keys(choices.ticks).length > 0 || choices.exceptions.size > 0,
         /** The plan on screen is not for the latest choices yet. */
         isPlanning: choices.mode !== null && action?.choices !== choices,
         hasDependencies: (root: string) => hasDependencies(action?.choices ?? choices, root),

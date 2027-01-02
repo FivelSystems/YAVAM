@@ -4,16 +4,16 @@ import { AnimatePresence } from 'framer-motion';
 import { VarPackage, DependencyLocation } from '../../types';
 import CardGrid from '../library/CardGrid';
 import { SelectionBar } from '../library/SelectionBar';
+import { TakenDownGapPage } from '../library/TakenDownGapPage';
+import { UnusedGapPage } from '../library/UnusedGapPage';
 import { Pagination } from '../../components/common/Pagination';
 import { PackageDetailsPanel } from '../library/details/PackageDetailsPanel';
 import { ScanHoldNotice, ScanPendingNotice } from '../library/ScanGridNotices';
-import { ErrorBanner, LibrariesLoadingNotice, NoLibrariesNotice } from '../library/LibraryStatusNotices';
+import { ErrorBanner, LoadingNotice } from '../library/LibraryStatusNotices';
 import { usePackageContext } from '../../context/PackageContext';
 import { useFilterContext } from '../../context/FilterContext';
 import { useSelectionContext } from '../../context/SelectionContext';
 import { useLibraryContext } from '../../context/LibraryContext';
-import { isHost } from '../../services/host';
-import { useLibraryWindow } from '../library-manager/LibraryWindowContext';
 import { useActionContext } from '../../context/ActionContext';
 import { useToasts } from '../../context/ToastContext';
 import { useIsPhone } from '../../hooks/useIsPhone';
@@ -43,21 +43,20 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
     censorThumbnails, blurAmount, hidePackageNames, hideCreatorNames
 }) => {
     // Context Consumption
-    const { packages, scanError, loading: isScanActive, scanSlots, scanStages, scanPackages, cancelScan } = usePackageContext();
+    const { packages, loadedLibraryPath, scanError, loading: isScanActive, scanSlots, scanStages, scanPackages, cancelScan } = usePackageContext();
     const {
         filteredPkgs, pendingCount, currentPage, itemsPerPage, goToPage, locatePackage,
-        searchQuery, setSearchQuery, clearFilters
+        searchQuery, setSearchQuery, clearFilters, unanswered
     } = useFilterContext();
     const {
-        selectedIds, selectedPackage, setSelectedPackage,
-        isDetailsPanelOpen, setIsDetailsPanelOpen,
-        isSelecting, toggleSelected, handlePackageClick, handleContextMenu, handleLongPress, setSelectedIds, setContextMenu, navigate
+        selectedIds, selectedPackage, openPackage, clearSelection,
+        isDetailsPanelOpen,
+        isSelecting, toggleSelected, handlePackageClick, handleContextMenu, handleLongPress, setContextMenu, navigate
     } = useSelectionContext();
     const {
-        activeLibraryPath, openLibrary, libraries, hostLibrariesLoaded,
+        activeLibraryPath, openLibrary, hostLibrariesLoaded,
         libraryLoadFailed, reloadHostLibraries, nameOf, libraryOf, isMixed
     } = useLibraryContext();
-    const { open: openLibraryWindow } = useLibraryWindow();
     const { setPackageRating, setPackageFavorite, togglePackage } = useActionContext();
     const { addToast } = useToasts();
 
@@ -203,10 +202,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
                 addToast(`Exact version not found (${depId}) — showing v${found.meta.version}`, "info");
             }
             // On phones the panel covers the grid, so it moves on to the package itself.
-            if (isPhone) {
-                setSelectedPackage(found);
-                setSelectedIds(new Set([found.filePath]));
-            }
+            if (isPhone) openPackage(found);
             onLocatePackage(found);
             return;
         }
@@ -236,6 +232,15 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
     // With packages on screen, a notification tells it instead.
     const scanProblem = scanError && packages.length === 0 ? describeScanProblem(scanError) : null;
     const hasPages = filteredPkgs.length > itemsPerPage;
+    const isListOnItsWay = loadedLibraryPath !== activeLibraryPath || (isScanActive && packages.length === 0 && scanSlots.phase === 'idle');
+
+    const renderStandIn = () => {
+        if (!hostLibrariesLoaded) return libraryLoadFailed ? <></> : <LoadingNotice>Loading your libraries…</LoadingNotice>;
+        if (scanSlots.phase === 'held') return <ScanHoldNotice stages={scanStages} name={nameOf(activeLibraryPath)} onStop={() => void cancelScan()} />;
+        if (isListOnItsWay) return <LoadingNotice>Loading the packages of {nameOf(activeLibraryPath)}…</LoadingNotice>;
+        // The banner above already says why there is nothing.
+        return scanProblem ? <></> : null;
+    };
 
     return (
         <div className="flex-1 flex overflow-hidden relative">
@@ -252,9 +257,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
                 <ScanPendingNotice count={pendingCount} />
 
                 <div ref={scrollContainerRef} className="flex-1 overflow-auto custom-scrollbar [mask-image:linear-gradient(#000_calc(100%-28px),transparent)]">
-                    {!hostLibrariesLoaded ? (libraryLoadFailed ? null : <LibrariesLoadingNotice />)
-                    : libraries.length === 0 ? <NoLibrariesNotice onAddLibrary={isHost() ? () => openLibraryWindow('add') : undefined} />
-                    : scanSlots.phase === 'held' ? <ScanHoldNotice stages={scanStages} name={nameOf(activeLibraryPath)} onStop={() => void cancelScan()} /> : <CardGrid
+                    {renderStandIn() ?? <CardGrid
                         packages={currentSlice}
                         currentPath={activeLibraryPath}
                         totalCount={packages.length}
@@ -274,6 +277,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
                         highlightedRequest={highlightedRequest}
                         isFiltered={searchQuery.trim().length > 0}
                         onClearFilters={clearFilters}
+                        unansweredPage={unanswered && (unanswered === 'unused' ? <UnusedGapPage onClear={clearFilters} /> : <TakenDownGapPage onClear={clearFilters} />)}
                         isScanActive={isScanActive}
                     />}
                 </div>
@@ -302,11 +306,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
                         isCreatorFiltered={hasToken(searchQuery, 'creator', livePackage.meta.creator)}
                         onPrevious={selectedIndex > 0 ? () => navigate(-1, false) : undefined}
                         onNext={selectedIndex >= 0 && selectedIndex < filteredPkgs.length - 1 ? () => navigate(1, false) : undefined}
-                        onClose={() => {
-                            setIsDetailsPanelOpen(false);
-                            setSelectedPackage(null);
-                            setSelectedIds(new Set());
-                        }}
+                        onClose={clearSelection}
                         onLocate={handleLocate}
                         onToggleCreatorFilter={creator => setSearchQuery(toggleToken(searchQuery, 'creator', creator))}
                         onRelatedClick={handleDependencyClick}

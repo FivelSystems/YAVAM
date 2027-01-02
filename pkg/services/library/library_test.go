@@ -212,3 +212,32 @@ func TestInstall_Disabled(t *testing.T) {
 		t.Errorf("Destination file not created: %s", destFile)
 	}
 }
+
+func TestAFailedInstallLeavesTheLibraryAsItWas(t *testing.T) {
+	lib := NewLibraryService(&MockSystemService{}, nil, nil)
+	source, target := t.TempDir(), t.TempDir()
+	good := filepath.Join(source, "A.Good.1.var")
+	if err := os.WriteFile(good, []byte("good"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	// A folder opens like a file, but cannot be read: the copy fails halfway.
+	broken := filepath.Join(source, "A.Broken.1.var")
+	if err := os.Mkdir(broken, 0755); err != nil {
+		t.Fatal(err)
+	}
+	old := filepath.Join(target, "A.Broken.1.var")
+	if err := os.WriteFile(old, []byte("old"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	installed, err := lib.Install([]string{broken, good}, target, true, nil)
+	if err == nil || len(installed) != 1 || filepath.Base(installed[0]) != "A.Good.1.var" {
+		t.Fatalf("installed %v, error %v", installed, err)
+	}
+	if content, _ := os.ReadFile(old); string(content) != "old" {
+		t.Errorf("the package that was there now holds %q", content)
+	}
+	if entries, _ := os.ReadDir(target); len(entries) != 2 {
+		t.Errorf("the library holds %v", entries)
+	}
+}

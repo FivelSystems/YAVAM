@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Globe, Loader2 } from 'lucide-react';
+import { Check, Globe, Loader2, Unplug } from 'lucide-react';
 import clsx from 'clsx';
 import Modal from '../../components/ui/Modal';
 import { Button } from '../../components/ui/Button';
@@ -102,13 +102,15 @@ const Session = ({ pkg, privacy }: { pkg: VarPackage; privacy: CardPrivacy }) =>
         <Modal
             isOpen
             size="lg"
-            title={`Missing for ${shownName(pkg, privacy)}`}
+            title={`Missing for ${shownName(pkg, privacy)}`} Icon={Unplug} tone="danger"
             description="YAVAM looks in your other libraries first, so nothing is downloaded twice."
             onClose={close}
+            isPersistent={stage === 'starting'}
+            showCloseButton={stage !== 'starting'}
             footer={(
                 <>
                     {picked.length > 0 && <span className="mr-auto text-[13px] text-soft">{downloadSize > 0 ? `${formatBytes(downloadSize, 1)} to download. ` : ''}What they depend on comes along.</span>}
-                    <Button variant="secondary" onClick={close}>Close</Button>
+                    <Button variant="secondary" onClick={close} disabled={stage === 'starting'}>Close</Button>
                     <Button disabled={picked.length === 0 || stage === 'looking' || stage === 'starting'} loading={stage === 'starting'} onClick={() => void get()}>Get {countOf(picked.length, 'package')}</Button>
                 </>
             )}

@@ -1,9 +1,6 @@
 import { canonicalStatus } from './vocabulary';
-import { ParsedQuery, SearchToken, TokenField, TokenOp } from './types';
-
-const KNOWN_FIELDS: readonly TokenField[] = [
-    'status', 'creator', 'type', 'tag', 'size', 'rating', 'favorite', 'license', 'library',
-];
+import { fieldNamed } from './fields';
+import { ParsedQuery, SearchToken, TokenOp } from './types';
 
 /**
  * Split a raw query into whitespace-separated chunks, keeping quoted spans
@@ -46,15 +43,15 @@ const parseChunk = (chunk: string): SearchToken | null => {
 
     const colon = body.indexOf(':');
     if (colon > 0) {
-        const maybeField = body.slice(0, colon).toLowerCase();
-        if ((KNOWN_FIELDS as readonly string[]).includes(maybeField)) {
+        const field = fieldNamed(body.slice(0, colon));
+        if (field) {
             const value = body.slice(colon + 1).trim();
             if (!value) return null;
-            if (maybeField === 'status') {
+            if (field === 'status') {
                 const status = canonicalStatus(value.toLowerCase());
                 return { field: 'status', op, value: status, raw: `${chunk.slice(0, chunk.indexOf(':'))}:${status}` };
             }
-            return { field: maybeField as TokenField, op, value: value.toLowerCase(), raw: chunk };
+            return { field, op, value: value.toLowerCase(), raw: chunk };
         }
     }
 

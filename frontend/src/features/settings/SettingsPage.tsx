@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { AppWindow, EyeOff, HardDrive, Info, Keyboard, Library, LucideIcon, MonitorSmartphone, Palette, SlidersHorizontal } from 'lucide-react';
 import { useKeybind } from '../../context/KeybindContext';
+import { SettingPlace, useScreenContext } from '../../context/ScreenContext';
 import { useServerContext } from '../../context/ServerContext';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import { LayoutSettings } from '../../hooks/useLayoutSettings';
@@ -17,7 +18,7 @@ import { LibrariesSection } from './sections/LibrariesSection';
 import { PrivacySection } from './sections/PrivacySection';
 import { ShortcutsSection } from './sections/ShortcutsSection';
 import { WebServerSection } from './sections/WebServerSection';
-import { findSettings, SettingEntry, settingEntries } from './settingsIndex';
+import { findSettings, settingEntries } from './settingsIndex';
 
 interface SettingsPageProps {
     layout: LayoutSettings;
@@ -75,10 +76,16 @@ export const SettingsPage = (props: SettingsPageProps) => {
         setQuery('');
         setFoundTitle(null);
     };
-    const pick = ({ section, title }: SettingEntry) => {
+    const pick = ({ section, title }: SettingPlace) => {
         choose(section);
         setFoundTitle(title);
     };
+    const { requestedSetting, requestSetting } = useScreenContext();
+    useEffect(() => {
+        if (!requestedSetting) return;
+        pick(requestedSetting);
+        requestSetting(null);
+    }, [requestedSetting]);
 
     return (
         <main aria-label="Settings" className="flex-1 min-h-0 flex flex-col px-3 md:px-6">

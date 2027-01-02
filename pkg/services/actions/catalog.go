@@ -31,6 +31,7 @@ type Package struct {
 	family       string // "creator.name", lower-cased
 	version      int
 	dependencies []string
+	fileDate     string // RFC 3339
 }
 
 // Offer is where a package can be downloaded.
@@ -54,6 +55,7 @@ type Library struct {
 
 type library struct {
 	models.Library
+	isPaused bool
 	packages []*Package
 	own      []*Package
 	byKey    map[string][]*Package
@@ -67,6 +69,8 @@ type Catalog struct {
 	byPath    map[string]*Package
 	// offers are packages that can be downloaded, by family.
 	offers map[string][]*Package
+	own    own
+	online OnlineKnowledge
 }
 
 // NewCatalog indexes the libraries. Offers may be empty.
@@ -117,7 +121,7 @@ func fromFile(file models.VarPackage, libraryPath string) *Package {
 		Path: file.FilePath, Library: libraryPath, FileName: enabledName(file.FileName),
 		Creator: file.Meta.Creator, Name: file.Meta.PackageName, Version: file.Meta.Version,
 		Type: file.Type, LicenseType: file.LicenseType, Size: file.Size,
-		IsEnabled: file.IsEnabled, IsCorrupt: file.IsCorrupt,
+		IsEnabled: file.IsEnabled, IsCorrupt: file.IsCorrupt, fileDate: file.CreationDate,
 	}
 	declared := make([]string, 0, len(file.Meta.Dependencies))
 	for id := range file.Meta.Dependencies {

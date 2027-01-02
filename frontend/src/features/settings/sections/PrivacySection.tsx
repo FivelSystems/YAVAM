@@ -33,7 +33,7 @@ export const PrivacySection = ({ privacy }: { privacy: PrivacySettings }) => {
             <SettingSection title="Online">
                 <SettingToggle
                     title="Look for packages online"
-                    note="For Discover and missing dependencies. The VaM Hub sees what you search for and the names of packages YAVAM looks up. Your other devices can use it while it is on."
+                    note="For Discover, missing dependencies, Cleanup and the “Taken down” label. The VaM Hub sees what you search for and the names of packages YAVAM looks up. About once a day those are the packages in your libraries that it lists itself. Your other devices can use it while it is on."
                     checked={isOnline === true}
                     onChange={next => void switchOnline(next)}
                 />

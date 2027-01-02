@@ -10,8 +10,9 @@ import { ActionMode, PlanCopy, PlannedPackage, PlanRow } from '../../../services
 import { countOf } from '../../../utils/countOf';
 import { formatBytes } from '../../../utils/format';
 import { CardPrivacy } from '../../library/components/card/cardTypes';
+import { OwnFileRows } from '../../own-files/OwnFileRows';
 import { modeLabel, MODES, REASONS, shownPlanName } from '../actionWords';
-import { countUsersLeft, hasSeveralCopies, isRunning, usersLeft } from '../planRows';
+import { countUsersLeft, hasSeveralCopies, isRunning, ownUseOf, usersLeft } from '../planRows';
 import { PlanPicture } from './PlanPicture';
 
 interface PackageInfoProps {
@@ -35,16 +36,19 @@ export const PackageInfo = ({ row, sharedBy, anchor, trigger, mode, privacy, onT
     const triggerRef = useMemo(() => ({ current: trigger }), [trigger]);
     const name = shownPlanName(row.package, privacy);
     const left = usersLeft(row);
-    const users = left.length > 0 ? left : sharedBy;
+    const ownUse = ownUseOf(row);
+    const users = left.length > 0 ? left : ownUse ? [] : sharedBy;
     const total = left.length > 0 ? countUsersLeft(row) : users.length;
     const picksCopies = hasSeveralCopies(row);
     const isOn = isRunning(row);
     const they = total === 1 ? 'This package' : `These ${total.toLocaleString()} packages`;
+    const needing = [total > 0 && they.toLowerCase(), ownUse && 'your own files'].filter(Boolean).join(' and ');
+    const isOneNeeding = total === 1 && !ownUse;
 
-    const explanation = users.length === 0 ? `${formatBytes(row.package.size, 1)} each`
-        : left.length === 0 ? `${they} in this list ${total === 1 ? 'depends' : 'depend'} on it`
-        : isOn ? `${they} will stop working properly without it`
-        : `Not included, because ${total === 1 ? 'this package depends' : `these ${total.toLocaleString()} packages depend`} on it`;
+    const explanation = users.length === 0 && !ownUse ? `${formatBytes(row.package.size, 1)} each`
+        : left.length === 0 && !ownUse ? `${they} in this list ${total === 1 ? 'depends' : 'depend'} on it`
+        : isOn ? `${needing.charAt(0).toUpperCase()}${needing.slice(1)} will stop working properly without it`
+        : `Not included, because ${needing} ${isOneNeeding ? 'depends' : 'depend'} on it`;
     const describe = (copy: PlanCopy) => {
         if (copy.state === 'run') return mode === 'download' ? 'Goes into the file' : `Will be ${MODES[mode].done}`;
         if (copy.userCount > 0) return `Used by ${countOf(copy.userCount, 'package')} here`;
@@ -57,6 +61,7 @@ export const PackageInfo = ({ row, sharedBy, anchor, trigger, mode, privacy, onT
                 {!isPhone && <b className="block font-display text-[15px] font-medium text-content [overflow-wrap:anywhere]">{name}</b>}
                 <small className="block text-[13px] leading-[17px] font-medium text-soft">{explanation}</small>
             </div>
+            {ownUse && <div className="px-3 max-h-72 overflow-y-auto custom-scrollbar"><OwnFileRows use={ownUse} privacy={privacy} /></div>}
             {users.length > 0 && (
                 <ul className="grid gap-0.5 max-h-72 overflow-y-auto custom-scrollbar">
                     {users.map(user => (
@@ -73,7 +78,7 @@ export const PackageInfo = ({ row, sharedBy, anchor, trigger, mode, privacy, onT
             )}
             {picksCopies && (
                 <>
-                    {users.length > 0 && <h4 className="px-3 pt-2 text-[13px] text-soft">Copies</h4>}
+                    {(users.length > 0 || ownUse) && <h4 className="px-3 pt-2 text-[13px] text-soft">Copies</h4>}
                     {row.copies.map(copy => {
                         const isCopyOn = copy.state === 'run';
                         return (
@@ -88,7 +93,7 @@ export const PackageInfo = ({ row, sharedBy, anchor, trigger, mode, privacy, onT
                     })}
                 </>
             )}
-            {left.length > 0 && !picksCopies && (
+            {(left.length > 0 || ownUse) && !picksCopies && (
                 <Button variant={isOn ? 'secondary' : 'danger'} className="mx-1 mt-1.5" onClick={() => { onToggle(row); onClose(); }}>{isOn ? 'Leave it out' : `${modeLabel(mode)} it anyway`}</Button>
             )}
         </div>

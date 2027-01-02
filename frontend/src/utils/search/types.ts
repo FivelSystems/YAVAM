@@ -1,4 +1,5 @@
 import { VarPackage } from '../../types';
+import type { FieldName } from './fields';
 
 /**
  * How a token participates in the query.
@@ -11,24 +12,10 @@ import { VarPackage } from '../../types';
 export type TokenOp = 'require' | 'exclude';
 
 /**
- * Every field a token can address. `text` is a bareword (no `field:` prefix)
- * matched as a substring against name/creator/package name.
- *
- * `rating` and `favorite` are backed by the user_metadata store (joined onto each
- * package by family). `license` matches the declared license exactly (see
- * `licenseSlug`).
+ * What a token can address: a field, or `text` for a word without a `field:` prefix, which is
+ * looked for in the file name, the package name and the creator.
  */
-export type TokenField =
-    | 'text'
-    | 'status'
-    | 'creator'
-    | 'type'
-    | 'tag'
-    | 'size'
-    | 'rating'
-    | 'favorite'
-    | 'license'
-    | 'library';
+export type TokenField = 'text' | FieldName;
 
 export interface SearchToken {
     field: TokenField;

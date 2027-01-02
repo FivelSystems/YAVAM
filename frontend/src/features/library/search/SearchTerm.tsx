@@ -9,14 +9,14 @@ const INPUT_WIDTH_PX = { desktop: 120, phone: 44 };
 
 /** Shared with the filter panel, so a picked option looks like its term in the bar. */
 export const termTone = (isExcluded: boolean) =>
-    isExcluded ? 'bg-danger/15 text-danger border-danger/40' : 'bg-accent/30 text-accent-text border-accent/50';
+    isExcluded ? 'bg-[color-mix(in_srgb,var(--danger)_15%,var(--surface))] text-danger border-danger/60' : 'bg-gloss text-accent-ink border-transparent shadow-gloss';
 
 const termShape = 'h-8 md:h-7 shrink-0 inline-flex items-center rounded-lg border text-xs font-bold whitespace-nowrap';
 const valueOf = (token: SearchToken) => token.raw.slice(token.raw.indexOf(':') + 1);
 
 const TermText = ({ token }: { token: SearchToken }) => (
     <>
-        <span className="opacity-70">{token.op === 'exclude' && '−'}{token.field}:</span>
+        <span className="font-semibold">{token.op === 'exclude' && '−'}{token.field}:</span>
         <span className="max-w-[12rem] truncate">{valueOf(token)}</span>
     </>
 );
@@ -89,6 +89,7 @@ export const useFoldedCount = (terms: SearchToken[], isPhone: boolean, isTyping:
 
             const newestFirst = [...termWidths].reverse();
             let used = foldedWidth + newestFirst[0];
+            if (used > room && termWidths.length > 1) return setFoldedCount(termWidths.length);
             let shown = 1;
             while (shown < newestFirst.length && used + newestFirst[shown] <= room) used += newestFirst[shown++];
             setFoldedCount(termWidths.length - shown);

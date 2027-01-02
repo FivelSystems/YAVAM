@@ -1,24 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { ErrorBanner, NoLibrariesNotice } from './LibraryStatusNotices';
-
-describe('NoLibrariesNotice', () => {
-    it('offers to add a library where the app can', () => {
-        const onAddLibrary = vi.fn();
-        render(<NoLibrariesNotice onAddLibrary={onAddLibrary} />);
-
-        fireEvent.click(screen.getByRole('button', { name: /add library/i }));
-
-        expect(onAddLibrary).toHaveBeenCalledTimes(1);
-    });
-
-    it('only points to the host where a library cannot be added', () => {
-        render(<NoLibrariesNotice />);
-
-        expect(screen.queryByRole('button')).toBeNull();
-        expect(screen.getByText(/ask whoever runs YAVAM/i)).toBeTruthy();
-    });
-});
+import { ErrorBanner } from './LibraryStatusNotices';
 
 describe('ErrorBanner', () => {
     it('retries from the banner', () => {

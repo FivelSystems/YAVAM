@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
-import clsx from 'clsx';
-import { Archive, Download, LucideIcon, Moon, MoreHorizontal, PocketKnife, Power, Trash2, X } from 'lucide-react';
+import { Archive, Download, Moon, PocketKnife, Power, Trash2 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { useFilterContext } from '../../context/FilterContext';
 import { useLibraryContext } from '../../context/LibraryContext';
@@ -9,27 +8,12 @@ import { useSelectionContext } from '../../context/SelectionContext';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import { useLibraryAccess } from '../../hooks/useLibraryAccess';
 import { isHost } from '../../services/host';
-import { formatBytes } from '../../utils/format';
 import { usePocket } from '../pocket/PocketContext';
 import { CardPrivacy } from './components/card/cardTypes';
 import { PackageThumbnail } from './components/PackageThumbnail';
+import { BarIcon, FAN_PICTURE, FAN_SIZE, SelectionBarFrame } from './components/SelectionBarFrame';
 
-const FAN_SIZE = 3;
-
-interface BarIconProps {
-    label: string;
-    Icon: LucideIcon;
-    onClick: (e: React.MouseEvent) => void;
-    className?: string;
-}
-
-const BarIcon = ({ label, Icon, onClick, className }: BarIconProps) => (
-    <button aria-label={label} title={label} onClick={onClick} className={clsx('w-10 h-10 shrink-0 grid place-items-center rounded-full hover:bg-content/10', className ?? 'text-soft hover:text-content')}>
-        <Icon size={18} />
-    </button>
-);
-
-/** What can be done with the picked packages. Sits above the page numbers, so it never covers a card. */
+/** What can be done with the picked packages of the library. */
 export const SelectionBar = ({ privacy }: { privacy: CardPrivacy }) => {
     const { packages } = usePackageContext();
     const { filteredPkgs, itemsPerPage } = useFilterContext();
@@ -53,15 +37,14 @@ export const SelectionBar = ({ privacy }: { privacy: CardPrivacy }) => {
     };
 
     return (
-        <div role="toolbar" aria-label="Selected packages" className="mx-auto max-w-full flex items-center gap-2 max-md:gap-1 py-2 pl-4 pr-2.5 rounded-3xl bg-float shadow-floating playful:animate-pop">
-            <span aria-hidden="true" className="hidden min-[900px]:flex -space-x-5">
-                {selected.slice(-FAN_SIZE).map(pkg => <PackageThumbnail key={pkg.filePath} pkg={pkg} privacy={privacy} className="w-10 h-10 rounded-md border-2 border-edge" />)}
-            </span>
-            <span className="mr-1 whitespace-nowrap">
-                <b className="block font-display text-[15px] leading-5 font-semibold">{selected.length.toLocaleString()}<span className="max-md:hidden"> selected</span></b>
-                <small className="block text-xs text-soft">{formatBytes(selected.reduce((sum, pkg) => sum + pkg.size, 0), 1)}</small>
-            </span>
-            {canSelectMore && <Button variant="ghost" size="sm" onClick={selectAllPage} className="hidden min-[1100px]:inline-flex">Select the page</Button>}
+        <SelectionBarFrame
+            selected={selected}
+            fan={selected.slice(-FAN_SIZE).map(pkg => <PackageThumbnail key={pkg.filePath} pkg={pkg} privacy={privacy} className={FAN_PICTURE} />)}
+            onSelectPage={canSelectMore ? selectAllPage : undefined}
+            onShowMenu={showMenu}
+            onClear={clearSelection}
+            trailing={editable.length > 0 && <BarIcon label={`Delete ${editable.length}…`} Icon={Trash2} onClick={() => act('delete', editable)} className="text-danger" />}
+        >
             {(editable.length > 0 || canSave) && <Button aria-label="Add to pocket" title={isPhone ? 'Add to pocket' : undefined} onClick={putInPocket} className="max-md:px-3" icon={<PocketKnife size={17} />}><span className="max-md:hidden">Add to pocket</span></Button>}
             {disabled.length > 0 && (
                 <Button variant="secondary" aria-label={`Enable ${disabled.length}…`} onClick={() => act('enable', disabled)} className="text-go max-md:hidden" icon={<Power size={16} />}>
@@ -74,9 +57,6 @@ export const SelectionBar = ({ privacy }: { privacy: CardPrivacy }) => {
                 </Button>
             )}
             {canSave && <BarIcon label={isHost() ? 'Save as ZIP…' : 'Download…'} Icon={isHost() ? Archive : Download} onClick={() => act('download', selected)} />}
-            <BarIcon label="More actions for the selection" Icon={MoreHorizontal} onClick={showMenu} />
-            {editable.length > 0 && <BarIcon label={`Delete ${editable.length}…`} Icon={Trash2} onClick={() => act('delete', editable)} className="text-danger" />}
-            <BarIcon label="Clear selection" Icon={X} onClick={clearSelection} />
-        </div>
+        </SelectionBarFrame>
     );
 };

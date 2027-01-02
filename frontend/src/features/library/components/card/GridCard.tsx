@@ -8,6 +8,7 @@ import { CardSticker } from './CardSticker';
 import { CardTick } from './CardTick';
 import { CardBodyProps } from './cardTypes';
 import { RatingBadge } from './RatingBadge';
+import { TakenDownMark } from './TakenDownMark';
 
 /** A square picture with its name below it. */
 export const GridCard = ({ pkg, source, revealClassName, isOpen, isChecked, isSelecting, isHighlighted, onToggleSelected, onOpenActionSheet, ...rest }: CardBodyProps) => (
@@ -20,7 +21,7 @@ export const GridCard = ({ pkg, source, revealClassName, isOpen, isChecked, isSe
             </div>
             <span className={clsx('absolute inset-0 rounded-[inherit] pointer-events-none bg-sheen', isChecked && 'bg-accent/20')} />
             {onToggleSelected && (
-                <CardTick pkg={pkg} isChecked={isChecked} isSelecting={isSelecting} onToggleSelected={onToggleSelected} className={clsx('absolute z-10 top-2.5 left-2.5', !isSelecting && 'max-md:hidden')} />
+                <CardTick isChecked={isChecked} isSelecting={isSelecting} onToggle={() => onToggleSelected(pkg)} className={clsx('absolute z-10 top-2.5 left-2.5', !isSelecting && 'max-md:hidden')} />
             )}
             <button
                 onClick={e => { e.stopPropagation(); onOpenActionSheet(pkg); }}
@@ -34,6 +35,7 @@ export const GridCard = ({ pkg, source, revealClassName, isOpen, isChecked, isSe
             {!isSelecting && <CardQuickActions pkg={pkg} {...rest} />}
         </div>
         <CardCaption pkg={pkg} hidePackageNames={rest.hidePackageNames} hideCreatorNames={rest.hideCreatorNames}>
+            <TakenDownMark pkg={pkg} />
             <RatingBadge pkg={pkg} onRate={rest.onRate} onToggleFavorite={rest.onToggleFavorite} />
         </CardCaption>
     </>

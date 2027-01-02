@@ -36,12 +36,12 @@ export const Toggle = ({
         : (checked ? "translate-x-6" : "translate-x-1");
 
     return (
-        <div className={clsx("flex items-center justify-between gap-4", disabled && "opacity-50 pointer-events-none")}>
+        <div className={clsx("min-w-0 flex items-center justify-between gap-4", disabled && "opacity-50 pointer-events-none")}>
             {(icon || label || description) && (
                 <div className="flex-1 flex items-center gap-2 min-w-0">
                     {icon && <span className="shrink-0 flex items-center">{icon}</span>}
                     <div className="min-w-0">
-                        {label && <h4 className={clsx("text-sm font-medium truncate", checked ? "text-content" : "text-soft")}>{label}</h4>}
+                        {label && <h4 className={clsx("text-sm font-medium", checked ? "text-content" : "text-soft")}>{label}</h4>}
                         {description && <p className="text-xs text-muted">{description}</p>}
                     </div>
                 </div>
@@ -54,7 +54,7 @@ export const Toggle = ({
                 aria-label={ariaLabel}
                 onClick={() => !disabled && onChange(!checked)}
                 className={clsx(
-                    "relative inline-flex items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
+                    "relative shrink-0 inline-flex items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
                     dims,
                     (checked ? baseColor : "bg-unset"),
                     variant === 'danger' ? "focus-visible:ring-danger" : "focus-visible:ring-content"

@@ -1,6 +1,8 @@
 import { ReactNode, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Check, ChevronLeft, ChevronRight, Lock, Minus, Plus } from 'lucide-react';
+import { TILE_CARD } from '../../../components/ui/TileWall';
+import { TONE_FILL } from '../../../components/ui/toneStyle';
 import { PlannedPackage, PlanRow } from '../../../services/actions';
 import { countDependencies, shownPlanName } from '../actionWords';
 import { Family, isAlreadyThere, isRunning, usersLeft } from '../planRows';
@@ -27,7 +29,7 @@ interface JoinLook {
     isPressed?: boolean | 'mixed';
 }
 
-const FILLED = 'border-2 border-white text-status-ink bg-[linear-gradient(color-mix(in_srgb,var(--tone)_78%,white),var(--tone))]';
+const FILLED = clsx('border-2 border-white', TONE_FILL);
 const PLAIN = 'bg-content text-inverse';
 
 /** A picked package with everything it depends on beside it. */
@@ -73,7 +75,7 @@ export const FamilyCard = ({ family: { root, dependencies }, isFolded, onFold, p
                 title={foldLabel}
                 className={clsx(
                     'absolute z-[3] top-1.5 right-1.5 flex items-center gap-0.5 h-6 pl-2 pr-1 rounded-md border-2 font-display text-xs font-semibold shadow-sticker rotate-[4deg] max-md:pl-1 max-md:pr-0 max-md:text-[11px] transition-transform duration-300 ease-spring hover:-rotate-3 hover:scale-110',
-                    running > 0 && !isAllThere ? 'border-white text-status-ink bg-[var(--tone)]' : 'border-soft bg-float text-content',
+                    running > 0 && !isAllThere ? 'border-white text-[var(--tone-ink)] bg-[var(--tone)]' : 'border-soft bg-float text-content',
                     root.missing > 0 && '!border-warning',
                 )}
             >
@@ -102,7 +104,7 @@ export const FamilyCard = ({ family: { root, dependencies }, isFolded, onFold, p
     const shown = showsAll || dependencies.length <= perLine ? dependencies : dependencies.slice(0, perLine - 1);
     const viaOf = (row: PlanRow) => (row.parent !== root.key && !root.needs.includes(row.key) ? `via ${nameOfRow(row.parent)}` : undefined);
     return (
-        <div className="grid gap-x-[var(--gap)] gap-y-3 -m-1.5 p-1.5 rounded-2xl bg-content/5 shadow-[inset_0_1.5px_0_rgb(255_255_255_/_.09)]" style={{ gridTemplateColumns: `repeat(${across + 1}, minmax(0, 1fr))` }}>
+        <div className={TILE_CARD} style={{ gridTemplateColumns: `repeat(${across + 1}, minmax(0, 1fr))` }}>
             {own}
             <div className="col-start-2 -col-end-1 grid gap-x-[var(--gap)] gap-y-3" style={{ gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))` }}>
                 {shown.map(row => {

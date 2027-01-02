@@ -133,13 +133,20 @@ export const useLibrary = ({ notifyError }: UseLibraryOptions = {}) => {
         () => hostApp().ReorderConfiguredLibraries(order),
     ), [tryOnHost]);
 
+    /** Reads the list again after a library got another folder, and stays with it if it is the open one. */
+    const followLibrary = useCallback(async (from: string, to: string) => {
+        const wasOpen = isSamePath(latest.current.rememberedPath, from);
+        const { libraries: next } = await fetchLibraries();
+        lastLoad.current++;
+        const moved = next.find(library => isSamePath(library.path, to));
+        showLibraries(next, wasOpen && moved ? moved.path : undefined);
+    }, [showLibraries]);
+
     /** Makes the library read another folder. Rejects with the host's reason. */
     const moveLibrary = useCallback(async (from: string, to: string) => {
         await hostApp().MoveLibrary(from, to);
-        const { libraries: next } = await fetchLibraries();
-        lastLoad.current++;
-        showLibraries(next, isSamePath(latest.current.rememberedPath, from) ? to : undefined);
-    }, [showLibraries]);
+        await followLibrary(from, to);
+    }, [followLibrary]);
 
     const nameOf = useCallback((path: string) =>
         librarySettings.find(library => isSamePath(library.path, path))?.label || libraryName(path), [librarySettings]);
@@ -166,6 +173,7 @@ export const useLibrary = ({ notifyError }: UseLibraryOptions = {}) => {
         removeLibrary,
         reorderLibraries,
         moveLibrary,
+        followLibrary,
         nameOf,
         libraryOf,
         ...shownTogether,

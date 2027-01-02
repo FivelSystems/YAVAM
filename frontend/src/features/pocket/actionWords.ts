@@ -2,8 +2,9 @@ import { Archive, Download, FolderInput, LucideIcon, Moon, Power, Trash2 } from 
 import { ActionMode, CopyReason, PlannedPackage, PlanRow } from '../../services/actions';
 import { isHost } from '../../services/host';
 import { countOf } from '../../utils/countOf';
+import { listed } from '../../utils/listed';
 import { NamePrivacy } from '../../utils/shownName';
-import { isRunning, runningCopies, usersLeft } from './planRows';
+import { isRunning, ownUseOf, runningCopies, usersLeft } from './planRows';
 
 interface ModeWords {
     label: string;
@@ -35,11 +36,14 @@ export const REASONS: Record<CopyReason, string> = {
     skipped: 'Skipped by you',
     used: 'Used by others',
     'not-permitted': 'Not allowed here',
+    'adding-paused': 'Adding is paused here',
     'from-creator': 'Get it from its creator',
+    'not-offered': 'Not on the VaM Hub at no cost right now',
+    'own-files': 'Used by your own files',
+    'own-files-unread': 'Your own files are not read yet',
 };
 
 export const countDependencies = (count: number) => `${count.toLocaleString()} ${count === 1 ? 'dependency' : 'dependencies'}`;
-export const listed = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 
 type Named = Pick<PlannedPackage, 'packageName'> & { fileName?: string };
 export const shownPlanName = (pkg: Named, { hidePackageNames }: NamePrivacy) => (hidePackageNames ? 'Hidden name' : pkg.packageName || pkg.fileName || '');
@@ -49,8 +53,9 @@ export function describePlan(mode: ActionMode, rows: PlanRow[], nameOf: (library
     const running = rows.filter(isRunning);
     const picked = rows.filter(({ parent }) => !parent);
     if (running.length === 0) {
-        return picked.some(row => usersLeft(row).length > 0)
-            ? `Nothing to ${MODES[mode].label.toLowerCase()}: other packages depend on ${picked.length === 1 ? 'it' : 'these'}.`
+        const users = [picked.some(row => usersLeft(row).length > 0) && 'other packages', picked.some(ownUseOf) && 'your own files'].filter(Boolean).join(' and ');
+        return users
+            ? `Nothing to ${MODES[mode].label.toLowerCase()}: ${users} depend on ${picked.length === 1 ? 'it' : 'these'}.`
             : 'Nothing would change with these choices.';
     }
     const extra = running.filter(({ parent }) => parent).length;

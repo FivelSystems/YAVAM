@@ -1,20 +1,25 @@
 import { createContext, FC, ReactNode, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { useToasts } from '../../context/ToastContext';
 import { ActionMode } from '../../services/actions';
-import { VarPackage } from '../../types';
+import { CleanupReason, VarPackage } from '../../types';
 import { countOf } from '../../utils/countOf';
 import { addContent, Content, contentId, countContent, readPocket, removeContent, savePocket } from './pocketContent';
 
 const TOAST_ID = 'pocket';
 
+export interface ActionOptions {
+    includesDependencies?: boolean;
+    /** Why Cleanup suggested deleting these paths. */
+    cleanup?: Record<string, CleanupReason>;
+}
+
 /** What the action window was opened for. */
-export interface OpenAction {
+export interface OpenAction extends ActionOptions {
     /** Packages put aside earlier are never pulled into a new action, so it does not always work on the pocket. */
     isPocket: boolean;
     content: Content;
     /** Null asks what to do first. */
     mode: ActionMode | null;
-    includesDependencies?: boolean;
 }
 
 interface PocketContextType {
@@ -30,8 +35,8 @@ interface PocketContextType {
     openAction: OpenAction | null;
     openPocket: (mode?: ActionMode) => void;
     /** Opens the window for a bulk action on these packages. Nothing happens before it is confirmed there. */
-    act: (mode: ActionMode, packages: VarPackage[], options?: { includesDependencies?: boolean }) => void;
-    actOn: (mode: ActionMode, content: Content, options?: { includesDependencies?: boolean }) => void;
+    act: (mode: ActionMode, packages: VarPackage[], options?: ActionOptions) => void;
+    actOn: (mode: ActionMode, content: Content, options?: ActionOptions) => void;
     closeAction: () => void;
 }
 
@@ -57,11 +62,11 @@ export const PocketProvider: FC<{ children: ReactNode }> = ({ children }) => {
         setOpenAction({ isPocket: true, content: latest.current, mode: mode ?? null });
     }, [removeToast]);
 
-    const actOn = useCallback((mode: ActionMode, content: Content, { includesDependencies }: { includesDependencies?: boolean } = {}) => {
+    const actOn = useCallback((mode: ActionMode, content: Content, options: ActionOptions = {}) => {
         if (content.length === 0) return;
         removeToast(TOAST_ID);
         const isPocket = content.length === latest.current.length && removeContent(content, latest.current).length === 0;
-        setOpenAction({ isPocket, content, mode, includesDependencies });
+        setOpenAction({ ...options, isPocket, content, mode });
     }, [removeToast]);
 
     const addKeysToPocket = useCallback((content: Content) => {

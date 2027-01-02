@@ -1,3 +1,5 @@
+import type { TakenDown } from './services/takenDown';
+
 export type ScanPhase = 'discovered' | 'scanned' | 'analyzed';
 
 export interface VarPackage {
@@ -25,7 +27,12 @@ export interface VarPackage {
     tags?: string[];
     isCorrupt?: boolean;
     /** No enabled package depends on this one, so removing it breaks nothing. */
+    /** No package in any library depends on it. */
     isRemovable?: boolean;
+    /** Set for packages that the user's own files use. */
+    isUsedByOwnFiles?: boolean;
+    /** Set if no online source has this version or a newer one any more. */
+    takenDown?: TakenDown;
     /** User rating 0–5 (0 = unrated), version-agnostic, keyed by family in the DB. */
     rating?: number;
     /** User favourite flag, version-agnostic, keyed by family in the DB. */
@@ -41,6 +48,9 @@ export interface VarPackage {
 }
 
 /** A folder of packages and what its owner decided about it. */
+/** What the folder of a library is to the game, if the game loads nothing from it. */
+export type LibraryPause = 'game' | 'content' | 'above';
+
 export interface Library {
     path: string;
     /** Empty shows the folder's name. */
@@ -59,19 +69,16 @@ export interface Library {
     lastScannedAt: number;
     /** On other devices: false until a locked library is unlocked there. */
     isOpen?: boolean;
+    /** Set while nothing can be added. */
+    pause?: LibraryPause | '';
+    /** There is an AddonPackages folder to switch to. */
+    canSwitch?: boolean;
 }
 
 /** Why Cleanup suggested removing a file. */
-export type CleanupKind = 'duplicate' | 'obsolete' | 'corrupt';
-
-/** One confirmed removal, with what it was based on so the backend can verify it again. */
-export interface CleanupItem {
-    filePath: string;
-    kind: CleanupKind;
-    size: number;
-    /** The identical copy or newer version that stays. Empty when none does. */
-    keeperPath: string;
-}
+export type CleanupKind = 'duplicate' | 'obsolete' | 'corrupt' | 'online';
+/** What a deletion is verified against. Needed packages are checked like `online`, but may go although others depend on them. */
+export type CleanupReason = CleanupKind | 'online-needed';
 
 /** Where a dependency/dependent lives, for cross-library jump from the panel. */
 export interface DependencyLocation {

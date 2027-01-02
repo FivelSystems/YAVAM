@@ -2,10 +2,15 @@ import { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { VarPackage, PackageAnalysis, ScanStageProgress, ScanStages, ScanEvent, ScanReason, ScanReport } from '../types';
 import { IDLE_SLOTS, ScanSlots } from '../utils/slotLedger';
 import { fetchWithAuth } from '../services/api';
-import { onHostEvent } from '../services/host';
+import { isHost, onHostEvent } from '../services/host';
 import { fetchKnownPackages } from '../services/libraries';
 import { waitForEventStream } from '../services/wails-polyfill';
 import { isSamePath, normalizePath } from '../utils/normalizePath';
+
+/** How long a browser waits for a further scan event once the server has answered that the scan is over. */
+const LATE_EVENT_MS = 3000;
+
+const wait = (ms: number) => new Promise<void>(resolve => { setTimeout(resolve, ms); });
 
 const EMPTY_STAGES: ScanStages = {
     discovery: { current: 0, total: 0, done: false },
@@ -189,7 +194,11 @@ export const usePackages = (activeLibraryPath: string, { canScan = true }: UsePa
         setScanReport(isScanning ? { id: currentId, library: activeLibraryPath, reason, state: 'running', isFirst: true, total: 0, added: 0, removed: 0, corrupt: 0 } : null);
         const finishReport = (result: Partial<ScanReport>) =>
             setScanReport(previous => (previous?.id === currentId ? { ...previous, ...result } : previous));
+        let hasEnded = false;
+        let lastEventAt = 0;
         const failScan = (error: string) => {
+            if (hasEnded) return;
+            hasEnded = true;
             console.error('Library scan failed:', error);
             setScanError(error);
             finishReport({ state: 'failed', error });
@@ -198,6 +207,42 @@ export const usePackages = (activeLibraryPath: string, { canScan = true }: UsePa
         const wasCorruptById = new Map<string, boolean>();
         const seenIds = new Set<string>();
         const corruptIds = new Set<string>();
+        const countChanges = (): Partial<ScanReport> => {
+            const isFirst = wasCorruptById.size === 0;
+            return {
+                isFirst,
+                total: seenIds.size,
+                added: isFirst ? 0 : [...seenIds].filter(id => !wasCorruptById.has(id)).length,
+                removed: seenIds.size === 0 ? 0 : [...wasCorruptById.keys()].filter(id => !seenIds.has(id)).length,
+                corrupt: [...corruptIds].filter(id => !wasCorruptById.get(id)).length,
+            };
+        };
+        /** A slow connection loses events, and another scan can end this one without any, so the server's answer also ends it. */
+        const endWithoutEvents = async (response: Response) => {
+            lastEventAt = Date.now();
+            while (!hasEnded && Date.now() - lastEventAt < LATE_EVENT_MS) await wait(LATE_EVENT_MS - (Date.now() - lastEventAt));
+            if (hasEnded || scanSessionId.current !== currentId || !loadingRef.current) return;
+            const wasStopped = !(await response.text()).trim();
+            const current = await fetchKnownPackages(activeLibraryPath);
+            if (hasEnded || scanSessionId.current !== currentId) return;
+            hasEnded = true;
+            // Whatever still arrives is older than this list.
+            scanSessionId.current++;
+            setPackages(shown => keepUnchanged(shown, current));
+            setAvailableTags(collectTags(current));
+            if (!wasStopped) {
+                seenIds.clear();
+                corruptIds.clear();
+                current.forEach(({ filePath, isCorrupt }) => {
+                    seenIds.add(scanIdentity(filePath));
+                    if (isCorrupt) corruptIds.add(scanIdentity(filePath));
+                });
+                const done = { current: current.length, total: current.length, done: true };
+                setScanStages({ discovery: done, scanning: done, analyzing: done });
+            }
+            finishReport(wasStopped ? { state: 'stopped' } : { state: 'done', ...countChanges() });
+            setLoading(false);
+        };
         knownPathsRef.current.clear();
         seenThisScanRef.current.clear();
         cacheSeededRef.current = false;
@@ -256,6 +301,7 @@ export const usePackages = (activeLibraryPath: string, { canScan = true }: UsePa
                 // @ts-ignore
                 window.runtime.EventsOn(eventName, (event: ScanEvent<T>) => {
                     if (event?.libraryPath !== currentScanPath) return;
+                    lastEventAt = Date.now();
                     handler(event.payload);
                 });
             };
@@ -356,9 +402,12 @@ export const usePackages = (activeLibraryPath: string, { canScan = true }: UsePa
             // so the full ordered set appears at once. Arrival order is irrelevant:
             // slots come from sorting the whole set.
             const releaseGridWhenEnumerated = () => {
-                if (!isGridHeld) return;
                 const isTotalKnown = enumerationTotal > 0 || isEnumerationDone;
-                if (!isTotalKnown || enumeratedPaths.size < enumerationTotal) return;
+                if (isTotalKnown && enumeratedPaths.size >= enumerationTotal) releaseGrid();
+            };
+
+            const releaseGrid = () => {
+                if (!isGridHeld) return;
                 isGridHeld = false;
                 hasPlacedEmptySnapshot = enumeratedPaths.size === 0;
                 if (flushTimer) clearTimeout(flushTimer);
@@ -438,12 +487,16 @@ export const usePackages = (activeLibraryPath: string, { canScan = true }: UsePa
                     enumerationTotal = sp.total;
                     isEnumerationDone = sp.done;
                     releaseGridWhenEnumerated();
+                } else if (!isHost() && sp.current > 0) {
+                    // The stream keeps its order, so a file not seen by now was lost on the way.
+                    releaseGrid();
                 }
             });
 
             // Scan complete
             onLibraryEvent<boolean>('scan:complete', () => {
                 if (scanSessionId.current !== currentId) return;
+                hasEnded = true;
                 if (flushTimer) clearTimeout(flushTimer);
                 batchFlush();
 
@@ -460,15 +513,7 @@ export const usePackages = (activeLibraryPath: string, { canScan = true }: UsePa
                     setTimeout(() => setAvailableTags(collectTags(reconciled)), 0);
                     return reconciled;
                 });
-                const isFirst = wasCorruptById.size === 0;
-                finishReport({
-                    state: 'done',
-                    isFirst,
-                    total: seenIds.size,
-                    added: isFirst ? 0 : [...seenIds].filter(id => !wasCorruptById.has(id)).length,
-                    removed: seenIds.size === 0 ? 0 : [...wasCorruptById.keys()].filter(id => !seenIds.has(id)).length,
-                    corrupt: [...corruptIds].filter(id => !wasCorruptById.get(id)).length,
-                });
+                finishReport({ state: 'done', ...countChanges() });
                 setLoading(false);
             });
 
@@ -499,10 +544,15 @@ export const usePackages = (activeLibraryPath: string, { canScan = true }: UsePa
             await waitForEventStream();
             if (controller.signal.aborted || scanSessionId.current !== currentId) return;
             try {
-                await fetchWithAuth(
+                const response = await fetchWithAuth(
                     `/api/packages?path=${encodeURIComponent(activeLibraryPath)}&_t=${Date.now()}`,
                     { signal: controller.signal }
                 );
+                if (!response.ok) {
+                    const answer = await response.json().catch(() => null);
+                    throw new Error(answer?.message || `HTTP ${response.status}`);
+                }
+                await endWithoutEvents(response);
             } catch (e: any) {
                 // AbortError = we cancelled on purpose; don't clear loading here since
                 // cancelScan() already handles state via resetLoading.
@@ -513,25 +563,27 @@ export const usePackages = (activeLibraryPath: string, { canScan = true }: UsePa
         }
     }, [activeLibraryPath, cancelScan]);
 
-    // A bulk action or another device changed files of the open library.
-    useEffect(() => {
-        if (!activeLibraryPath) return;
-        let isActive = true;
-        const stopListening = onHostEvent<ScanEvent<unknown>>('library:changed', async event => {
-            if (loadingRef.current || !isSamePath(event?.libraryPath ?? '', activeLibraryPath)) return;
-            const session = scanSessionId.current;
-            try {
-                const current = await fetchKnownPackages(activeLibraryPath);
-                if (isActive && session === scanSessionId.current) setPackages(shown => keepUnchanged(shown, current));
-            } catch (error) {
-                console.error('Could not list the packages again:', error);
+    /** Gets the list again without reading the folder. Resolves to whether it worked; a running scan brings it up to date anyway. */
+    const reloadList = useCallback(async (): Promise<boolean> => {
+        if (!activeLibraryPath || loadingRef.current) return true;
+        const session = scanSessionId.current;
+        try {
+            const current = await fetchKnownPackages(activeLibraryPath);
+            if (session === scanSessionId.current) {
+                setPackages(shown => keepUnchanged(shown, current));
+                setScanError(null);
             }
-        });
-        return () => {
-            isActive = false;
-            stopListening();
-        };
+            return true;
+        } catch (error) {
+            console.error('Could not list the packages again:', error);
+            return false;
+        }
     }, [activeLibraryPath]);
+
+    // A bulk action or another device changed files of the open library.
+    useEffect(() => onHostEvent<ScanEvent<unknown>>('library:changed', event => {
+        if (isSamePath(event?.libraryPath ?? '', activeLibraryPath)) void reloadList();
+    }), [activeLibraryPath, reloadList]);
 
     // Cleanup listeners on unmount
     useEffect(() => {
@@ -587,6 +639,7 @@ export const usePackages = (activeLibraryPath: string, { canScan = true }: UsePa
         setScanStages,
         scanReport,
         scanPackages,
+        reloadList,
         cancelScan,
         prioritizePackages,
         prioritizePackage,

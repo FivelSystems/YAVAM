@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { MonitorSmartphone } from 'lucide-react';
+import { MonitorSmartphone, Unplug } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import Modal from '../../../components/ui/Modal';
 import { useToasts } from '../../../context/ToastContext';
@@ -59,7 +59,7 @@ export const DeviceList = () => {
             <Modal
                 isOpen={leaving !== null}
                 onClose={() => setLeaving(null)}
-                title="Disconnect this device?"
+                title="Disconnect this device?" Icon={Unplug} tone="warning"
                 size="sm"
                 footer={
                     <>

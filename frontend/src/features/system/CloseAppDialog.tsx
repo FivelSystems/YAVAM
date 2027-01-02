@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Power } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import { JobLine } from '../jobs/JobsCard';
@@ -42,7 +43,7 @@ export const CloseAppDialog = () => {
         <Modal
             isOpen={isOpen}
             onClose={close}
-            title="Close YAVAM?"
+            title="Close YAVAM?" Icon={Power}
             size="lg"
             footer={
                 <div className="flex flex-wrap justify-end gap-3">

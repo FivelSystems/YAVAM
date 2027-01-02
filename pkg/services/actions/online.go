@@ -130,7 +130,7 @@ func (c *Catalog) UsersMissing(id, libraryPath string) []*User {
 		if len(users) == maxUsersNamed {
 			break
 		}
-		users = append(users, &User{Path: user.Path, Creator: user.Creator, Name: user.Name, Version: user.Version})
+		users = append(users, userOf(user))
 	}
 	return users
 }

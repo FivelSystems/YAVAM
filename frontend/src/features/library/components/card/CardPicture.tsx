@@ -5,7 +5,8 @@ import { getBlurStyle } from '../../utils';
 
 interface CardPictureProps {
     pkg: VarPackage;
-    source?: string;
+    /** Undefined while it loads, null if there is none. */
+    source?: string | null;
     censorThumbnails: boolean;
     blurAmount: number;
     revealClassName?: string;
@@ -17,8 +18,9 @@ export const CardPicture = ({ pkg, source, censorThumbnails, blurAmount, revealC
     if (pkg.isCorrupt) {
         return <span className="w-full h-full grid place-items-center bg-hatch text-danger"><AlertTriangle size={iconSize} /></span>;
     }
-    if (!pkg.hasThumbnail || !source) {
-        return <span className={clsx('w-full h-full grid place-items-center text-muted', pkg.hasThumbnail ? 'bg-raised' : 'bg-hatch')}>{!pkg.hasThumbnail && <Box size={iconSize} className="opacity-60" />}</span>;
+    const hasNone = !pkg.hasThumbnail || source === null;
+    if (hasNone || !source) {
+        return <span className={clsx('w-full h-full grid place-items-center text-muted', hasNone ? 'bg-hatch' : 'bg-raised')}>{hasNone && <Box size={iconSize} className="opacity-60" />}</span>;
     }
     return (
         <img

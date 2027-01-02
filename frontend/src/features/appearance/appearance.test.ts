@@ -1,16 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { applyAppearance, loadAppearance, saveAppearance } from './appearance';
-import { contrast, READABLE_CONTRAST } from './colour';
+import { contrast, mix, READABLE_CONTRAST } from './colour';
 import { fromThemeFile, THEME_FILE_LIMIT_BYTES, toThemeFile } from './themeFile';
 import { BUILT_IN_THEMES, DEFAULT_THEME, surpriseSeeds, Theme } from './themes';
 import { themeVariables } from './themeVariables';
 
-const PANELS = ['--bg', '--surface', '--raised', '--float'];
+const PANELS = ['--bg', '--surface', '--raised', '--float', 'chip'];
 const TEXTS = ['--text', '--text-2', '--text-3', '--accent-text', '--go', '--danger', '--warning', '--duplicate'];
 const FILLS = [['--on-accent', '--accent'], ['--on-accent', '--accent-hi'], ['--on-status', '--go'], ['--on-status', '--danger'], ['--on-status', '--warning'], ['--on-status', '--duplicate'], ['--on-text', '--text']];
 
 const unreadablePairs = (theme: Theme) => {
-    const variables = themeVariables(theme);
+    const colours = themeVariables(theme);
+    const variables: Record<string, string> = { ...colours, chip: mix(colours['--float'], colours['--text'], 0.1) };
     return [...TEXTS.flatMap(text => PANELS.map(panel => [text, panel])), ...FILLS]
         .filter(([text, panel]) => contrast(variables[text], variables[panel]) < READABLE_CONTRAST)
         .map(([text, panel]) => `${text} on ${panel}: ${contrast(variables[text], variables[panel]).toFixed(2)}`);

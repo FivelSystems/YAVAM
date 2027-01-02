@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 
 	"yavam/pkg/utils"
 )
@@ -66,6 +68,32 @@ func (db *DB) MoveLibrary(from, to string) error {
 	)
 }
 
+// FoldersNamed returns the folders with this name, below the top of the library, that
+// hold packages. They are relative to the library, with forward slashes.
+func (db *DB) FoldersNamed(libraryID int64, name string) ([]string, error) {
+	rows, err := db.conn.Query(
+		`SELECT rel_path FROM packages WHERE library_id = ? AND INSTR(LOWER(rel_path), ?) > 0`,
+		libraryID, "/"+strings.ToLower(name)+"/",
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var folders []string
+	for rows.Next() {
+		var relPath string
+		if err := rows.Scan(&relPath); err != nil {
+			return nil, err
+		}
+		parts := strings.Split(relPath, "/")
+		at := slices.IndexFunc(parts[1:], func(part string) bool { return strings.EqualFold(part, name) })
+		if folder := strings.Join(parts[:at+2], "/"); at >= 0 && !slices.Contains(folders, folder) {
+			folders = append(folders, folder)
+		}
+	}
+	return folders, rows.Err()
+}
+
 // MarkLibraryScanned records whether the index of a library is complete.
 func (db *DB) MarkLibraryScanned(libraryID int64, scannedAt int64) error {
 	return db.changeLibrary(`UPDATE libraries SET last_scanned_at = ? WHERE id = ?`, scannedAt, libraryID)
@@ -82,6 +110,12 @@ func (db *DB) SetPackageEnabled(libraryID int64, relPath string, enabled bool) e
 	_, err := db.conn.Exec(
 		`UPDATE packages SET is_enabled = ? WHERE library_id = ? AND rel_path = ?`, enabled, libraryID, relPath,
 	)
+	return err
+}
+
+// ForgetPackagesOf empties the index of a library. Ratings and favourites stay.
+func (db *DB) ForgetPackagesOf(libraryID int64) error {
+	_, err := db.conn.Exec(`DELETE FROM packages WHERE library_id = ?`, libraryID)
 	return err
 }
 

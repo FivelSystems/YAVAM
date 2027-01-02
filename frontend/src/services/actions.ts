@@ -1,9 +1,12 @@
+import { CleanupReason } from '../types';
+import type { TakenDown } from './takenDown';
 import { hostApp, isHost, request } from './host';
+import type { OwnFilesState, OwnUse } from './ownFiles';
 
 export type ActionMode = 'enable' | 'disable' | 'delete' | 'install' | 'download';
 /** `locked` copies cannot take part, `available` ones exist as well but nobody asked to touch them. */
 export type CopyState = 'run' | 'skip' | 'locked' | 'available';
-export type CopyReason = '' | 'already-there' | 'already-enabled' | 'already-disabled' | 'corrupt' | 'skipped' | 'used' | 'not-permitted' | 'from-creator';
+export type CopyReason = '' | 'already-there' | 'already-enabled' | 'already-disabled' | 'corrupt' | 'skipped' | 'used' | 'not-permitted' | 'adding-paused' | 'from-creator' | 'not-offered' | 'own-files' | 'own-files-unread';
 
 export interface PlannedPackage {
     filePath: string;
@@ -37,6 +40,8 @@ export interface PlanCopy {
     /** Packages that still need it. At most fifty are named; `userCount` has them all. */
     users: PackageUser[];
     userCount: number;
+    /** Scenes, looks and presets of the user that would miss it. */
+    ownUse?: OwnUse | null;
     hasTwin: boolean;
 }
 
@@ -66,8 +71,27 @@ export interface Removal {
     broken: PackageUser[];
     brokenCount: number;
     keptForOthers: number;
+    /** Dependencies that stay because not all own files were read. */
+    keptUnread?: number;
+    /** What own files lose: `here` the copy their game loads, `away` the last one they could use. `spare` libraries still have one. */
+    own?: { here: OwnUse | null; away: OwnUse | null; spare: string[] };
     untouched: string[];
     keptTwins: string[];
+    takenDown?: LostOnline[];
+    /** Nobody can say right now if all of it is still online. */
+    isOnlineUnknown?: boolean;
+    /** Libraries that were never read completely, so a copy may be in them. */
+    unreadIn?: string[];
+    /** There are libraries that this device cannot open. */
+    isPartial?: boolean;
+}
+
+/** A package that no online source has any more. */
+export interface LostOnline extends TakenDown {
+    key: string;
+    /** Libraries that keep this version, or else a newer one. Empty if the last copy goes. */
+    staysIn: string[];
+    isNewerThere: boolean;
 }
 
 export interface ActionPlan {
@@ -81,6 +105,7 @@ export interface ActionPlan {
     /** Rows that fit when a download exceeds a limit. */
     fitting: string[];
     removal?: Removal;
+    ownFiles?: OwnFilesState;
 }
 
 export interface ActionRequest {
@@ -95,6 +120,8 @@ export interface ActionRequest {
     includeUsed: boolean;
     /** Single copies switched on or off, by their key. */
     overrides: Record<string, boolean>;
+    /** Why Cleanup suggested some of the paths. The backend verifies it again right before deleting. */
+    cleanup?: Record<string, CleanupReason>;
 }
 
 /** Works out what an action would do right now. Nothing changes. */

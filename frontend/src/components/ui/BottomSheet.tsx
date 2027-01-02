@@ -12,18 +12,10 @@ interface BottomSheetProps {
 
 /**
  * Shell of every mobile bottom sheet: portal, backdrop, drag handle, title,
- * body-scroll lock and Escape/backdrop dismissal. `ActionSheet` and the
+ * and Escape/backdrop dismissal. `ActionSheet` and the
  * pagination jump sheet only differ in the body they put inside.
  */
 export const BottomSheet = ({ isOpen, title, onClose, children }: BottomSheetProps) => {
-    useEffect(() => {
-        if (!isOpen) return;
-        document.body.style.overflow = 'hidden';
-        return () => {
-            document.body.style.overflow = 'unset';
-        };
-    }, [isOpen]);
-
     useEffect(() => {
         const handleEscape = (e: KeyboardEvent) => {
             if (e.key !== 'Escape') return;

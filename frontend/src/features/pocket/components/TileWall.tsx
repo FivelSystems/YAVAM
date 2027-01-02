@@ -1,51 +1,27 @@
-import { CSSProperties, ReactNode, RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { CSSProperties, useMemo } from 'react';
+import { DisabledSticker, PICTURE, TILE_NAME } from '../../../components/ui/PictureTile';
+import { TileWall } from '../../../components/ui/TileWall';
+import { packLines } from '../../../utils/packLines';
 import { PlannedPackage, PlanRow } from '../../../services/actions';
 import { formatBytes } from '../../../utils/format';
 import { useLibraryContext } from '../../../context/LibraryContext';
 import { CardPrivacy } from '../../library/components/card/cardTypes';
 import { shownPlanName } from '../actionWords';
 import { PlanView } from '../useActionPlan';
-import { Family, packLines, usersLeft } from '../planRows';
+import { Family, usersLeft } from '../planRows';
 import { FamilyCard } from './FamilyCard';
-import { DisabledSticker, PackageTile, PICTURE, TakeOutButton, TileProps } from './PackageTile';
+import { PackageTile, TakeOutButton, TileProps } from './PackageTile';
 import { PlanPicture } from './PlanPicture';
 
 /** More tiles than this are only counted. */
 const MAX_TILES = 300;
-const WIDEST = 8;
-const columnsFor = (width: number) => (!width || width >= 820 ? WIDEST : width < 700 ? 4 : 6);
-
-/** Even counts, because a package with its dependencies is most often two or four tiles wide. */
-const useColumns = (box: RefObject<HTMLElement>) => {
-    const [columns, setColumns] = useState(WIDEST);
-    useLayoutEffect(() => {
-        const element = box.current;
-        if (!element) return;
-        const measure = () => setColumns(columnsFor(element.clientWidth));
-        const observer = new ResizeObserver(measure);
-        measure();
-        observer.observe(element);
-        return () => observer.disconnect();
-    }, [box]);
-    return columns;
-};
-
-const Wall = ({ hidden, children }: { hidden: number; children: (columns: number) => ReactNode }) => {
-    const box = useRef<HTMLDivElement>(null);
-    const columns = useColumns(box);
-    return (
-        <div ref={box} className="grid items-start gap-[var(--gap)] py-1.5 [--gap:18px] max-md:[--gap:14px]" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-            {children(columns)}
-            {hidden > 0 && <p className="col-span-full text-sm text-soft">And {hidden.toLocaleString()} more.</p>}
-        </div>
-    );
-};
+const countHidden = (total: number) => total > MAX_TILES && `And ${(total - MAX_TILES).toLocaleString()} more.`;
 
 /** What is inside, before an action is chosen. */
 export const ContentWall = ({ rows, privacy, onTakeOut }: { rows: PlanRow[]; privacy: CardPrivacy; onTakeOut?: (row: PlanRow) => void }) => {
     const { nameOf } = useLibraryContext();
     return (
-        <Wall hidden={rows.length - MAX_TILES}>
+        <TileWall footer={countHidden(rows.length)}>
             {() => rows.slice(0, MAX_TILES).map(row => {
                 const pkg = row.package;
                 const name = shownPlanName(pkg, privacy);
@@ -55,13 +31,13 @@ export const ContentWall = ({ rows, privacy, onTakeOut }: { rows: PlanRow[]; pri
                             <PlanPicture pkg={pkg} privacy={privacy} className="!block w-full h-full rounded-[inherit]" />
                             {!pkg.isEnabled && !pkg.online && <DisabledSticker />}
                         </span>
-                        <b className="block truncate font-display text-sm leading-[19px] font-medium text-content">{name}</b>
+                        <b className={TILE_NAME}>{name}</b>
                         <small className="block truncate text-xs leading-5 text-soft">{pkg.online ? 'Not installed yet' : `${nameOf(pkg.library)} · ${formatBytes(pkg.size, 1)}`}</small>
                         {onTakeOut && <TakeOutButton name={name} onClick={() => onTakeOut(row)} />}
                     </div>
                 );
             })}
-        </Wall>
+        </TileWall>
     );
 };
 
@@ -97,7 +73,7 @@ export const OutcomeWall = ({ action, isFolded, onFold, hasDependencies, isLeftO
     };
     const tile = { ...rest, mode };
     return (
-        <Wall hidden={sorted.length - MAX_TILES}>
+        <TileWall footer={countHidden(sorted.length)}>
             {columns => {
                 const perLine = columns - 1;
                 const spanOf = ({ root, dependencies }: Family) => (isFolded(root.key) ? 1 : 1 + Math.min(dependencies.length, perLine));
@@ -115,6 +91,6 @@ export const OutcomeWall = ({ action, isFolded, onFold, hasDependencies, isLeftO
                     );
                 });
             }}
-        </Wall>
+        </TileWall>
     );
 };

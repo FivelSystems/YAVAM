@@ -1,3 +1,4 @@
+import { mergeOwnUse } from '../own-files/ownFileWords';
 import { PackageUser, PlanCopy, PlanRow } from '../../services/actions';
 
 /** A picked package together with everything it depends on. */
@@ -16,6 +17,8 @@ export const hasSeveralCopies = (row: PlanRow) => row.copies.length > 1 && !row.
 export const usersLeft = (row: PlanRow): PackageUser[] => [
     ...new Map(row.copies.flatMap(({ users }) => users).map(user => [`${user.creator}.${user.packageName}.${user.version}`, user])).values(),
 ];
+/** Own files of the user that would miss a copy of the row. */
+export const ownUseOf = (row: PlanRow) => mergeOwnUse(row.copies.map(({ ownUse }) => ownUse));
 /** More users than are named can only be counted per copy. */
 export const countUsersLeft = (row: PlanRow) => Math.max(usersLeft(row).length, ...row.copies.map(({ userCount }) => userCount));
 
@@ -52,19 +55,4 @@ export function withoutUnwanted(ticks: Ticks, families: Family[], wantsDependenc
 export function doneCopies(confirmed: PlanCopy[], { finished, failures }: { finished: number; failures: { key: string }[] }): PlanCopy[] {
     const failed = new Set(failures.map(({ key }) => key));
     return confirmed.slice(0, finished + failures.length).filter(({ filePath }) => !failed.has(filePath));
-}
-
-/** Orders items so that every line is filled: later, smaller ones use the room a wide one leaves. */
-export function packLines<T>(items: T[], columns: number, spanOf: (item: T) => number): T[] {
-    const lines: { free: number; items: T[] }[] = [];
-    let firstOpen = 0;
-    for (const item of items) {
-        const span = spanOf(item);
-        let line = lines.slice(firstOpen).find(({ free }) => free >= span);
-        if (!line) lines.push(line = { free: columns, items: [] });
-        line.items.push(item);
-        line.free -= span;
-        while (firstOpen < lines.length && lines[firstOpen].free === 0) firstOpen++;
-    }
-    return lines.flatMap(line => line.items);
 }
