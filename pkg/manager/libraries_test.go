@@ -91,6 +91,44 @@ func TestLibraryPassword(t *testing.T) {
 	}
 }
 
+func TestNoWayMakesTheGameFolderALibrary(t *testing.T) {
+	m, folder := managerWithFolder(t)
+	game := t.TempDir()
+	saves := filepath.Join(game, "Saves", "empty")
+	for _, path := range []string{filepath.Join(game, "AddonPackages"), filepath.Join(game, "Custom"), saves} {
+		if err := os.MkdirAll(path, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, try := range map[string]func() error{
+		"adding":           func() error { return m.AddFolder(game, "Game") },
+		"adding its saves": func() error { return m.AddFolder(saves, "") },
+		"adding directly":  func() error { return m.AddLibrary(game) },
+		"moving":           func() error { return m.MoveLibrary(folder, game) },
+		"duplicating":      func() error { _, err := m.DuplicateLibrary(folder, saves, "Copy"); return err },
+	} {
+		if err := try(); err == nil || !strings.Contains(err.Error(), ".var files") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if got := m.GetLibraries(); len(got) != 1 || !m.IsConfiguredLibrary(folder) {
+		t.Errorf("libraries %v", got)
+	}
+	if err := m.AddFolder(filepath.Join(game, "AddonPackages"), ""); err != nil {
+		t.Errorf("AddonPackages: %v", err)
+	}
+}
+
+func TestLibrariesThatBecameAGameFolderStay(t *testing.T) {
+	m, folder := managerWithFolder(t)
+	if err := os.WriteFile(filepath.Join(folder, "VaM.exe"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.AddLibrary(folder); err != nil || !m.IsConfiguredLibrary(folder) {
+		t.Errorf("a library that was there before: %v", err)
+	}
+}
+
 func TestMoveLibraryNeedsAReadableFolder(t *testing.T) {
 	m, folder := managerWithFolder(t)
 	for _, target := range []string{"relative", filepath.Join(folder, "missing")} {

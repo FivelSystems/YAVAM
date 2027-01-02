@@ -539,12 +539,7 @@ func (a *App) GetConfiguredLibraries() []string {
 }
 
 func (a *App) AddConfiguredLibrary(path string) error {
-	err := a.manager.AddLibrary(path)
-	if err != nil {
-		return err
-	}
-	a.librariesChanged()
-	return nil
+	return a.AddLibrary(path, "")
 }
 
 func (a *App) RemoveConfiguredLibrary(path string) error {

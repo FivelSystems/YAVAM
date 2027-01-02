@@ -11,6 +11,29 @@ exists, never the password or its hash.
 
 Which libraries are *shown together* is a per-device choice in `localStorage`.
 
+## Which folders can be a library
+
+`pkg/gamefolder` decides, and every way of adding or moving a library goes through it
+(`Manager.AddLibrary`, `Manager.MoveLibrary`). The folder field asks it beforehand with
+`CheckLibraryFolder` and shows the same words. It only reads.
+
+A **game folder** holds `VaM.exe`, or `AddonPackages`, `Custom` and `Saves` together. A
+folder's own name or place never decides.
+
+| Folder | Answer |
+| --- | --- |
+| `AddonPackages` of a game, or inside it | accepted |
+| a game folder, or the folder directly around one | refused |
+| `Custom` or `Saves` of a game, or inside them | refused |
+| any other folder inside a game folder | accepted |
+| `Custom` and `Saves` without a game | accepted with a note |
+| the whole drive Windows is on | refused |
+| another whole drive | accepted with a note, unless a game lies directly on it |
+
+A refusal offers the game's `AddonPackages` if it exists and only one game is meant. A
+folder reached through a link or junction is refused if either place would be. Libraries
+that are already in the list are not checked again and keep opening.
+
 ## Permissions
 
 Every route that takes a path resolves it to a library first and asks for one

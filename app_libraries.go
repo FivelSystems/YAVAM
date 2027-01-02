@@ -4,6 +4,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"yavam/pkg/filedialog"
+	"yavam/pkg/gamefolder"
 	"yavam/pkg/models"
 	"yavam/pkg/services/jobs"
 )
@@ -29,6 +30,11 @@ func (a *App) AddLibrary(path, label string) error {
 	}
 	a.librariesChanged()
 	return nil
+}
+
+// CheckLibraryFolder says whether a folder can be a library, and why not.
+func (a *App) CheckLibraryFolder(path string) gamefolder.Check {
+	return gamefolder.Look(path)
 }
 
 // UpdateLibrary stores the name and permissions of a library. Locking it closes

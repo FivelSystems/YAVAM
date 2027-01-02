@@ -6,6 +6,7 @@ import Modal from '../../components/ui/Modal';
 import { Toggle } from '../../components/ui/Toggle';
 import { ThemePicker } from '../appearance/components/ThemePicker';
 import { FolderField } from '../library-manager/dialogs/FolderField';
+import { useFolderChoice } from '../library-manager/dialogs/useFolderChoice';
 import { NewPasswordFields } from '../settings/components/NewPasswordFields';
 import { SettingError } from '../settings/components/SettingRow';
 import { useSetup } from './useSetup';
@@ -28,16 +29,18 @@ const Progress = ({ step }: { step: number }) => (
 export const SetupDialog = () => {
     const { finish, error, isSaving } = useSetup();
     const [step, setStep] = useState(0);
-    const [folder, setFolder] = useState('');
+    const choice = useFolderChoice();
+    const { folder, isReady, isKnown } = choice;
     const [usesServer, setUsesServer] = useState(false);
     const [password, setPassword] = useState('');
-    const isBlocked = step === LAST_STEP && usesServer && !password;
+    const isFolderUnfit = folder !== '' && !isReady && !isKnown;
+    const isBlocked = isFolderUnfit || (step === LAST_STEP && usesServer && !password);
 
     const next = (event: FormEvent) => {
         event.preventDefault();
         if (isBlocked || isSaving) return;
         if (step < LAST_STEP) setStep(step + 1);
-        else void finish({ folder: folder.trim(), password: usesServer ? password : '' });
+        else void finish({ folder, password: usesServer ? password : '' });
     };
     const skip = () => {
         if (!isSaving) void finish({ folder: '', password: '' });
@@ -63,7 +66,7 @@ export const SetupDialog = () => {
             footer={
                 <>
                     {step > 0 && <Button variant="secondary" onClick={back} disabled={isSaving}>Back</Button>}
-                    <Button type="submit" form={FORM_ID} disabled={isBlocked} loading={isSaving}>{step === LAST_STEP ? 'Finish' : step === 0 && !folder.trim() ? 'Skip for now' : 'Next'}</Button>
+                    <Button type="submit" form={FORM_ID} disabled={isBlocked} loading={isSaving}>{step === LAST_STEP ? 'Finish' : step === 0 && !folder ? 'Skip for now' : 'Next'}</Button>
                 </>
             }
         >
@@ -72,7 +75,7 @@ export const SetupDialog = () => {
                 {step === 0 && (
                     <>
                         <p>Where do you keep your packages? YAVAM reads this folder and only changes files when you ask it to.</p>
-                        <FolderField value={folder} placeholder="Choose the folder with your .var files" onChange={setFolder} />
+                        <FolderField choice={choice} placeholder="Choose the folder with your .var files" />
                     </>
                 )}
                 {step === 1 && (

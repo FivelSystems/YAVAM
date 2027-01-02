@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { FolderCheck } from '../library-manager/dialogs/useFolderChoice';
 import { SetupDialog } from './SetupDialog';
 
 const app = vi.hoisted(() => ({
     SelectDirectory: vi.fn(), SetPassword: vi.fn(), SetServerEnabled: vi.fn(), StartServer: vi.fn(), FinishSetup: vi.fn(),
-    GetAppVersion: vi.fn(async () => '1.4.0'), SetLastSeenVersion: vi.fn(),
+    CheckLibraryFolder: vi.fn(async (_folder: string): Promise<FolderCheck | null> => null), GetAppVersion: vi.fn(async () => '1.4.0'), SetLastSeenVersion: vi.fn(),
 }));
 const library = vi.hoisted(() => ({ libraries: [] as string[], addLibrary: vi.fn(async () => true), setNeedsSetup: vi.fn() }));
 vi.mock('../../services/host', () => ({ hostApp: () => app, isHost: () => true }));
@@ -68,11 +69,38 @@ describe('SetupDialog', () => {
         app.SelectDirectory.mockResolvedValue('D:\\VaM\\AddonPackages');
         render(<SetupDialog />);
         press('Browse…');
-        fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled());
+        press('Next');
         press('Next');
         press('Finish');
 
         await waitFor(() => expect(library.addLibrary).toHaveBeenCalledWith('D:\\VaM\\AddonPackages'));
+    });
+
+    it('does not go on with the game folder, and offers AddonPackages', async () => {
+        const packages = 'D:\\VaM\\AddonPackages';
+        app.CheckLibraryFolder.mockImplementation(async folder => folder === packages
+            ? { kind: 'fine', isRefused: false, message: '', suggestion: '' }
+            : { kind: 'game', isRefused: true, message: 'This is the whole game folder.', suggestion: packages });
+        render(<SetupDialog />);
+        fireEvent.change(screen.getByLabelText('Folder'), { target: { value: 'D:\\VaM' } });
+        expect(await screen.findByRole('alert')).toHaveTextContent('This is the whole game folder.');
+        expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+
+        press('Use AddonPackages');
+        expect(screen.getByLabelText('Folder')).toHaveValue(packages);
+        expect(screen.queryByRole('alert')).toBeNull();
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled());
+    });
+
+    it('does not offer a folder that is a library already', async () => {
+        library.libraries = ['D:\\VaM\\AddonPackages'];
+        app.CheckLibraryFolder.mockResolvedValue({ kind: 'game', isRefused: true, message: 'This is the whole game folder.', suggestion: 'D:\\VaM\\AddonPackages' });
+        render(<SetupDialog />);
+        fireEvent.change(screen.getByLabelText('Folder'), { target: { value: 'D:\\VaM' } });
+        expect(await screen.findByRole('alert')).toHaveTextContent('That folder is already one of your libraries.');
+        expect(screen.queryByRole('button', { name: 'Use AddonPackages' })).toBeNull();
+        library.libraries = [];
     });
 
     it('starts the web server only with a proper password', async () => {

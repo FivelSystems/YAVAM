@@ -7,8 +7,9 @@ import { countOf } from '../../../utils/countOf';
 import { formatBytes } from '../../../utils/format';
 import { libraryName } from '../../../utils/libraryName';
 import { useLibraryWindow } from '../LibraryWindowContext';
-import { FolderField, NameField, useIsNewFolder } from './FolderField';
+import { FolderField, NameField } from './FolderField';
 import { FormDialog } from './FormDialog';
+import { useFolderChoice } from './useFolderChoice';
 
 interface LibraryDialogProps {
     path: string;
@@ -19,15 +20,15 @@ const Folder = ({ children }: { children: string }) => <code className="rounded-
 export const AddLibraryDialog = () => {
     const { addLibrary } = useLibraryContext();
     const { close, closeAll } = useLibraryWindow();
-    const [folder, setFolder] = useState('');
+    const choice = useFolderChoice();
+    const { folder, isReady } = choice;
     const [name, setName] = useState('');
-    const { isNew } = useIsNewFolder(folder);
     const add = async () => {
-        if (await addLibrary(folder.trim(), name.trim())) closeAll();
+        if (await addLibrary(folder, name.trim())) closeAll();
     };
     return (
-        <FormDialog title="Add a library" Icon={FolderPlus} confirmLabel="Add and scan" isPersistent={Boolean(folder || name)} isReady={isNew} onConfirm={add} onClose={close}>
-            <FolderField value={folder} onChange={setFolder} />
+        <FormDialog title="Add a library" Icon={FolderPlus} confirmLabel="Add and scan" isPersistent={Boolean(folder || name)} isReady={isReady} onConfirm={add} onClose={close}>
+            <FolderField choice={choice} />
             <NameField value={name} placeholder={folder ? libraryName(folder) : 'For example, Main'} onChange={setName} />
             <p>Adding a library does not move or copy any file. Other devices can look around in it; you decide about the rest in its settings.</p>
         </FormDialog>
@@ -37,17 +38,17 @@ export const AddLibraryDialog = () => {
 export const MoveLibraryDialog = ({ path }: LibraryDialogProps) => {
     const { moveLibrary, nameOf } = useLibraryContext();
     const { close, closeAll } = useLibraryWindow();
-    const [folder, setFolder] = useState('');
-    const { isNew } = useIsNewFolder(folder);
+    const choice = useFolderChoice();
+    const { folder, isReady } = choice;
     const move = async () => {
-        await moveLibrary(path, folder.trim());
+        await moveLibrary(path, folder);
         closeAll();
     };
     return (
-        <FormDialog title={`New folder for ${nameOf(path)}`} Icon={FolderSync} confirmLabel="Use this folder" isPersistent={Boolean(folder)} isReady={isNew} onConfirm={move} onClose={close}>
+        <FormDialog title={`New folder for ${nameOf(path)}`} Icon={FolderSync} confirmLabel="Use this folder" isPersistent={Boolean(folder)} isReady={isReady} onConfirm={move} onClose={close}>
             <p>For when you moved the folder yourself. <b className="text-content">YAVAM does not move any file.</b> The name, sharing settings, ratings and favourites stay.</p>
             <div className="grid gap-2"><span className="font-semibold text-content">Now</span><Folder>{path}</Folder></div>
-            <FolderField value={folder} onChange={setFolder} />
+            <FolderField choice={choice} />
         </FormDialog>
     );
 };
@@ -55,18 +56,18 @@ export const MoveLibraryDialog = ({ path }: LibraryDialogProps) => {
 export const DuplicateLibraryDialog = ({ path }: LibraryDialogProps) => {
     const { nameOf } = useLibraryContext();
     const { close, closeAll } = useLibraryWindow();
-    const [folder, setFolder] = useState('');
+    const choice = useFolderChoice();
+    const { folder, isReady } = choice;
     const [name, setName] = useState(`${nameOf(path)} copy`);
-    const { isNew } = useIsNewFolder(folder);
     const summary = useLibrarySummaries([path])[path];
     const duplicate = async () => {
-        await hostApp().DuplicateLibrary(path, folder.trim(), name.trim());
+        await hostApp().DuplicateLibrary(path, folder, name.trim());
         closeAll();
     };
     return (
-        <FormDialog title={`Duplicate ${nameOf(path)}`} Icon={Copy} confirmLabel={summary ? `Copy ${formatBytes(summary.bytes, 1)}` : 'Copy'} isPersistent={Boolean(folder)} isReady={isNew && Boolean(name.trim())} onConfirm={duplicate} onClose={close}>
+        <FormDialog title={`Duplicate ${nameOf(path)}`} Icon={Copy} confirmLabel={summary ? `Copy ${formatBytes(summary.bytes, 1)}` : 'Copy'} isPersistent={Boolean(folder)} isReady={isReady && Boolean(name.trim())} onConfirm={duplicate} onClose={close}>
             <p>Copies {summary ? `all ${countOf(summary.count, 'package')}` : 'every package'} to an empty folder and adds it as a new library. The original stays as it is.</p>
-            <FolderField value={folder} onChange={setFolder} />
+            <FolderField choice={choice} />
             <NameField value={name} onChange={setName} />
             <p>The copy starts hidden from other devices.</p>
         </FormDialog>

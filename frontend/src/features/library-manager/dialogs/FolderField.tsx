@@ -1,19 +1,11 @@
 import { useState } from 'react';
-import { FolderOpen } from 'lucide-react';
+import { AlertTriangle, FolderOpen } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
-import { useLibraryContext } from '../../../context/LibraryContext';
 import { useNativeWindow } from '../../../hooks/useNativeWindow';
 import { hostApp } from '../../../services/host';
-import { isSamePath } from '../../../utils/normalizePath';
 import { describeBackendError } from '../../../utils/passwordRules';
-
-/** True for a folder that can become a library. */
-export const useIsNewFolder = (folder: string) => {
-    const { libraries } = useLibraryContext();
-    const isKnown = libraries.some(path => isSamePath(path, folder.trim()));
-    return { isKnown, isNew: Boolean(folder.trim()) && !isKnown };
-};
+import { FolderCheck, FolderChoice } from './useFolderChoice';
 
 const useFolderWindow = (onPick: (folder: string) => void) => {
     const { isOpen, during, shield } = useNativeWindow('folder');
@@ -30,24 +22,41 @@ const useFolderWindow = (onPick: (folder: string) => void) => {
     return { isOpen, error, open, shield };
 };
 
-interface FolderFieldProps {
-    value: string;
-    placeholder?: string;
-    onChange: (folder: string) => void;
+interface RefusalProps {
+    check: FolderCheck;
+    isSuggestionKnown: boolean;
+    onUse: (folder: string) => void;
 }
 
-export const FolderField = ({ value, placeholder = 'Choose a folder', onChange }: FolderFieldProps) => {
-    const { isKnown } = useIsNewFolder(value);
-    const folderWindow = useFolderWindow(onChange);
+const Refusal = ({ check: { message, suggestion }, isSuggestionKnown, onUse }: RefusalProps) => (
+    <div role="alert" className="grid gap-3 rounded-xl bg-warning/15 px-3.5 py-3 text-sm text-content">
+        <p className="flex items-start gap-2.5">
+            <AlertTriangle size={18} className="shrink-0 mt-px text-warning" />
+            <span>{message}{isSuggestionKnown && ' That folder is already one of your libraries.'}</span>
+        </p>
+        {suggestion && !isSuggestionKnown && <Button size="sm" className="ml-7 justify-self-start" type="button" title={suggestion} onClick={() => onUse(suggestion)}>Use AddonPackages</Button>}
+    </div>
+);
+
+interface FolderFieldProps {
+    choice: FolderChoice;
+    placeholder?: string;
+}
+
+export const FolderField = ({ choice, placeholder = 'Choose a folder' }: FolderFieldProps) => {
+    const { typed, setFolder, check, isKnown, isSuggestionKnown } = choice;
+    const folderWindow = useFolderWindow(setFolder);
     return (
         <div className="grid gap-2">
             <span className="font-semibold text-content">Folder</span>
             <div className="flex items-start gap-2">
                 <div className="flex-1 min-w-0">
-                    <Input aria-label="Folder" autoFocus value={value} placeholder={placeholder} spellCheck={false} onChange={e => onChange(e.target.value)} error={isKnown ? 'This folder is already one of your libraries.' : folderWindow.error || undefined} />
+                    <Input aria-label="Folder" autoFocus aria-invalid={isKnown || check?.isRefused} value={typed} placeholder={placeholder} spellCheck={false} onChange={e => setFolder(e.target.value)} error={isKnown ? 'This folder is already one of your libraries.' : folderWindow.error || undefined} />
                 </div>
                 <Button variant="secondary" icon={<FolderOpen size={16} />} onClick={folderWindow.open} disabled={folderWindow.isOpen} type="button">Browse…</Button>
             </div>
+            {check?.isRefused && <Refusal check={check} isSuggestionKnown={isSuggestionKnown} onUse={setFolder} />}
+            {check && !check.isRefused && check.message && <p role="status" className="text-muted">{check.message}</p>}
             {folderWindow.shield}
         </div>
     );
