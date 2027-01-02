@@ -42,11 +42,11 @@ export const useDownloading = (): ReadonlySet<string> => {
 /** What can be done with an online package. */
 export const useListingActions = () => {
     const { libraries } = useLibraryContext();
-    const { canEdit } = useLibraryAccess();
+    const { canAdd } = useLibraryAccess();
     const { pocket, isInPocket, addKeysToPocket, dropFromPocket, actOn } = usePocket();
     const { setQuery, open } = useDiscover();
     const showInLibrary = useShowInLibrary();
-    const canInstall = libraries.some(canEdit);
+    const canInstall = libraries.some(canAdd);
 
     return useMemo(() => {
         const isPocketed = ({ id }: OnlineListing) => isInPocket({ filePath: offerKey(id) });

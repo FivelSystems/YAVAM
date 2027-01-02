@@ -10,6 +10,7 @@ const WORDS: Record<JobKind, { doing: string; done: string }> = {
     install: { doing: 'Installing', done: 'installed' },
     zip: { doing: 'Saving', done: 'saved' },
     duplicate: { doing: 'Copying', done: 'copied' },
+    switch: { doing: 'Moving', done: 'moved' },
 };
 
 export const TROUBLES: Record<Trouble, { short: string; note: string }> = {
@@ -70,9 +71,10 @@ export const resultOf = (job: Job, { continueJob, showWhich }: ResultChoices): O
     const { finished, total, failures, kind, subject } = job;
     const { done } = WORDS[kind];
     const [first] = failures;
+    const notSwitched = kind === 'switch' ? ` ${subject} only switches when all of them have arrived.` : '';
     const soFar = isWhole(job) ? 'No file was saved.'
-        : finished > 0 ? `${finished.toLocaleString()} of ${filesOf(total)} ${wasOrWere(finished)} ${done}.`
-        : `Nothing was ${done}.`;
+        : (finished > 0 ? `${finished.toLocaleString()} of ${filesOf(total)} ${wasOrWere(finished)} ${done}.`
+        : `Nothing was ${done}.`) + notSwitched;
     const goOn = (label: string): ToastAction => ({ label, run: continueJob });
 
     if (job.isStopped) {
@@ -94,7 +96,7 @@ export const resultOf = (job: Job, { continueJob, showWhich }: ResultChoices): O
     return {
         type: first.trouble === 'unlisted' && hasOneReason ? 'warning' : 'error',
         message: isWhole(job) ? 'The ZIP file was not saved' : `${failures.length.toLocaleString()} of ${filesOf(total)} ${wasOrWere(failures.length)} not ${done}`,
-        note: hasOneReason ? TROUBLES[first.trouble].note : 'Not all for the same reason.',
+        note: (hasOneReason ? TROUBLES[first.trouble].note : 'Not all for the same reason.') + notSwitched,
         actions: [goOn('Try again'), { label: 'See which', run: showWhich }],
     };
 };

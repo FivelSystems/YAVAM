@@ -23,13 +23,14 @@ const pickedIn = (rows: PlanRow[], content: Content, library: string) => {
 /** Picks libraries, showing how many of the packages each one holds. Shared by every action. */
 export const LibraryPicker = ({ label, look, content, selected, onChange, allowsEmpty }: LibraryPickerProps) => {
     const { libraries, activeLibraryPath, isMixed, nameOf } = useLibraryContext();
-    const { canEdit, isLocked } = useLibraryAccess();
+    const { canEdit, isLocked, isPaused } = useLibraryAccess();
     const total = look.rows.length;
 
     const describe = (path: string) => {
         const held = look.presence[path] ?? 0;
         if (isLocked(path)) return { note: 'Locked', isDisabled: true };
         if (!canEdit(path)) return { note: 'No changes from this device', isDisabled: true };
+        if (allowsEmpty && isPaused(path)) return { note: 'Adding is paused: VaM does not load this folder', isDisabled: true };
         if (allowsEmpty) {
             return { note: held === 0 ? 'Not here yet' : total === 1 ? 'Already here' : `${held} of ${total} already here`, isDisabled: held === total };
         }

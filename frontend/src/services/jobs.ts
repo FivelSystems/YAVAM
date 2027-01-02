@@ -1,6 +1,6 @@
 import { hostApp, isHost, request } from './host';
 
-export type JobKind = 'enable' | 'disable' | 'delete' | 'install' | 'zip' | 'duplicate';
+export type JobKind = 'enable' | 'disable' | 'delete' | 'install' | 'zip' | 'duplicate' | 'switch';
 export type JobState = 'waiting' | 'running' | 'stopping' | 'ended';
 /** Why a file was left out. `full` and `offline` end the whole job, because every later file would fail too. */
 export type Trouble = 'busy' | 'gone' | 'full' | 'offline' | 'taken' | 'no-bin' | 'denied' | 'changed' | 'differs' | 'damaged' | 'unobtainable' | 'unlisted';

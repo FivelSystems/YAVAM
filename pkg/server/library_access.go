@@ -198,6 +198,8 @@ func (s *Server) librariesFor(user *auth.User) []deviceLibrary {
 			if user == nil {
 				library.CanEdit, library.CanDownload, library.CanDownloadMany = false, false, false
 			}
+			library = s.manager.WithPauses([]models.Library{library})[0]
+			library.CanSwitch = false // only at the computer
 			shown = append(shown, deviceLibrary{Library: library, IsOpen: true})
 		case refusal.code == codeLibraryLocked:
 			shown = append(shown, deviceLibrary{Library: models.Library{

@@ -41,6 +41,9 @@ export interface VarPackage {
 }
 
 /** A folder of packages and what its owner decided about it. */
+/** What the folder of a library is to the game, if the game loads nothing from it. */
+export type LibraryPause = 'game' | 'content' | 'above';
+
 export interface Library {
     path: string;
     /** Empty shows the folder's name. */
@@ -59,6 +62,10 @@ export interface Library {
     lastScannedAt: number;
     /** On other devices: false until a locked library is unlocked there. */
     isOpen?: boolean;
+    /** Set while nothing can be added. */
+    pause?: LibraryPause | '';
+    /** There is an AddonPackages folder to switch to. */
+    canSwitch?: boolean;
 }
 
 /** Why Cleanup suggested removing a file. */

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"yavam/pkg/gamefolder"
+	"yavam/pkg/models"
 )
 
 // ErrAddingPaused refuses new packages for a library that the game does not load.
@@ -24,6 +25,16 @@ func (m *Manager) PauseOf(path string) gamefolder.Check {
 		return check
 	}
 	return gamefolder.Around(m.packageFoldersBelow(library.Path))
+}
+
+// WithPauses fills in which of the libraries are paused.
+func (m *Manager) WithPauses(libraries []models.Library) []models.Library {
+	for i := range libraries {
+		if check := m.PauseOf(libraries[i].Path); check.IsRefused {
+			libraries[i].Pause, libraries[i].CanSwitch = string(check.Kind), check.Suggestion != ""
+		}
+	}
+	return libraries
 }
 
 // packageFoldersBelow returns the AddonPackages folders inside a library, as far as

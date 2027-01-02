@@ -23,6 +23,8 @@ interface UploadModalProps {
     libraries: string[];
     initialLibrary: string;
     canAddTo: (library: string) => boolean;
+    /** The game would not load what is added there. */
+    isPaused?: (library: string) => boolean;
     nameOf: (library: string) => string;
     onSuccess: () => void;
 }
@@ -38,7 +40,7 @@ const stage = (original: string | File): StagedFile => typeof original === 'stri
     ? { id: original, original, name: original.split(/[/\\]/).pop() || original, size: 0, isSizeKnown: false }
     : { id: original.name + original.size, original, name: original.name, size: original.size, isSizeKnown: true };
 
-export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libraries, initialLibrary, canAddTo, nameOf, onSuccess }: UploadModalProps) => {
+export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libraries, initialLibrary, canAddTo, isPaused, nameOf, onSuccess }: UploadModalProps) => {
     const { addToast } = useToasts();
     const [queue, setQueue] = useState<StagedFile[]>([]);
     const [targets, setTargets] = useState<string[]>([]);
@@ -135,7 +137,7 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
     const title = result ? (result.added > 0 ? 'Files added' : 'Nothing was added') : isAdding ? 'Adding files…' : queue.length > 0 ? `Add ${countOf(queue.length, 'file')}` : 'Add files';
     const options = libraries.map(path => ({
         path, name: nameOf(path), title: isHost() ? path : undefined, isDisabled: !canAddTo(path),
-        note: !canAddTo(path) ? 'No changes from this device' : path === initialLibrary ? 'Open now' : '',
+        note: isPaused?.(path) ? 'Adding is paused: VaM does not load this folder' : !canAddTo(path) ? 'No changes from this device' : path === initialLibrary ? 'Open now' : '',
     }));
 
     return (

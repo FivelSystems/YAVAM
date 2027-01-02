@@ -15,8 +15,12 @@ export const useLibraryAccess = () => {
         const settingsOf = (path: string) => librarySettings.find(library => isSamePath(library.path, path));
         const isAllowed = (path: string, permission: 'canEdit' | 'canDownload' | 'canDownloadMany') =>
             isHost() || (isAuthenticated && Boolean(settingsOf(path)?.[permission]));
+        const isPaused = (path: string) => Boolean(settingsOf(path)?.pause);
         return {
             canEdit: (path: string) => isAllowed(path, 'canEdit'),
+            /** The game would not load what is added there. */
+            isPaused,
+            canAdd: (path: string) => isAllowed(path, 'canEdit') && !isPaused(path),
             canDownload: (path: string) => isAllowed(path, 'canDownload'),
             canDownloadMany: (path: string) => isAllowed(path, 'canDownload') && isAllowed(path, 'canDownloadMany'),
             /** The library has to be unlocked on this device first. */

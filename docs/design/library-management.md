@@ -34,6 +34,27 @@ A refusal offers the game's `AddonPackages` if it exists and only one game is me
 folder reached through a link or junction is refused if either place would be. Libraries
 that are already in the list are not checked again and keep opening.
 
+### Libraries that were there before
+
+A library on a folder that would be refused, other than a whole drive, is **paused**
+(`Manager.PauseOf`). So is one with a game further down, which is noticed from the package
+index: packages in an `AddonPackages` folder whose parent is a game folder. Everything
+works as before, but nothing can be added. Plans lock such a target (`adding-paused`), and
+the upload and install routes answer 409.
+
+The way out is to switch it to `AddonPackages` (`Manager.SwitchToPackages`), on the
+computer only:
+
+- Only a library on the game folder itself moves files. Packages in `Custom` or `Saves`,
+  in a library inside this one, or with a name that `AddonPackages` already has, stay.
+- The move is a job. A file is renamed, or on another drive copied completely before the
+  original goes, and never replaces one (`jobs.Relocate`).
+- The library switches when every chosen file has arrived. Until then it stays as it was,
+  and the job can be continued.
+- Name, permissions, password and order stay with the library; ratings and favourites
+  belong to the package names. The index starts empty and is filled by a scan.
+- If `AddonPackages` is a library already, the old one can only be taken off the list.
+
 ## Permissions
 
 Every route that takes a path resolves it to a library first and asks for one

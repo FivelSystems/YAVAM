@@ -22,6 +22,10 @@ func (a *App) connectManager() {
 		runtime.EventsEmit(a.ctx, "library:changed", models.ScanEvent{LibraryPath: libraryPath})
 		a.server.LibraryContentChanged(libraryPath)
 	}
+	a.manager.OnLibrarySwitched = func(from, to string) {
+		runtime.EventsEmit(a.ctx, "library:switched", map[string]string{"from": from, "to": to})
+		a.librariesChanged()
+	}
 	a.manager.OnOwnFilesChanged = func() {
 		runtime.EventsEmit(a.ctx, server.OwnFilesChangedEvent)
 		a.server.OwnFilesChanged()

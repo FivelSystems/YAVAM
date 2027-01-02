@@ -12,7 +12,7 @@ const toasts = { showToast: vi.fn(), removeToast: vi.fn(), addToast: vi.fn() };
 const selection = { isSelecting: true, clearSelection: vi.fn() };
 const jobsContext = { jobs: [] as Job[], showInWindow: vi.fn(), stopJob: vi.fn(), continueJob: vi.fn() };
 const library = { libraries: [MAIN, OTHER], activeLibraryPath: MAIN, isMixed: false, nameOf: (path: string) => path.split('/').pop(), libraryOf: (path: string) => (path.startsWith(OTHER) ? OTHER : MAIN) };
-const access = { canEdit: () => true, canDownload: () => true, isLocked: () => false };
+const access = { canEdit: () => true, isPaused: () => false, canDownload: () => true, isLocked: () => false };
 vi.mock('../../context/ToastContext', () => ({ useToasts: () => toasts }));
 vi.mock('../../context/SelectionContext', () => ({ useSelectionContext: () => selection }));
 vi.mock('../../context/JobsContext', () => ({ useJobs: () => jobsContext }));

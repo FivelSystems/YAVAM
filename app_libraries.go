@@ -5,13 +5,25 @@ import (
 
 	"yavam/pkg/filedialog"
 	"yavam/pkg/gamefolder"
+	"yavam/pkg/manager"
 	"yavam/pkg/models"
 	"yavam/pkg/services/jobs"
 )
 
 // GetLibraries returns every library with its settings, in the chosen order.
 func (a *App) GetLibraries() []models.Library {
-	return a.manager.Libraries()
+	return a.manager.WithPauses(a.manager.Libraries())
+}
+
+// PlanLibrarySwitch says what switching a library to AddonPackages would do.
+func (a *App) PlanLibrarySwitch(path string) (manager.SwitchPlan, error) {
+	return a.manager.PlanSwitch(path)
+}
+
+// SwitchLibrary moves the files into AddonPackages and then makes the library read that
+// folder. It returns the job, or "" if there was nothing to move.
+func (a *App) SwitchLibrary(path string, moves []string) (string, error) {
+	return a.manager.SwitchToPackages(path, moves)
 }
 
 // librariesChanged tells the window and other devices to read the libraries again.

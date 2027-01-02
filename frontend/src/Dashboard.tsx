@@ -12,6 +12,8 @@ import { FilterToolbar } from './features/layout/FilterToolbar';
 import { PackageLayout } from './features/layout/PackageLayout';
 import { CloseAppDialog } from './features/system/CloseAppDialog';
 import { SystemModals } from './features/system/SystemModals';
+import { PausedBanner } from './features/game-folder/PausedNote';
+import { useSwitchNotices } from './features/game-folder/useSwitchNotices';
 import { PocketWindow } from './features/pocket/PocketWindow';
 import { PackageMenu } from './features/library/menu/PackageMenu';
 import { usePackageShortcuts } from './features/library/menu/usePackageShortcuts';
@@ -57,7 +59,7 @@ const DashboardContent = () => {
         hidePackageNames: censorThumbnails && hidePackageNames,
         hideCreatorNames: censorThumbnails && hideCreatorNames,
     };
-    const { isLocked, canEdit } = useLibraryAccess();
+    const { isLocked, canAdd, isPaused } = useLibraryAccess();
 
     // -- Modal State --
     const [showUpdateModal, setShowUpdateModal] = useState(false);
@@ -129,7 +131,7 @@ const DashboardContent = () => {
         loading, isCancelling, packages, scanPackages
     } = usePackageContext();
     const {
-        libraries, activeLibraryPath, hostLibrariesLoaded, needsSetup, nameOf
+        libraries, activeLibraryPath, hostLibrariesLoaded, needsSetup, nameOf, shownLibraries
     } = useLibraryContext();
     const {
         locatePackage, resolvedLocate
@@ -144,6 +146,7 @@ const DashboardContent = () => {
         if (isGuest && (screen === 'discover' || screen === 'cleanup')) setScreen('library');
     }, [isGuest, screen, setScreen]);
     useScanNotices();
+    useSwitchNotices();
     usePackageShortcuts();
     useRandomPackage();
 
@@ -214,6 +217,7 @@ const DashboardContent = () => {
 
                 <div className="flex-1 flex flex-col min-w-0 min-h-0 relative">
                     <DeviceNotices />
+                    {(screen === 'library' || screen === 'discover') && <PausedBanner libraries={screen === 'discover' ? [activeLibraryPath] : shownLibraries} />}
                     {screen === 'settings' ? (
                         <SettingsPage layout={layout} privacy={privacy} onShowWhatsNew={showWhatsNew} />
                     ) : screen === 'discover' ? (
@@ -268,7 +272,8 @@ const DashboardContent = () => {
                 onAppendFiles={() => setUploadQueue([])}
                 libraries={libraries}
                 initialLibrary={activeLibraryPath}
-                canAddTo={path => canEdit(path) && !isLocked(path)}
+                canAddTo={path => canAdd(path) && !isLocked(path)}
+                isPaused={isPaused}
                 nameOf={nameOf}
                 onSuccess={() => { clearSelection(); scanPackages(); }}
             />
@@ -283,7 +288,7 @@ const DashboardContent = () => {
 
             {needsSetup && isHost() && <SetupDialog />}
             {isHost() && <RefusedNameNotice />}
-            <LibraryWindows />
+            <LibraryWindows privacy={shownPrivacy} />
             <JobResultDialog privacy={shownPrivacy} />
             <ToastContainer><JobsCard privacy={shownPrivacy} /></ToastContainer>
         </div>

@@ -30,7 +30,7 @@ const app = {
 
 const Opener = () => { const { open } = useLibraryWindow(); return <button onClick={() => open('libraries')}>open</button>; };
 const show = async () => {
-    render(<ToastProvider><LibraryProvider><LibraryWindowProvider><Opener /><LibraryWindows /></LibraryWindowProvider></LibraryProvider></ToastProvider>);
+    render(<ToastProvider><LibraryProvider><LibraryWindowProvider><Opener /><LibraryWindows privacy={{ censorThumbnails: false, blurAmount: 0, hidePackageNames: false, hideCreatorNames: false }} /></LibraryWindowProvider></LibraryProvider></ToastProvider>);
     await act(async () => undefined);
     await act(async () => { fireEvent.click(screen.getByText('open')); });
 };

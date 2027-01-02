@@ -12,4 +12,4 @@ export const fakePocket = {
 };
 
 /** Everything is allowed, as in the desktop window. */
-export const fullAccess = { canEdit: () => true, canDownload: () => true, canDownloadMany: () => true, isLocked: () => false, needsOwnPassword: () => false };
+export const fullAccess = { canEdit: () => true, canAdd: () => true, isPaused: () => false, canDownload: () => true, canDownloadMany: () => true, isLocked: () => false, needsOwnPassword: () => false };
