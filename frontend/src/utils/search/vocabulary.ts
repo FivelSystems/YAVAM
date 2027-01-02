@@ -1,3 +1,8 @@
+export interface Term {
+    value: string;
+    label: string;
+}
+
 /**
  * The one list of `status:` values. The parser, the matcher, the suggestions, the filter panel
  * and the bulk actions all read it, so a filter has the same name whether it is typed or picked.
@@ -23,6 +28,17 @@ export const PRICE_TERMS = [
     { value: 'free', label: 'Free' },
     { value: 'paid', label: 'Paid' },
     { value: 'early-access', label: 'Early access' },
+] as const;
+
+/** The categories the VaM Hub has, by the names they have in the library. */
+export const ONLINE_TYPE_TERMS: readonly Term[] = ['Look', 'Scene', 'Clothing', 'Hair', 'Pose', 'Asset', 'Plugin', 'Morph', 'Skin', 'Texture', 'Sound', 'Environment', 'Animation']
+    .map(value => ({ value, label: value }));
+
+/** The stars pick one exact rating. */
+export const RATING_TERMS = [
+    { value: '>=4', label: '4 or more' },
+    { value: '>=3', label: '3 or more' },
+    { value: '0', label: 'Not rated' },
 ] as const;
 
 export const ATTENTION_STATUSES: readonly string[] = ['missing', 'obsolete', 'duplicate', 'corrupt'];

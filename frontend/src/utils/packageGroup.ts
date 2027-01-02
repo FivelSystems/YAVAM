@@ -1,6 +1,6 @@
 import { VarPackage } from '../types';
 import { STATUS_FILTERS } from '../constants';
-import { matchStatus, matchType } from './search/match';
+import { matchStatus, matchType } from './search/matchers';
 import { STATUS_TERMS } from './search/vocabulary';
 
 export type PackageGroupType = 'creator' | 'type' | 'status';

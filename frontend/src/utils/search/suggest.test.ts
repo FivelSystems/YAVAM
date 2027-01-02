@@ -2,10 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { getSuggestions, SearchVocabulary } from './suggest';
 
 const vocab: SearchVocabulary = {
-    creators: ['AcidBubbles', 'dnaddr', 'shaper', 'Long Name'],
-    types: ['scene', 'look', 'clothing'],
-    tags: ['dress', 'hair', 'clothing'],
-    licenses: ['cc-by', 'cc-by-sa', 'pc', 'pc-ea'],
+    scope: 'library',
+    found: {
+        creator: ['AcidBubbles', 'dnaddr', 'shaper', 'Long Name'],
+        type: ['scene', 'look', 'clothing'],
+        tag: ['dress', 'hair', 'clothing'],
+        license: ['cc-by', 'cc-by-sa', 'pc', 'pc-ea'],
+    },
 };
 
 describe('getSuggestions', () => {
@@ -54,7 +57,18 @@ describe('getSuggestions', () => {
 
     it('lists all searchable fields when empty', () => {
         const s = getSuggestions('', vocab);
-        expect(s.map(x => x.field)).toEqual(['creator', 'type', 'tag', 'status', 'rating', 'favorite', 'size', 'license']);
+        expect(s.map(x => x.field)).toEqual(['status', 'type', 'price', 'creator', 'rating', 'favorite', 'size', 'tag', 'license']);
+    });
+
+    it('offers libraries only while several are shown', () => {
+        expect(getSuggestions('', { ...vocab, found: { ...vocab.found, library: ['Main', 'Archive'] } }).map(x => x.field)).toContain('library');
+    });
+
+    it('offers only what the VaM Hub can answer there', () => {
+        const online: SearchVocabulary = { ...vocab, scope: 'online' };
+        expect(getSuggestions('', online).map(x => x.field)).toEqual(['status', 'type', 'price', 'creator', 'tag']);
+        expect(getSuggestions('status:', online).map(x => x.label)).toEqual(['needed', 'update']);
+        expect(getSuggestions('size:', online)).toEqual([]);
     });
 
     it('suggests license values after the field prefix', () => {

@@ -1,8 +1,11 @@
 import { ReactNode } from 'react';
 import clsx from 'clsx';
 import { Search } from 'lucide-react';
-import { buildQueryString, hasToken, parseSearchQuery, TokenField, toggleToken } from '../../../utils/search';
+import { RatingStars } from '../../../components/ui/RatingStars';
+import { buildQueryString, FieldName, fieldsOf, getRating, hasToken, parseSearchQuery, SearchScope, setRating, toggleToken } from '../../../utils/search';
+import { FieldDefinition } from '../../../utils/search/fields';
 import { termTone } from './SearchTerm';
+import type { PanelParts } from './TermBar';
 
 /** Creators and tags beyond this are found by typing. */
 const COMMON_VALUES = 8;
@@ -12,7 +15,7 @@ type FacetTone = 'normal' | 'warning' | 'error';
 
 /** One value that can be filtered by, and how many packages have it. */
 export interface Facet {
-    field: TokenField;
+    field: FieldName;
     value: string;
     label: string;
     /** Absent when nobody knows, which is the case for most of the VaM Hub. */
@@ -24,9 +27,7 @@ export interface Facet {
 const countTone = (tone: Facet['tone']) =>
     tone === 'error' ? 'text-danger' : tone === 'warning' ? 'text-warning' : 'text-soft';
 
-export const PANEL_CLASS = 'flex-1 min-h-0 overflow-y-auto custom-scrollbar grid content-start gap-4 p-5';
-
-export const Section = ({ title, fields, children }: { title: string; fields?: string; children: ReactNode }) => (
+const Section = ({ title, fields, children }: { title: string; fields?: string; children: ReactNode }) => (
     <section aria-label={title} className="grid gap-2 md:grid-cols-[88px_minmax(0,1fr)] md:gap-3">
         <h3 className="max-md:flex items-baseline gap-2 md:pt-0.5 text-[15px] font-medium text-content">
             {title}
@@ -47,7 +48,7 @@ interface FacetChipsProps extends QueryProps {
 }
 
 /** Values to press. Each one only writes its term into the search bar. */
-export const FacetChips = ({ facets, query, setQuery, onContextMenu }: FacetChipsProps) => {
+const FacetChips = ({ facets, query, setQuery, onContextMenu }: FacetChipsProps) => {
     const { tokens } = parseSearchQuery(query);
     return (
         <>
@@ -77,14 +78,51 @@ export const FacetChips = ({ facets, query, setQuery, onContextMenu }: FacetChip
     );
 };
 
-/** The most common values, with a way to type any other. */
-export const CommonChips = ({ facets, typeLabel, onTypeField, ...rest }: FacetChipsProps & { typeLabel?: string; onTypeField: (field: TokenField) => void }) => (
-    <>
-        <FacetChips {...rest} facets={facets.filter((facet, index) => index < COMMON_VALUES || hasToken(rest.query, facet.field, facet.value))} />
-        {(typeLabel || facets.length > COMMON_VALUES) && (
-            <button type="button" onClick={() => onTypeField(facets[0].field)} className={clsx(chipShape, 'border-line-strong text-accent-text hover:bg-content/10')}>
-                <Search size={12} /> {typeLabel ?? `Type one of ${facets.length.toLocaleString()}…`}
-            </button>
-        )}
-    </>
-);
+interface FieldProps extends FacetChipsProps, Pick<PanelParts, 'onTypeField'> {
+    name: FieldName;
+    definition: FieldDefinition;
+    /** More values exist than the ones known here. */
+    isOpenEnded: boolean;
+}
+
+/** Everything to press for one field, with a way to type other values. */
+const FieldChips = ({ name, definition: { hasMany, typeLabel }, facets, isOpenEnded, onTypeField, ...rest }: FieldProps) => {
+    const shown = hasMany ? facets.filter(({ value }, index) => index < COMMON_VALUES || hasToken(rest.query, name, value)) : facets;
+    const more = typeLabel ?? (!hasMany ? null : isOpenEnded ? 'Type another…' : facets.length > COMMON_VALUES && `Type one of ${facets.length.toLocaleString()}…`);
+    const rating = name === 'rating' ? getRating(rest.query) : 0;
+    return (
+        <>
+            {name === 'rating' && <RatingStars value={rating} onChange={stars => rest.setQuery(setRating(rest.query, stars === rating ? 0 : stars))} />}
+            <FacetChips facets={shown} {...rest} />
+            {more && (
+                <button type="button" onClick={() => onTypeField(name)} className={clsx(chipShape, 'border-line-strong text-accent-text hover:bg-content/10')}>
+                    <Search size={12} /> {more}
+                </button>
+            )}
+        </>
+    );
+};
+
+interface FilterSectionsProps extends QueryProps, PanelParts, Pick<FacetChipsProps, 'onContextMenu'> {
+    scope: SearchScope;
+    facets: Partial<Record<FieldName, Facet[]>>;
+}
+
+/** Every field that can be searched by, ready to press. Built from the list of fields, so none can be missing. */
+export const FilterSections = ({ scope, facets, foldedTerms, onTypeField, onContextMenu, ...edits }: FilterSectionsProps) => {
+    const { tokens } = parseSearchQuery(edits.query);
+    const isUseful = ({ name, definition }: { name: FieldName; definition: FieldDefinition }) =>
+        name === 'rating' || definition.typeLabel || tokens.some(({ field }) => field === name) || facets[name]?.some(({ count }) => count !== 0);
+    const sections = new Map<string, { name: FieldName; definition: FieldDefinition }[]>();
+    for (const field of fieldsOf(scope).filter(isUseful)) sections.set(field.definition.title, [...(sections.get(field.definition.title) ?? []), field]);
+    return (
+        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar grid content-start gap-4 p-5">
+            {foldedTerms && <Section title="Also in use">{foldedTerms}</Section>}
+            {[...sections].map(([title, fields]) => (
+                <Section key={title} title={title} fields={fields.map(({ name }) => `${name}:`).join(' ')}>
+                    {fields.map(field => <FieldChips key={field.name} {...field} facets={facets[field.name] ?? []} isOpenEnded={scope === 'online'} onTypeField={onTypeField} onContextMenu={onContextMenu} {...edits} />)}
+                </Section>
+            ))}
+        </div>
+    );
+};

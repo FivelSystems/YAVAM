@@ -1,8 +1,6 @@
 # Design: Tokenised search syntax
 
-> **Status:** Partially implemented — `status`, `creator`, `type`, `tag`, `size`,
-> `rating`, `favorite`, `license` are backed and filter live; `^` and `library:`
-> are not yet implemented.
+> **Status:** Implemented, except for the operator `^`.
 > **Roadmap:** [Smart search](../roadmap/search.md).
 
 The smart searchbar parses a space-separated list of tokens. Combining rule:
@@ -20,9 +18,11 @@ token              → AND (must match)
 
 ```
 status:enabled     status:disabled  status:missing  status:corrupt
-status:standalone  status:removable status:hidden    status:visible
+status:standalone  status:removable status:obsolete  status:duplicate
 creator:acidbubbles
 type:scene
+price:free         price:paid       price:early-access
+library:archive
 tag:dress
 license:cc-by      license:pc       license:pc-ea
 rating:>=4         rating:<=2       rating:3
@@ -32,18 +32,25 @@ size:>500mb        size:10mb..100mb
 
 - `library:` matches the shown name of a library and is useful when several are shown
   together.
-- `tag:` is available through search only; there is no dedicated tag sidebar
-  section.
 - `size:` supports a single bound (`size:>100mb`) or a range (`size:10mb..500mb`).
 - `rating:` supports a single bound (`rating:>=4`, `rating:<3`) or an exact
-  value (`rating:5`). The sidebar's star control emits the exact form
-  (`rating:N`) — with no way to also set an upper bound, a minimum could not
-  express "only the 3-star ones". Ratings are version-agnostic (keyed by family)
+  value (`rating:5`). The stars of the filter panel pick the exact form
+  (`rating:N`); "3 or more" and "4 or more" are beside them. Ratings are version-agnostic (keyed by family)
   and stored in `user_metadata`; an unrated package counts as `rating:0`.
 - The two dependency-relationship axes are orthogonal and both backed today:
   `status:standalone` = the package declares **no dependencies**;
   `status:removable` = **no package depends on it**, so removing it breaks
   nothing (enable-agnostic — a disabled package still counts as existing).
+
+## One list of fields
+
+`frontend/src/utils/search/fields.ts` describes every field once: its title, hint, values, how
+it is compared, and whether the VaM Hub can be searched by it too. The parser, the matcher, the
+suggestions and the filter panels of the library and of Discover are all built from this list.
+A new field is one new entry; a test checks for every entry that it can be typed, is suggested,
+can be pressed in the panel, and, if it is marked for it, reaches the VaM Hub.
+
+A section without any package is left out of the panel unless it is in use.
 
 ## Examples
 
@@ -80,20 +87,17 @@ The searchbar is a hybrid, not an all-chips box:
 
 Backspace on an empty input removes the last chip.
 
-## The sidebar composes the same query
+## The filter panel composes the same query
 
-The left sidebar is not a parallel filter system: clicking a status facet, a
-creator, or a category toggles the corresponding `status:` / `creator:` / `type:`
-token in the one query the searchbar owns. A facet reads as active when its token
-is present, and facets stack (two creators OR together, matching the same-field
-rule). "All Packages" clears the `status:` tokens. This keeps a single source of
-truth — whatever the sidebar highlights is visible as chips in the bar and vice
-versa.
+The panel below the search bar is not a parallel filter system: pressing a value toggles its
+token in the one query the search bar owns. A value reads as active when its token is present,
+and values of one field add up (two creators OR together, matching the same-field rule).
+Whatever the panel highlights is visible as chips in the bar and vice versa.
 
 ## Autocomplete
 
 The searchbar suggests as you type. A bareword offers field completions
-(`cr` → `creator:`) and **implicit value matches across every value field** —
+(`cr` → `creator:`) and **value matches for creators, categories and tags** —
 typing `shap` surfaces `creator:shaper`, `scen` surfaces `type:scene`, `dress`
 surfaces `tag:dress` — so a field prefix is never required to reach a value.
 After a `field:` prefix, only that field's values are suggested.

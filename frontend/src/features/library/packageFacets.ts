@@ -1,29 +1,23 @@
 import { useMemo } from 'react';
 import { usePackageContext } from '../../context/PackageContext';
 import { VarPackage } from '../../types';
-import { buildMatcher, isNonRedistributableLicense, licenseSlug, parseSearchQuery, TokenField } from '../../utils/search';
-import { SIZE_TERMS, STATUS_TERMS } from '../../utils/search/vocabulary';
+import { buildMatcher, FieldName, fieldsOf, isNonRedistributableLicense, parseSearchQuery } from '../../utils/search';
+import { FieldDefinition } from '../../utils/search/fields';
 import type { Facet } from './search/FilterPanelParts';
 
 type CountedFacet = Facet & { count: number };
 
 const STATUS_TONES: Record<string, Facet['tone']> = { missing: 'error', corrupt: 'error', obsolete: 'warning', duplicate: 'warning' };
 
-const withTone = (facets: Facet[], toneOf: (value: string) => Facet['tone']): Facet[] =>
-    facets.map(facet => ({ ...facet, tone: toneOf(facet.value) }));
-
 export const countMatches = (packages: VarPackage[], term: string): number =>
     packages.filter(buildMatcher(parseSearchQuery(term))).length;
 
-const fixedFacets = (packages: VarPackage[], field: TokenField, terms: readonly { value: string; label: string }[]): Facet[] =>
-    terms.map(({ value, label }) => ({ field, value, label, count: countMatches(packages, `${field}:${value}`) }));
-
-/** Facets for the values found in the library, most common first. */
-const foundFacets = (packages: VarPackage[], field: TokenField, labelsOf: (pkg: VarPackage) => (string | undefined)[], valueOf = (label: string) => label): Facet[] => {
+/** The values found in the packages, most common first. */
+const countFound = (packages: VarPackage[], field: FieldName, { valuesOf, toTerm = value => value }: FieldDefinition): Facet[] => {
     const facets = new Map<string, CountedFacet>();
-    packages.forEach(pkg => new Set(labelsOf(pkg)).forEach(label => {
+    packages.forEach(pkg => new Set(valuesOf?.(pkg)).forEach(label => {
         if (!label) return;
-        const value = valueOf(label);
+        const value = toTerm(label);
         const facet = facets.get(value) ?? { field, value, label, count: 0 };
         facet.count++;
         facets.set(value, facet);
@@ -31,19 +25,22 @@ const foundFacets = (packages: VarPackage[], field: TokenField, labelsOf: (pkg: 
     return [...facets.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 };
 
-export const usePackageFacets = () => {
+/** What to press for every field of the library, with how many packages have it. */
+export const usePackageFacets = (): Partial<Record<FieldName, Facet[]>> => {
     const { packages, creatorStatus, typeStatus } = usePackageContext();
     return useMemo(() => {
-        // Corrupt packages have no readable content, so only their own status counts them.
-        const readable = packages.filter(p => !p.isCorrupt);
-        return {
-            status: withTone(fixedFacets(packages, 'status', STATUS_TERMS), value => STATUS_TONES[value]),
-            category: withTone(foundFacets(readable, 'type', p => (p.categories?.length ? p.categories : [p.type])), value => typeStatus[value]),
-            creator: withTone(foundFacets(packages, 'creator', p => [p.meta.creator]), value => creatorStatus[value]),
-            favorite: fixedFacets(packages, 'favorite', [{ value: 'true', label: 'Favourites' }]),
-            size: fixedFacets(packages, 'size', SIZE_TERMS),
-            tag: foundFacets(readable, 'tag', p => p.tags ?? []),
-            license: withTone(foundFacets(packages, 'license', p => [p.licenseType?.trim() || 'Unspecified'], licenseSlug), slug => (isNonRedistributableLicense(slug) ? 'warning' : undefined)),
+        const readable = packages.filter(pkg => !pkg.isCorrupt);
+        const toneOf: Partial<Record<FieldName, (value: string) => Facet['tone']>> = {
+            status: value => STATUS_TONES[value],
+            type: value => typeStatus[value],
+            creator: value => creatorStatus[value],
+            license: value => (isNonRedistributableLicense(value) ? 'warning' : undefined),
         };
+        return Object.fromEntries(fieldsOf('library').map(({ name, definition }) => {
+            const counted = definition.terms
+                ? definition.terms.map(({ value, label }) => ({ field: name, value, label, count: countMatches(packages, `${name}:${value}`) }))
+                : countFound(definition.needsContent ? readable : packages, name, definition);
+            return [name, counted.map(facet => ({ ...facet, tone: toneOf[name]?.(facet.value) }))];
+        }));
     }, [packages, creatorStatus, typeStatus]);
 };

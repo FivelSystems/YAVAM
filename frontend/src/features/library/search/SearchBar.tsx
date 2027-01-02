@@ -3,7 +3,7 @@ import { STATUS_FILTERS } from '../../../constants';
 import { useFilterContext } from '../../../context/FilterContext';
 import { usePackageContext } from '../../../context/PackageContext';
 import { PackageGroupType } from '../../../utils/packageGroup';
-import { licenseSlug } from '../../../utils/search';
+import { findValues } from '../../../utils/search';
 import { SearchVocabulary } from '../../../utils/search/suggest';
 import { FilterPanel } from '../FilterPanel';
 import { countMatches } from '../packageFacets';
@@ -15,24 +15,10 @@ const countPackages = (count: number) => `${count.toLocaleString()} ${count === 
 /** The search bar of the library. */
 export const SearchBar = () => {
     const { searchQuery, setSearchQuery, inputRef, filteredPkgs } = useFilterContext();
-    const { packages, availableTags } = usePackageContext();
+    const { packages } = usePackageContext();
     const [groupMenu, setGroupMenu] = useState<{ x: number; y: number; groupType: PackageGroupType; key: string } | null>(null);
 
-    const vocab = useMemo<SearchVocabulary>(() => {
-        const creators = Array.from(
-            new Set(packages.map(p => p.meta?.creator).filter((c): c is string => !!c)),
-        ).sort((a, b) => a.localeCompare(b));
-
-        const typeSet = new Set<string>();
-        packages.forEach(p => {
-            if (p.categories && p.categories.length > 0) p.categories.forEach(c => typeSet.add(c));
-            else if (p.type) typeSet.add(p.type);
-        });
-
-        const licenses = Array.from(new Set(packages.map(p => licenseSlug(p.licenseType)))).sort();
-
-        return { creators, types: Array.from(typeSet).sort(), tags: availableTags, licenses, libraries: [...new Set(packages.flatMap(p => p.libraryName ?? []))] };
-    }, [packages, availableTags]);
+    const vocab = useMemo<SearchVocabulary>(() => ({ scope: 'library', found: findValues(packages) }), [packages]);
     const countOf = useCallback((term: string) => countMatches(packages, term), [packages]);
 
     const source: SearchSource = {

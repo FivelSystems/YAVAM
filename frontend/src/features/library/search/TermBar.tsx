@@ -6,7 +6,8 @@ import { useKeybindSubscription } from '../../../context/KeybindContext';
 import { useDismissOnOutsideInteraction } from '../../../hooks/useDismissOnOutsideInteraction';
 import { useIsPhone } from '../../../hooks/useIsPhone';
 import { buildQueryString, invertToken, parseSearchQuery, SearchToken, TokenField } from '../../../utils/search';
-import { getSuggestions, SEARCHABLE_FIELDS, SearchVocabulary, Suggestion } from '../../../utils/search/suggest';
+import { definitionOf } from '../../../utils/search/fields';
+import { getSuggestions, SearchVocabulary, Suggestion } from '../../../utils/search/suggest';
 import { FoldedTerms, SearchTerm, TermRuler, useFoldedCount } from './SearchTerm';
 
 const SURFACE_GAP_PX = 8;
@@ -64,7 +65,7 @@ export const TermBar = ({ source, inputRef, renderPanel, onFiltersContextMenu, c
     const isPhone = useIsPhone();
 
     /** A field this screen does not have is an ordinary word. */
-    const isTerm = ({ field, value }: SearchToken) => !!value && (vocab.fields ?? SEARCHABLE_FIELDS).some(known => known.field === field);
+    const isTerm = ({ field, value }: SearchToken) => !!value && field !== 'text' && definitionOf(field, vocab.scope) !== null;
     const isStructuredToken = (chunk: string) => parseSearchQuery(chunk).tokens.slice(0, 1).some(isTerm);
     const splitQuery = (query: string) => {
         const { tokens } = parseSearchQuery(query);
