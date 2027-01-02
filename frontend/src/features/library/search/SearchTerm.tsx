@@ -89,6 +89,7 @@ export const useFoldedCount = (terms: SearchToken[], isPhone: boolean, isTyping:
 
             const newestFirst = [...termWidths].reverse();
             let used = foldedWidth + newestFirst[0];
+            if (used > room && termWidths.length > 1) return setFoldedCount(termWidths.length);
             let shown = 1;
             while (shown < newestFirst.length && used + newestFirst[shown] <= room) used += newestFirst[shown++];
             setFoldedCount(termWidths.length - shown);
