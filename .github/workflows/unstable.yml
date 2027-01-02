@@ -64,9 +64,10 @@ jobs:
         shell: bash
         run: |
           BASE=$(jq -r '.info.productVersion' wails.json)
-          DATE=$(date -u +%Y%m%d)
+          # With the time, so a second build on one day sorts after the first.
+          DATE=$(date -u +%Y%m%d%H%M)
           SHA=$(git rev-parse --short HEAD)
-          # Semver prerelease: 1.4.0-unstable.20260704.abc1234
+          # Semver prerelease: 1.4.0-unstable.202607040600.abc1234
           #   < 1.4.0 stable, and later dates sort after earlier ones.
           VERSION="${BASE}-unstable.${DATE}.${SHA}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
