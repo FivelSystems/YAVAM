@@ -34,6 +34,10 @@ func (a *App) connectManager() {
 		runtime.EventsEmit(a.ctx, server.OwnFilesChangedEvent)
 		a.server.OwnFilesChanged()
 	}
+	a.manager.OnTakenDownChanged = func() {
+		runtime.EventsEmit(a.ctx, server.TakenDownChangedEvent)
+		a.server.TakenDownChanged()
+	}
 	a.manager.RefreshOwnFiles()
 }
 
@@ -69,6 +73,11 @@ func (a *App) GetOwnFilePicture(path string) string {
 // GetUsage says what decides whether packages are unused, besides their dependents.
 func (a *App) GetUsage() (manager.Usage, error) {
 	return a.manager.UsageFor(a.manager.HostViewer())
+}
+
+// GetTakenDown says which packages nobody can download any more.
+func (a *App) GetTakenDown() (manager.TakenDown, error) {
+	return a.manager.TakenDownFor(a.manager.HostViewer())
 }
 
 // PlanAction works out what a bulk action would do, without doing it.

@@ -22,6 +22,8 @@ type Hub struct {
 	IsChanged bool
 	// TakenDown are packages that the full list still names.
 	TakenDown []string
+	// Listed are further packages that only the full list names, with their page.
+	Listed map[string]int
 	// Asked are the ids and names that were sent to the Hub.
 	Asked []string
 }
@@ -85,6 +87,9 @@ func (h *Hub) Index(context.Context) (*hub.Index, error) {
 	}
 	for _, id := range h.TakenDown {
 		files[id+".var"] = 999
+	}
+	for id, page := range h.Listed {
+		files[id+".var"] = page
 	}
 	content, err := json.Marshal(files)
 	if err != nil {

@@ -111,6 +111,12 @@ func (i *Index) Versions(family string) []string {
 	return ids
 }
 
+// Entry finds this very package file.
+func (i *Index) Entry(id string) (IndexEntry, bool) {
+	entry, _ := i.Resolve(id)
+	return entry, strings.EqualFold(entry.ID(), id)
+}
+
 // Without returns the index without some package files. The ids are in lower case.
 func (i *Index) Without(gone map[string]bool) *Index {
 	rest := &Index{families: maps.Clone(i.families), size: i.size}

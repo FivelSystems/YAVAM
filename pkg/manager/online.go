@@ -104,7 +104,12 @@ func (m *Manager) FindMissing(ctx context.Context, viewer Viewer, path string, i
 }
 
 // TryHubAgain is for when the user does not want to wait after a failure.
-func (m *Manager) TryHubAgain() { m.online.source.TryAgain() }
+func (m *Manager) TryHubAgain() {
+	m.online.source.TryAgain()
+	if m.takenDown != nil {
+		m.takenDown.TryAgain()
+	}
+}
 
 // addOffers tells the catalog about the online packages of a request. Only an
 // installation depends on the Hub; anything else goes on without it.

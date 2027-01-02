@@ -18,6 +18,7 @@ import (
 	"yavam/pkg/services/library"
 	"yavam/pkg/services/ownfiles"
 	"yavam/pkg/services/system"
+	"yavam/pkg/services/takendown"
 	"yavam/pkg/utils"
 )
 
@@ -45,6 +46,9 @@ type Manager struct {
 	// which libraries were read.
 	OnOwnFilesChanged func()
 	ownFiles          *ownfiles.Service
+	// OnTakenDownChanged tells that it is known better which packages left the internet.
+	OnTakenDownChanged func()
+	takenDown          *takendown.Service
 
 	// cleanupMu is held while a suggestion of Cleanup is verified and carried out.
 	cleanupMu sync.Mutex
@@ -63,6 +67,9 @@ func (m *Manager) Close() error {
 	m.Jobs.Close()
 	if m.ownFiles != nil {
 		m.ownFiles.Close()
+	}
+	if m.takenDown != nil {
+		m.takenDown.Close()
 	}
 	m.flushAdded()
 	if m.db != nil {
@@ -105,6 +112,7 @@ func NewManager(sys system.SystemService, lib library.LibraryService, cfg config
 	m.Jobs = m.newJobQueue()
 	if db != nil {
 		m.ownFiles = ownfiles.NewService(db, m.usageChanged)
+		m.takenDown = takendown.NewService(m.online.source, db, m.takenDownChanged)
 	}
 
 	// Imports the library list left in config.json by builds that predate the

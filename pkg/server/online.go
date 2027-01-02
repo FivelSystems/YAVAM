@@ -62,6 +62,20 @@ func questionHandler[Question, Answer any](s *Server, ask func(ctx context.Conte
 	}
 }
 
+// TakenDownChangedEvent tells that the answer about packages that left the internet
+// changed. It names none of them.
+const TakenDownChangedEvent = "taken-down:changed"
+
+// TakenDownChanged tells every device to ask again.
+func (s *Server) TakenDownChanged() { s.Broadcast(TakenDownChangedEvent, nil) }
+
+// handleTakenDown names only packages the device may see.
+func (s *Server) handleTakenDown() http.HandlerFunc {
+	return questionHandler(s, func(_ context.Context, viewer manager.Viewer, _ struct{}) (manager.TakenDown, error) {
+		return s.manager.TakenDownFor(viewer)
+	})
+}
+
 type libraryQuestion struct {
 	Library string `json:"library"`
 }

@@ -70,6 +70,7 @@ type Catalog struct {
 	// offers are packages that can be downloaded, by family.
 	offers map[string][]*Package
 	own    own
+	online OnlineKnowledge
 }
 
 // NewCatalog indexes the libraries. Offers may be empty.

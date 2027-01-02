@@ -194,4 +194,18 @@ CREATE TABLE IF NOT EXISTS own_file_choices (
   is_read   BOOLEAN NOT NULL
 ) WITHOUT ROWID;
 `,
+	// Version 7 — which package versions an online source had, and when.
+	//
+	// What is gone cannot be asked for again, so this is no cache. last_seen_at is 0
+	// for versions that the source only named in its list and never had since.
+	`
+CREATE TABLE IF NOT EXISTS online_sightings (
+  source       TEXT    NOT NULL,
+  package_key  TEXT    NOT NULL,
+  package_id   TEXT    NOT NULL,
+  resource_id  INTEGER NOT NULL DEFAULT 0,
+  last_seen_at INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (source, package_key)
+) WITHOUT ROWID;
+`,
 }

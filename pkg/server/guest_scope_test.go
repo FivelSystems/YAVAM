@@ -63,6 +63,7 @@ func TestGuestKeepsTheReadOnlyRoutes(t *testing.T) {
 		{http.MethodPost, "/api/cleanup/find"},
 		{http.MethodPost, "/api/own-files/using"},
 		{http.MethodPost, "/api/packages/usage"},
+		{http.MethodPost, "/api/packages/taken-down"},
 		{http.MethodPost, "/api/toggle"},
 		{http.MethodPost, "/api/upload"},
 		{http.MethodGet, "/api/events"},

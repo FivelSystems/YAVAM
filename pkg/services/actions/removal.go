@@ -26,6 +26,14 @@ type Removal struct {
 	Untouched []string `json:"untouched"`
 	// KeptTwins are rows whose package stays in another folder of the same library.
 	KeptTwins []string `json:"keptTwins"`
+	// TakenDown are packages that no online source has any more.
+	TakenDown []LostOnline `json:"takenDown"`
+	// IsOnlineUnknown is true if nobody can say that for all of them.
+	IsOnlineUnknown bool `json:"isOnlineUnknown"`
+	// UnreadIn are libraries that were never read completely, so a copy may be in them.
+	UnreadIn []string `json:"unreadIn"`
+	// IsPartial is true if there are libraries that the person asking cannot look into.
+	IsPartial bool `json:"isPartial"`
 }
 
 // paidLicenses must not be handed on, so their files are hard to replace.
@@ -37,7 +45,7 @@ func IsPaid(license string) bool {
 }
 
 func (p *planner) describeRemoval() *Removal {
-	removal := &Removal{LastCopies: []string{}, Paid: []string{}, Again: []string{}, Broken: []*User{}, Untouched: []string{}, KeptTwins: []string{}}
+	removal := &Removal{LastCopies: []string{}, Paid: []string{}, Again: []string{}, Broken: []*User{}, Untouched: []string{}, KeptTwins: []string{}, TakenDown: []LostOnline{}, UnreadIn: []string{}}
 	going := make(map[*Package]bool)
 	for _, row := range p.order {
 		for _, c := range row.Copies {
@@ -48,6 +56,9 @@ func (p *planner) describeRemoval() *Removal {
 	}
 	staying := make(map[string]bool)
 	for _, library := range p.libraries {
+		if library.LastScannedAt == 0 {
+			removal.UnreadIn = append(removal.UnreadIn, library.Path)
+		}
 		for _, pkg := range library.own {
 			if !going[pkg] && !pkg.IsCorrupt {
 				staying[pkg.family] = true
@@ -77,6 +88,7 @@ func (p *planner) describeRemoval() *Removal {
 		if !isGoing {
 			continue
 		}
+		p.describeLostOnline(removal, row, going)
 		for _, c := range row.Copies {
 			if c.State == Available && !slices.Contains(removal.Untouched, c.Library) {
 				removal.Untouched = append(removal.Untouched, c.Library)

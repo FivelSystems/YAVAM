@@ -95,7 +95,16 @@ func (m *Manager) PlanAction(viewer Viewer, request actions.Request) (*actions.P
 			}
 		}
 	}
-	return catalog.Build(request)
+	if request.Mode == actions.Delete {
+		if err := m.addOnlineKnowledge(catalog); err != nil {
+			return nil, err
+		}
+	}
+	plan, err := catalog.Build(request)
+	if err == nil && plan.Removal != nil {
+		plan.Removal.IsPartial = len(viewer.Libraries) < len(m.GetLibraries())
+	}
+	return plan, err
 }
 
 // planConfirmed plans again and keeps only what the user saw and agreed to. Files
