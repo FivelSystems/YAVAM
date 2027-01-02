@@ -24,6 +24,8 @@ interface ModalProps extends Omit<HTMLMotionProps<"div">, "title"> {
     description?: string;
     size?: ModalSize;
     showCloseButton?: boolean;
+    /** A click beside the window or Escape does not close it. */
+    isPersistent?: boolean;
     /** The content brings its own padding and scrolling. */
     isFlush?: boolean;
     children: React.ReactNode;
@@ -49,6 +51,7 @@ const Modal = ({
     description,
     size = 'md',
     showCloseButton = true,
+    isPersistent = false,
     isFlush = false,
     children,
     footer,
@@ -74,11 +77,11 @@ const Modal = ({
     useEffect(() => {
         const handleEscape = (e: KeyboardEvent) => {
             // A menu or sheet above this window closes first.
-            if (e.key === 'Escape' && !e.defaultPrevented) onClose();
+            if (e.key === 'Escape' && !e.defaultPrevented && !isPersistent) onClose();
         };
         if (isOpen) window.addEventListener('keydown', handleEscape);
         return () => window.removeEventListener('keydown', handleEscape);
-    }, [isOpen, onClose]);
+    }, [isOpen, isPersistent, onClose]);
 
     return createPortal(
         <AnimatePresence>
@@ -92,7 +95,7 @@ const Modal = ({
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        onClick={onClose}
+                        onClick={isPersistent ? undefined : onClose}
                         className="fixed inset-0 bg-shade/70 backdrop-blur-sm"
                     />
 

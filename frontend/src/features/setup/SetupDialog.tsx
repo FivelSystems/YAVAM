@@ -55,6 +55,7 @@ export const SetupDialog = () => {
         <Modal
             isOpen
             onClose={skip}
+            isPersistent
             showCloseButton={!isSaving}
             size="lg"
             title={STEPS[step].title}

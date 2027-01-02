@@ -38,6 +38,25 @@ describe('SetupDialog', () => {
         expect(app.SetServerEnabled).not.toHaveBeenCalled();
     });
 
+    it('stays open after Escape or a click beside it', () => {
+        render(<SetupDialog />);
+        fireEvent.keyDown(window, { key: 'Escape' });
+        fireEvent.click(screen.getByRole('dialog').previousElementSibling!);
+        expect(app.FinishSetup).not.toHaveBeenCalled();
+    });
+
+    it('covers the page while the folder window is open', async () => {
+        let pick = (_: string) => undefined as void;
+        app.SelectDirectory.mockReturnValueOnce(new Promise<string>(resolve => { pick = resolve; }));
+        render(<SetupDialog />);
+        press('Browse…');
+        expect(screen.getByTestId('folder-window-shield')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Browse…' })).toBeDisabled();
+        pick('C:/VaM');
+        await waitFor(() => expect(screen.getByLabelText('Folder')).toHaveValue('C:/VaM'));
+        await waitFor(() => expect(screen.queryByTestId('folder-window-shield')).toBeNull());
+    });
+
     it('counts as skipped when it is closed', async () => {
         render(<SetupDialog />);
         press('Close');

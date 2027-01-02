@@ -75,6 +75,7 @@ const DashboardContent = () => {
                 const currentVersion = await window.go.main.App.GetAppVersion();
                 // @ts-ignore
                 const config = await window.go.main.App.GetConfig();
+                if (!config.setupDone) return;
                 const lastSeen = config.lastSeenVersion;
 
                 if (currentVersion !== lastSeen) {
