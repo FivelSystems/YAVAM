@@ -8,5 +8,6 @@ export const fakeDiscover = {
     open: vi.fn(),
     missingFor: null,
     findMissingFor: vi.fn(),
-    change: vi.fn(),
+    query: '',
+    setQuery: vi.fn(),
 };

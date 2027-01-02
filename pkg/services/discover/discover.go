@@ -4,7 +4,6 @@
 package discover
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -31,7 +30,6 @@ var ErrUnknownPackage = errors.New("the Hub does not know this package")
 type List string
 
 const (
-	Everything List = ""
 	// Missing are packages the open library depends on and no library has.
 	Missing List = "missing"
 	// Updates are newer versions of packages in the open library.
@@ -42,16 +40,18 @@ const (
 type Query struct {
 	// Library is the open one, which everything is compared with.
 	Library string `json:"library"`
-	List    List   `json:"list"`
+	// Lists narrow it down to packages of any of them. Empty means the whole Hub.
+	Lists   []List `json:"lists"`
 	Text    string `json:"text"`
 	Creator string `json:"creator"`
 	Tag     string `json:"tag"`
 	// Types are categories, any of which may match.
-	Types   []string  `json:"types"`
-	Price   hub.Price `json:"price"`
-	Sort    string    `json:"sort"`
-	Page    int       `json:"page"`
-	PerPage int       `json:"perPage"`
+	Types    []string  `json:"types"`
+	Price    hub.Price `json:"price"`
+	Excluded Excluded  `json:"excluded"`
+	Sort     string    `json:"sort"`
+	Page     int       `json:"page"`
+	PerPage  int       `json:"perPage"`
 }
 
 // Listing is one package file on the Hub, or a page that has none.
@@ -123,7 +123,10 @@ type Hub interface {
 }
 
 // Service answers questions about online packages.
-type Service struct{ hub Hub }
+type Service struct {
+	hub   Hub
+	pages pageFacts
+}
 
 func NewService(source Hub) *Service { return &Service{hub: source} }
 
@@ -132,8 +135,8 @@ func (s *Service) Browse(ctx context.Context, catalog *actions.Catalog, query Qu
 	query.PerPage = min(max(query.PerPage, 1), maxPerPage)
 	query.Page = max(query.Page, 1)
 	query.Text = query.Text[:min(len(query.Text), maxTextLength)]
-	if query.List != Everything {
-		return s.browseList(ctx, catalog, query)
+	if len(query.Lists) > 0 {
+		return s.browseLists(ctx, catalog, query)
 	}
 	sort, isKnown := hub.Sorts[query.Sort]
 	if !isKnown {
@@ -149,10 +152,17 @@ func (s *Service) Browse(ctx context.Context, catalog *actions.Catalog, query Qu
 	page := Page{Listings: []Listing{}, Total: int(found.Pagination.TotalFound), PerPage: query.PerPage}
 	seen := make(map[string]bool)
 	for _, resource := range found.Resources {
+		if query.Excluded.coversResource(resource) {
+			continue
+		}
 		for _, listing := range listingsOf(resource) {
-			if key := strings.ToLower(listing.ID); !seen[key] {
-				seen[key] = true
-				page.Listings = append(page.Listings, withStanding(listing, catalog, query.Library))
+			key := strings.ToLower(listing.ID)
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			if listing = withStanding(listing, catalog, query.Library); !query.Excluded.coversStanding(listing) {
+				page.Listings = append(page.Listings, listing)
 			}
 		}
 	}
@@ -232,9 +242,6 @@ func (s *Service) candidates(ctx context.Context, catalog *actions.Catalog, libr
 			}
 		}
 	}
-	slices.SortFunc(found, func(a, b candidate) int {
-		return cmp.Or(cmp.Compare(b.users, a.users), cmp.Compare(strings.ToLower(a.FileName), strings.ToLower(b.FileName)))
-	})
 	return found, nil
 }
 
@@ -248,51 +255,13 @@ func (s *Service) Counts(ctx context.Context, catalog *actions.Catalog, library 
 	return Counts{Missing: len(missing), Updates: len(updates)}, err
 }
 
-func (s *Service) browseList(ctx context.Context, catalog *actions.Catalog, query Query) (Page, error) {
-	found, err := s.candidates(ctx, catalog, query.Library, query.List)
-	if err != nil {
-		return Page{}, err
-	}
-	words := strings.Fields(strings.ToLower(query.Text))
-	found = slices.DeleteFunc(found, func(c candidate) bool {
-		name := strings.ToLower(c.FileName)
-		creator, _, _ := strings.Cut(name, ".")
-		return (query.Creator != "" && creator != strings.ToLower(query.Creator)) ||
-			slices.ContainsFunc(words, func(word string) bool { return !strings.Contains(name, word) })
-	})
-
-	page := Page{Listings: []Listing{}, Total: len(found), PerPage: query.PerPage}
-	start := min((query.Page-1)*query.PerPage, len(found))
-	shown := found[start:min(start+query.PerPage, len(found))]
-	ids := make([]string, 0, len(shown))
-	for _, entry := range shown {
-		ids = append(ids, entry.ID())
-	}
-	files, err := s.hub.Files(ctx, ids)
-	if err != nil {
-		return Page{}, err
-	}
-	for _, entry := range shown {
-		file, isKnown := files[strings.ToLower(entry.ID())]
-		if !isKnown {
-			file = hub.FoundPackage{File: hub.File{Name: entry.FileName}, ResourceID: entry.ResourceID}
-		}
-		listing := listingOfFile(file)
-		listing.Type = entry.ownType
-		page.Listings = append(page.Listings, withStanding(listing, catalog, query.Library))
-	}
-	return page, nil
-}
-
 // listingOfFile describes a file whose page was not looked at.
 func listingOfFile(file hub.FoundPackage) Listing {
 	listing := Listing{
 		ResourceID: file.ResourceID, PageURL: hub.PageURL(file.ResourceID), ImageURL: hub.PictureURL(file.ResourceID),
-		CanDownload: file.IsOffered(), Price: hub.Free,
+		CanDownload: file.IsOffered(),
 	}
-	if actions.IsPaid(file.License) {
-		listing.Price = hub.Paid
-	}
+	listing.Price = priceOfLicense(file.License)
 	listing.describeFile(file.File)
 	return listing
 }

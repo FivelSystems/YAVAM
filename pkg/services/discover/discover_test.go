@@ -94,7 +94,7 @@ func TestListsAreMadeWithoutNamingTheLibrary(t *testing.T) {
 		t.Errorf("counting sent %v to the Hub", source.Asked)
 	}
 	for list, want := range map[List]string{Missing: "C.Hat.2", Updates: "A.Skin.3"} {
-		page, err := service.Browse(context.Background(), catalog, Query{Library: open, List: list, PerPage: 10})
+		page, err := service.Browse(context.Background(), catalog, Query{Library: open, Lists: []List{list}, PerPage: 10})
 		if got := titles(page); err != nil || !slices.Equal(got, []string{want}) || page.Total != 1 {
 			t.Errorf("%s: %v, %v", list, got, err)
 		}
@@ -102,7 +102,7 @@ func TestListsAreMadeWithoutNamingTheLibrary(t *testing.T) {
 	if slices.Contains(source.Asked, "D.Wig.1") {
 		t.Error("a package the Hub does not have was sent to it")
 	}
-	page, err := service.Browse(context.Background(), catalog, Query{Library: open, List: Missing, Text: "wig", PerPage: 10})
+	page, err := service.Browse(context.Background(), catalog, Query{Library: open, Lists: []List{Missing}, Text: "wig", PerPage: 10})
 	if err != nil || page.Total != 0 {
 		t.Errorf("filtered: %+v, %v", page, err)
 	}

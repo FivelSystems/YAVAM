@@ -13,5 +13,9 @@ export const licenseSlug = (licenseType: string | undefined): string => {
     return slug || UNSPECIFIED_LICENSE;
 };
 
+/** The `price:` value of a declared license. */
+export const priceOfLicense = (licenseType: string | undefined): string =>
+    ({ pc: 'paid', 'pc-ea': 'early-access' } as Record<string, string>)[licenseSlug(licenseType)] ?? 'free';
+
 export const isNonRedistributableLicense = (slug: string): boolean =>
     NON_REDISTRIBUTABLE_LICENSES.includes(slug);

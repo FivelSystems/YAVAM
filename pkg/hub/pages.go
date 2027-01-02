@@ -3,6 +3,7 @@ package hub
 import (
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 )
 
@@ -94,6 +95,11 @@ func OwnType(hubType string) string {
 		}
 	}
 	return hubType
+}
+
+// IsOwnType reports whether the Hub has a category of YAVAM too.
+func IsOwnType(ownType string) bool {
+	return slices.ContainsFunc(types, func(pair struct{ own, hub string }) bool { return pair.own == ownType })
 }
 
 // HubType is the Hub's name for a category of YAVAM, in any case.

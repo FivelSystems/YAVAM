@@ -6,18 +6,30 @@ export const ONLINE_CHANGED_EVENT = 'online:changed';
 export type Price = 'free' | 'paid' | 'early-access';
 export type OnlineSort = 'newest' | 'hot' | 'trending' | 'downloads' | 'rating' | 'name';
 /** `missing` are packages the open library needs and no library has, `updates` newer versions of what it has. */
-export type OnlineList = '' | 'missing' | 'updates';
+export type OnlineList = 'missing' | 'updates';
+
+/** Left out of the answers of the VaM Hub, which cannot search that way. */
+export interface OnlineExclusions {
+    words: string[];
+    creators: string[];
+    tags: string[];
+    types: string[];
+    prices: Price[];
+    lists: OnlineList[];
+}
 
 export interface OnlineQuery {
     /** The open library, which everything is compared with. */
     library: string;
-    list: OnlineList;
+    /** Packages of any of these. Empty means the whole VaM Hub. */
+    lists: OnlineList[];
     text: string;
     creator: string;
     tag: string;
     /** Categories, any of which may match. */
     types: string[];
     price: Price | '';
+    excluded: OnlineExclusions;
     sort: OnlineSort;
     page: number;
     perPage: number;

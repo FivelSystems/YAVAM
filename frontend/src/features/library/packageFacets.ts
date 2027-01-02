@@ -3,22 +3,13 @@ import { usePackageContext } from '../../context/PackageContext';
 import { VarPackage } from '../../types';
 import { buildMatcher, isNonRedistributableLicense, licenseSlug, parseSearchQuery, TokenField } from '../../utils/search';
 import { SIZE_TERMS, STATUS_TERMS } from '../../utils/search/vocabulary';
+import type { Facet } from './search/FilterPanelParts';
 
-/** One value that can be filtered by, and how many packages have it. */
-export interface Facet {
-    field: TokenField;
-    value: string;
-    label: string;
-    count: number;
-    /** Colours the count when these packages have a problem or cannot be downloaded again for free. */
-    tone?: FacetTone;
-}
+type CountedFacet = Facet & { count: number };
 
-type FacetTone = 'normal' | 'warning' | 'error';
+const STATUS_TONES: Record<string, Facet['tone']> = { missing: 'error', corrupt: 'error', obsolete: 'warning', duplicate: 'warning' };
 
-const STATUS_TONES: Record<string, FacetTone> = { missing: 'error', corrupt: 'error', obsolete: 'warning', duplicate: 'warning' };
-
-const withTone = (facets: Facet[], toneOf: (value: string) => FacetTone | undefined): Facet[] =>
+const withTone = (facets: Facet[], toneOf: (value: string) => Facet['tone']): Facet[] =>
     facets.map(facet => ({ ...facet, tone: toneOf(facet.value) }));
 
 export const countMatches = (packages: VarPackage[], term: string): number =>
@@ -29,7 +20,7 @@ const fixedFacets = (packages: VarPackage[], field: TokenField, terms: readonly 
 
 /** Facets for the values found in the library, most common first. */
 const foundFacets = (packages: VarPackage[], field: TokenField, labelsOf: (pkg: VarPackage) => (string | undefined)[], valueOf = (label: string) => label): Facet[] => {
-    const facets = new Map<string, Facet>();
+    const facets = new Map<string, CountedFacet>();
     packages.forEach(pkg => new Set(labelsOf(pkg)).forEach(label => {
         if (!label) return;
         const value = valueOf(label);

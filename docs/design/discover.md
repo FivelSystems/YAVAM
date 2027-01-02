@@ -4,6 +4,11 @@
 > **Roadmap:** [VaM Hub integration + Discover + Cleanup](../roadmap/hub-cleanup.md) ·
 > **Hub HTTP surface:** [vam-hub-api.md](vam-hub-api.md).
 
+Opening, picking and the keys come from hooks that the library uses too
+(`useListSelection`, `useListKeybinds`). `useOnlineSelection` adds what is different
+online: only one page of the list is known, so walking past its end loads the next page
+first, and packages picked on earlier pages are remembered.
+
 Discover is the library screen pointed at the VaM Hub: the same grid, search bar, side
 panel and pocket, for packages that are not here yet. *Find missing* uses the same
 sources for the dependencies of one package.
@@ -35,10 +40,20 @@ Requests carry a generic user agent and nothing that identifies YAVAM or the use
 | `pkg/manager/online.go` | Consent, the viewer's rights, and download jobs. |
 | `frontend/src/features/discover` | Screen, side panel, *Find missing*. |
 
-A search holds one price, creator and tag, and any number of categories. The Hub takes
-those as one list with commas and no spaces. **Ctrl+click** on a category in the menu adds
-or removes it, as in the library. `creator:`, `tag:` and `type:` can be typed and become removable terms.
-Words are sent after a pause in typing, or with Enter.
+There is one search engine. Discover shows the library's bar (`TermBar`) and its query is
+the same text with the same terms; `onlineQuery.ts` only translates it for the backend.
+The pills above the grid, the filter panel and the categories in the menu write terms into
+that query, so they all combine.
+
+| Term | Meaning online |
+|---|---|
+| `status:needed`, `status:update` | *Missing here* and *updates*, the two lists made on this computer. |
+| `price:` | `free`, `paid` or `early-access`. It works in the library too, from the license. |
+| `type:` | Any number of categories. The Hub takes them as one list with commas and no spaces. |
+| `creator:`, `tag:` | The Hub takes one of each, so the last one picked stays. The same goes for `price:`. |
+| `-` before a term or word | Left out. The Hub cannot search that way, so it is removed from its answers and a page can hold fewer packages than usual. |
+
+Words are sent after a pause in typing, and terms when they are complete.
 
 Answers are kept in memory: the package list for a day, lookups and pages for an hour,
 searches for five minutes. At most four requests run at once. After a failure YAVAM waits
@@ -61,8 +76,9 @@ The price and the place of the file are separate facts: some packages marked as 
 offered by the Hub, and some free ones are not.
 
 **Missing here** and **updates** above the grid are lists made locally for the open
-library. They have no category, price or sort order, because the package list does not
-hold those.
+library. The package list holds only names, so a price or category filter on them looks up
+the files or pages of the listed packages, and remembers the answers. They are sorted by
+how many packages need them, or by name.
 
 ## Installing
 
@@ -96,4 +112,3 @@ fallback the library uses for its dependencies.
 - Paying, signing in to the Hub, ratings and comments. The package's page opens in the
   browser for those.
 - Other sources than the Hub.
-- Picking several cards at once. The pocket serves that purpose.

@@ -25,7 +25,7 @@ export const ListCard = ({ pkg, source, revealClassName, isOpen, isChecked, isSe
                 isHighlighted && 'animate-locate',
             )}
         >
-            {onToggleSelected && <CardTick pkg={pkg} isChecked={isChecked} isSelecting={isSelecting} onToggleSelected={onToggleSelected} className={clsx(!isSelecting && 'max-md:hidden')} />}
+            {onToggleSelected && <CardTick isChecked={isChecked} isSelecting={isSelecting} onToggle={() => onToggleSelected(pkg)} className={clsx(!isSelecting && 'max-md:hidden')} />}
             <div className={clsx(LIST_PICTURE_CLASS, 'shadow-picture', !pkg.isEnabled && 'saturate-[.35] brightness-[.55]')}>
                 <CardPicture pkg={pkg} source={source} censorThumbnails={rest.censorThumbnails} blurAmount={rest.blurAmount} revealClassName={revealClassName} iconSize={18} />
             </div>

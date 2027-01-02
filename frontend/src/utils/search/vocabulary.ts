@@ -13,6 +13,18 @@ export const STATUS_TERMS = [
     { value: 'standalone', label: 'No dependencies' },
 ] as const;
 
+/** The `status:` values of Discover, where packages are compared with the open library. */
+export const ONLINE_STATUS_TERMS = [
+    { value: 'needed', label: 'Missing here' },
+    { value: 'update', label: 'Update available' },
+] as const;
+
+export const PRICE_TERMS = [
+    { value: 'free', label: 'Free' },
+    { value: 'paid', label: 'Paid' },
+    { value: 'early-access', label: 'Early access' },
+] as const;
+
 export const ATTENTION_STATUSES: readonly string[] = ['missing', 'obsolete', 'duplicate', 'corrupt'];
 
 const STATUS_ALIASES: Record<string, string> = {

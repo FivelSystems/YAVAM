@@ -1,5 +1,5 @@
 import { VarPackage } from '../../types';
-import { licenseSlug } from './license';
+import { licenseSlug, priceOfLicense } from './license';
 import { PackagePredicate, ParsedQuery, SearchToken } from './types';
 
 const SIZE_UNITS: Record<string, number> = {
@@ -114,6 +114,7 @@ const tokenMatches = (token: SearchToken, pkg: VarPackage): boolean => {
         // `favorite:true` keeps favourites; `favorite:false` keeps the rest.
         case 'favorite': return !!pkg.isFavorite === (token.value !== 'false');
         case 'license': return licenseSlug(pkg.licenseType) === token.value;
+        case 'price': return priceOfLicense(pkg.licenseType) === token.value;
         // With a single library on screen, every package is in the one that is meant.
         case 'library': return !pkg.libraryName || pkg.libraryName.toLowerCase() === token.value;
         default: return true;
