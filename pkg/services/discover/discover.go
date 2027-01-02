@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -217,11 +218,61 @@ type candidate struct {
 	ownType string
 }
 
-func (s *Service) candidates(ctx context.Context, catalog *actions.Catalog, library string, list List) ([]candidate, error) {
+// offered returns the package list without those files that pick would take although
+// the Hub took them down, and what it says about the picked ones. Where the picked
+// version is gone, pick sees the ones that are left.
+func (s *Service) offered(ctx context.Context, pick func(index *hub.Index) []string) (*hub.Index, map[string]hub.FoundPackage, error) {
 	index, err := s.hub.Index(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	files, err := s.hub.Files(ctx, pick(index))
+	if err != nil {
+		return nil, nil, err
+	}
+	var versions []string
+	for _, id := range pick(index) {
+		if _, isKnown := files[strings.ToLower(id)]; !isKnown {
+			versions = append(versions, index.Versions(familyOf(id))...)
+		}
+	}
+	if len(versions) == 0 {
+		return index, files, nil
+	}
+	others, err := s.hub.Files(ctx, versions)
+	if err != nil {
+		return nil, nil, err
+	}
+	gone := make(map[string]bool)
+	for _, id := range versions {
+		if _, isKnown := others[strings.ToLower(id)]; !isKnown {
+			gone[strings.ToLower(id)] = true
+		}
+	}
+	maps.Copy(files, others)
+	return index.Without(gone), files, nil
+}
+
+func (s *Service) candidates(ctx context.Context, catalog *actions.Catalog, library string, list List) ([]candidate, error) {
+	index, files, err := s.offered(ctx, func(index *hub.Index) []string {
+		var ids []string
+		for _, entry := range candidatesIn(index, catalog, library, list) {
+			ids = append(ids, entry.ID())
+		}
+		return ids
+	})
 	if err != nil {
 		return nil, err
 	}
+	found := candidatesIn(index, catalog, library, list)
+	for i := range found {
+		// The list can name a page the file has moved away from.
+		found[i].ResourceID = files[strings.ToLower(found[i].ID())].ResourceID
+	}
+	return found, nil
+}
+
+func candidatesIn(index *hub.Index, catalog *actions.Catalog, library string, list List) []candidate {
 	var found []candidate
 	switch list {
 	case Missing:
@@ -242,10 +293,11 @@ func (s *Service) candidates(ctx context.Context, catalog *actions.Catalog, libr
 			}
 		}
 	}
-	return found, nil
+	return found
 }
 
-// Counts compares the open library with the full package list of the Hub.
+// Counts compares the open library with the full package list of the Hub, and asks the
+// Hub whether it still has what that finds.
 func (s *Service) Counts(ctx context.Context, catalog *actions.Catalog, library string) (Counts, error) {
 	missing, err := s.candidates(ctx, catalog, library, Missing)
 	if err != nil {
@@ -328,8 +380,7 @@ func (s *Service) find(ctx context.Context, id string) (Listing, hub.Resource, e
 // only the libraries are searched.
 func (s *Service) whereabouts(ctx context.Context, catalog *actions.Catalog, declared []string, library string, isOnline bool) ([]Needed, error) {
 	needs := make([]Needed, 0, len(declared))
-	wanted := make(map[int]string) // the ids to look up online, by position
-	var index *hub.Index
+	var lacking []int // positions of what is not here
 	for _, id := range declared {
 		offer := actions.NewOffer(id, 0, "", false)
 		need := Needed{Declared: id, Creator: offer.Creator, Name: offer.Name}
@@ -338,31 +389,26 @@ func (s *Service) whereabouts(ctx context.Context, catalog *actions.Catalog, dec
 			need.Path, need.Library, need.Name, need.Creator, need.Size = held.Path, held.Library, held.Name, held.Creator, held.Size
 			need.IsOtherVersion = !isFit
 		} else if isOnline {
-			if index == nil {
-				loaded, err := s.hub.Index(ctx)
-				if err != nil {
-					return nil, err
-				}
-				index = loaded
-			}
-			if entry, match := index.Resolve(id); match != hub.NotFound {
-				wanted[len(needs)] = entry.ID()
-				need.IsOtherVersion = match == hub.OtherVersion
-			}
+			lacking = append(lacking, len(needs))
 		}
 		needs = append(needs, need)
 	}
-	ids := make([]string, 0, len(wanted))
-	for _, id := range wanted {
-		ids = append(ids, id)
+	if len(lacking) == 0 {
+		return needs, nil
 	}
-	files, err := s.hub.Files(ctx, ids)
+	wanted := make([]string, len(lacking))
+	for i, position := range lacking {
+		wanted[i] = needs[position].Declared
+	}
+	index, files, err := s.offered(ctx, resolving(wanted))
 	if err != nil {
 		return nil, err
 	}
-	for position, id := range wanted {
-		if file, isKnown := files[strings.ToLower(id)]; isKnown {
-			need := &needs[position]
+	for _, position := range lacking {
+		need := &needs[position]
+		entry, match := index.Resolve(need.Declared)
+		if file, isKnown := files[strings.ToLower(entry.ID())]; match != hub.NotFound && isKnown {
+			need.IsOtherVersion = match == hub.OtherVersion
 			// The index keeps declared names in lower case; the Hub knows the spelling.
 			offer := actions.NewOffer(file.Name, 0, "", false)
 			need.Creator, need.Name = offer.Creator, offer.Name
@@ -370,6 +416,19 @@ func (s *Service) whereabouts(ctx context.Context, catalog *actions.Catalog, dec
 		}
 	}
 	return needs, nil
+}
+
+// resolving picks the files that fit what packages declare.
+func resolving(declared []string) func(index *hub.Index) []string {
+	return func(index *hub.Index) []string {
+		var ids []string
+		for _, id := range declared {
+			if entry, match := index.Resolve(id); match != hub.NotFound {
+				ids = append(ids, entry.ID())
+			}
+		}
+		return ids
+	}
 }
 
 // FindMissing says where the dependencies can be had that a package's own library
@@ -395,26 +454,27 @@ func (s *Service) Offers(ctx context.Context, catalog *actions.Catalog, ids []st
 		return nil, err
 	}
 	var wanted []string
-	var index *hub.Index
 	for i := range offers {
 		offers[i] = offers[i].WithDependencies(declared[i])
 		for _, id := range declared[i] {
-			if _, isFit := catalog.Holder(id, ""); isFit {
-				continue
-			}
-			if index == nil {
-				if index, err = s.hub.Index(ctx); err != nil {
-					return nil, err
-				}
-			}
-			if entry, match := index.Resolve(id); match != hub.NotFound && files[strings.ToLower(entry.ID())].Name == "" {
-				wanted = append(wanted, entry.ID())
+			if _, isFit := catalog.Holder(id, ""); !isFit {
+				wanted = append(wanted, id)
 			}
 		}
 	}
-	dependencies, err := s.hub.Files(ctx, wanted)
+	if len(wanted) == 0 {
+		return offers, nil
+	}
+	index, known, err := s.offered(ctx, resolving(wanted))
 	if err != nil {
 		return nil, err
+	}
+	dependencies := make(map[string]hub.FoundPackage)
+	for _, id := range resolving(wanted)(index) {
+		key := strings.ToLower(id)
+		if _, isPicked := files[key]; !isPicked {
+			dependencies[key] = known[key]
+		}
 	}
 	return append(offers, offersOf(dependencies)...), nil
 }

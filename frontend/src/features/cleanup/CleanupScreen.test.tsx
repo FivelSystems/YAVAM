@@ -133,7 +133,7 @@ describe('CleanupScreen', () => {
 
     it('lists what is available online by itself, with nothing ticked', async () => {
         discover.isOnline = true;
-        findFreeAgain.mockResolvedValue({ files: [{ filePath: inLibrary('A.B.1.var'), userCount: 0 }, { filePath: inLibrary('C.D.1.var'), userCount: 0 }], otherCount: 3, replaceable: [] });
+        findFreeAgain.mockResolvedValue({ files: [{ filePath: inLibrary('A.B.1.var'), userCount: 0 }, { filePath: inLibrary('C.D.1.var'), userCount: 0 }], otherCount: 3, takenDown: [inLibrary('E.F.1.var')], replaceable: [] });
         renderScreen([makePackage('A.B.1.var'), makePackage('C.D.1.var', { isEnabled: false })]);
         await showKind(/Available online/);
         expect((await screen.findAllByRole('checkbox')).map(box => box.getAttribute('aria-checked'))).toEqual(['false', 'false']);

@@ -20,8 +20,10 @@ type Replacement struct {
 type FreeAgain struct {
 	// Files are healthy packages, largest first.
 	Files []FreeFile `json:"files"`
-	// OtherCount is how many more the Hub lists, but not as the very same free file.
-	OtherCount  int           `json:"otherCount"`
+	// OtherCount is how many more the Hub has, but not as the very same free file.
+	OtherCount int `json:"otherCount"`
+	// TakenDown are files the Hub still names in its list but does not have any more.
+	TakenDown   []string      `json:"takenDown"`
 	Replaceable []Replacement `json:"replaceable"`
 }
 
@@ -61,12 +63,16 @@ func (s *Service) FindFreeAgain(ctx context.Context, catalog *actions.Catalog, l
 		offers[strings.ToLower(offer.Online.ID)] = offer
 	}
 
-	result := FreeAgain{Files: []FreeFile{}, Replaceable: []Replacement{}}
+	result := FreeAgain{Files: []FreeFile{}, TakenDown: []string{}, Replaceable: []Replacement{}}
 	slices.SortStableFunc(obtainable, func(a, b actions.Obtainable) int { return cmp.Compare(b.Size, a.Size) })
 	for _, pkg := range obtainable {
-		if offer, isKnown := offers[strings.ToLower(actions.OfferID(pkg.FileName))]; isKnown && pkg.IsSameFree(offer) {
+		offer, isKnown := offers[strings.ToLower(actions.OfferID(pkg.FileName))]
+		switch {
+		case !isKnown:
+			result.TakenDown = append(result.TakenDown, pkg.Path)
+		case pkg.IsSameFree(offer):
 			result.Files = append(result.Files, FreeFile{Path: pkg.Path, UserCount: pkg.UserCount, IsUsedByOwnFiles: pkg.IsUsedByOwnFiles})
-		} else {
+		default:
 			result.OtherCount++
 		}
 	}

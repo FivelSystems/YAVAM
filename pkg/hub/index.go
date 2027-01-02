@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -17,7 +19,8 @@ const (
 	packageSuffix   = ".var"
 )
 
-// Index is the Hub's full list of package files. Looking a package up in it
+// Index is the Hub's full list of package files. It still names some that were taken
+// down, so an entry does not prove that the file can be had. Looking a package up in it
 // happens locally, so the Hub never learns which packages a library contains.
 type Index struct {
 	families map[string][]IndexEntry
@@ -97,6 +100,27 @@ func (i *Index) Newest(family string) (IndexEntry, bool) {
 		}
 	}
 	return newest, true
+}
+
+// Versions returns the ids of every version of a family.
+func (i *Index) Versions(family string) []string {
+	var ids []string
+	for _, entry := range i.families[strings.ToLower(family)] {
+		ids = append(ids, entry.ID())
+	}
+	return ids
+}
+
+// Without returns the index without some package files. The ids are in lower case.
+func (i *Index) Without(gone map[string]bool) *Index {
+	rest := &Index{families: maps.Clone(i.families), size: i.size}
+	for id := range gone {
+		family, _ := splitVersion(id)
+		kept := slices.DeleteFunc(slices.Clone(rest.families[family]), func(entry IndexEntry) bool { return strings.EqualFold(entry.ID(), id) })
+		rest.size -= len(rest.families[family]) - len(kept)
+		rest.families[family] = kept
+	}
+	return rest
 }
 
 // Holds reports whether the Hub knows this very package file.

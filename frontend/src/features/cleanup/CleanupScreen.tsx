@@ -55,6 +55,7 @@ const CleanupWorkspace = ({ libraryPath, privacy }: CleanupWorkspaceProps) => {
     const isPhone = useIsPhone();
     const selection = useCleanupSelection(packages, libraryPath);
     const { findings, isPicked, pick, ignoredCount, clearIgnored, online, replaceable } = selection;
+    const takenDown = online.result?.takenDown?.length ?? 0;
     const [chosenKind, setChosenKind] = useState<CleanupKind | null>(null);
     const kind = chosenKind ?? CLEANUP_KINDS.find(({ id }) => findings.byKind[id].length > 0)?.id ?? 'duplicate';
     const [chosenNeed, setChosenNeed] = useState<Need | null>(null);
@@ -110,6 +111,9 @@ const CleanupWorkspace = ({ libraryPath, privacy }: CleanupWorkspaceProps) => {
                         )}
                         {kind === 'online' && online.result && online.result.otherCount > 0 && (
                             <p className="text-[13.5px] leading-5 text-muted">{countOf(online.result.otherCount, 'more package')} {online.result.otherCount === 1 ? 'is' : 'are'} on the VaM Hub too, but not as the same free file, so {online.result.otherCount === 1 ? 'it is' : 'they are'} not listed.</p>
+                        )}
+                        {kind === 'online' && takenDown > 0 && (
+                            <p className="text-[13.5px] leading-5 text-warning">{countOf(takenDown, 'package')} {takenDown === 1 ? 'was' : 'were'} taken down from the VaM Hub, so you could not download {takenDown === 1 ? 'it' : 'them'} again there. {takenDown === 1 ? 'It is' : 'They are'} not listed.</p>
                         )}
                         {kind === 'corrupt' && shown.length > 0 && online.isOnline && (online.result
                             ? replaceable.length > 0 && <Button variant="secondary" icon={<Repeat2 size={17} />} onClick={() => actOn('install', replaceable.map(offerKey), { includesDependencies: false })}>Replace {replaceable.length.toLocaleString()} from the VaM Hub…</Button>

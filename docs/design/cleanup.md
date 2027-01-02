@@ -51,7 +51,8 @@ so only names that it lists anyway are sent. A package is listed when
 - the Hub itself hands out a file of the same name and size, not another site;
 - neither the package nor the Hub gives it a `PC` or `PC EA` license.
 
-Others that the Hub lists are only counted. The list has two parts, both with the biggest
+Others that the Hub has are only counted. So are packages its list still names but that were
+taken down; those are mentioned on their own, because they cannot be downloaded again there. The list has two parts, both with the biggest
 files first: **Not needed**, which no package in any library and no own file of the user depends on, and
 **Needed**, where each file says who depends on it. Packages of the second part are handed
 over with a reason of their own (`online-needed`), so nothing can slip from the first part

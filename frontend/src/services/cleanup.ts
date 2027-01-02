@@ -47,6 +47,8 @@ export interface FreeAgain {
     files: FreeFile[];
     /** How many more the VaM Hub lists, but not as the very same free file. */
     otherCount: number;
+    /** Files the Hub had once and has no more. */
+    takenDown?: string[];
     /** Corrupt files that the VaM Hub has in one piece. */
     replaceable: { filePath: string; id: string }[];
 }

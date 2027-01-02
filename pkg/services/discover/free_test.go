@@ -18,9 +18,9 @@ func TestFindFreeAgain(t *testing.T) {
 	source := &hubtest.Hub{Resources: []hub.Resource{{ID: 1, Files: []hub.File{
 		hubtest.File("A.Small.1", 7), hubtest.File("A.Large.1", 9), hubtest.File("A.Edited.1", 8), hubtest.File("A.Newer.2", 7),
 		hubtest.File("A.Needed.1", 7), hubtest.File("A.Broken.1", 50), paid, elsewhere,
-	}}}}
+	}}}, TakenDown: []string{"A.Gone.1"}}
 	files := library(open, map[string][]string{
-		"A.Small.1": nil, "A.Large.1": nil, "A.Edited.1": nil, "A.Newer.1": nil, "A.Paid.1": nil, "A.Elsewhere.1": nil, "A.Private.1": nil,
+		"A.Small.1": nil, "A.Large.1": nil, "A.Edited.1": nil, "A.Newer.1": nil, "A.Paid.1": nil, "A.Elsewhere.1": nil, "A.Private.1": nil, "A.Gone.1": nil,
 		"A.Needed.1": nil, "A.Broken.1": nil, "B.Scene.1": {"A.Needed.1"},
 	})
 	for i := range files.Packages {
@@ -44,6 +44,9 @@ func TestFindFreeAgain(t *testing.T) {
 	}
 	if found.OtherCount != 3 || len(found.Replaceable) != 1 || found.Replaceable[0].ID != "A.Broken.1" {
 		t.Errorf("%+v", found)
+	}
+	if !slices.Equal(found.TakenDown, []string{open + `\A.Gone.1.var`}) {
+		t.Errorf("taken down %v", found.TakenDown)
 	}
 	for _, private := range []string{"A.Private.1", "B.Scene.1", "A.Newer.1"} {
 		if slices.Contains(source.Asked, private) {

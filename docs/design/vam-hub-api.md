@@ -414,6 +414,9 @@ flexible `.latest` / `.minN` filename to the concrete version, re-query
 `getResourceDetail?package_name=…` (or read `meta.json` inside the downloaded
 `.var` zip).
 
+A package that was taken down gets such an entry too, or the data of **another version** under
+the asked key, so the returned `filename` has to be compared with the request.
+
 ## Secondary endpoints
 
 ### `packages.json` — bulk package index
@@ -438,6 +441,10 @@ GET https://s3cdn.virtamate.com/data/packages.json?1776818756
 ```
 
 Values are JSON **integers** (not strings).
+
+The list is not proof that a file exists. It keeps packages that were taken down, and it can
+name an old page of a file that has moved to another one. Ask `findPackages` before offering
+anything from it.
 
 ### Website / embedded browser URLs
 

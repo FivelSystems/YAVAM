@@ -20,6 +20,8 @@ type Hub struct {
 	IsDown  bool
 	// IsChanged makes every download a different file than the one it is compared with.
 	IsChanged bool
+	// TakenDown are packages that the full list still names.
+	TakenDown []string
 	// Asked are the ids and names that were sent to the Hub.
 	Asked []string
 }
@@ -80,6 +82,9 @@ func (h *Hub) Index(context.Context) (*hub.Index, error) {
 		for _, file := range resource.Files {
 			files[file.Name] = int(resource.ID)
 		}
+	}
+	for _, id := range h.TakenDown {
+		files[id+".var"] = 999
 	}
 	content, err := json.Marshal(files)
 	if err != nil {

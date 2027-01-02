@@ -24,7 +24,8 @@ What leaves the computer:
 
 - searches, and the names of packages that are looked up;
 - a request for the public package list, at most once a day. Missing packages and updates
-  are worked out from it locally, so the library itself is never sent;
+  are worked out from it locally. Only the names that this finds are then looked up, because
+  the list still names packages that were taken down. The library itself is never sent;
 - pictures. Each device loads them straight from the Hub's picture server, without a
   referrer, so that server sees the address of the device.
 
@@ -76,7 +77,8 @@ The price and the place of the file are separate facts: some packages marked as 
 offered by the Hub, and some free ones are not.
 
 **Missing here** and **updates** above the grid are lists made locally for the open
-library. The package list holds only names, so a price or category filter on them looks up
+library. A version that was taken down is skipped, and an older one that still exists takes its
+place. The package list holds only names, so a price or category filter on them looks up
 the files or pages of the listed packages, and remembers the answers. They are sorted by
 how many packages need them, or by name.
 

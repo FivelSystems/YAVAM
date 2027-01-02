@@ -149,11 +149,7 @@ func (s *Service) browseLists(ctx context.Context, catalog *actions.Catalog, que
 		return Page{}, err
 	}
 	for _, entry := range shown {
-		file, isKnown := files[strings.ToLower(entry.ID())]
-		if !isKnown {
-			file = hub.FoundPackage{File: hub.File{Name: entry.FileName}, ResourceID: entry.ResourceID}
-		}
-		listing := listingOfFile(file)
+		listing := listingOfFile(files[strings.ToLower(entry.ID())])
 		listing.Type = s.typeOf(entry)
 		page.Listings = append(page.Listings, withStanding(listing, catalog, query.Library))
 	}

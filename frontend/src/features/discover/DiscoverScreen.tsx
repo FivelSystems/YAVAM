@@ -21,7 +21,7 @@ import { HubTrouble } from './components/HubTrouble';
 import { OnlineCard } from './components/OnlineCard';
 import { OnlineDetailsPanel } from './components/OnlineDetailsPanel';
 import { OnlineSelectionBar } from './components/OnlineSelectionBar';
-import { isInstallable } from './describeListing';
+import { isInstallable, isInstalled } from './describeListing';
 import { useDiscover } from './DiscoverContext';
 import { useDownloading, useListingActions } from './useListingActions';
 import { useOnlinePage } from './useOnlinePage';
@@ -62,6 +62,7 @@ const Results = ({ view, privacy }: DiscoverScreenProps) => {
     const hasPages = page !== null && !error && pages > 1;
     const isList = search.lists.length > 0;
     const installable = isList && actions.canInstall ? listings.filter(listing => isInstallable(listing) && !downloading.has(listing.fileName.toLowerCase())) : [];
+    const fromCreatorCount = installable.length > 0 ? listings.filter(listing => !listing.canDownload && !isInstalled(listing)).length : 0;
     const showMenu = (listing: OnlineListing, anchor: { x: number; y: number } | null) => 
         setMenu({ targets: isSelecting && selectedIds.has(listing.id) ? selected : [listing], anchor: isPhone ? null : anchor });
 
@@ -110,7 +111,10 @@ const Results = ({ view, privacy }: DiscoverScreenProps) => {
                 total={page?.total ?? null}
                 isLoading={isLoading && !error}
                 bulkAction={installable.length > 1 && (
-                    <Button size="sm" className="h-9 shrink-0" onClick={() => actions.install(installable)}><FolderInput size={15} />Install these {installable.length.toLocaleString()}…</Button>
+                    <>
+                        <Button size="sm" className="h-9 shrink-0" onClick={() => actions.install(installable)}><FolderInput size={15} />Install these {installable.length.toLocaleString()}…</Button>
+                        {fromCreatorCount > 0 && <span className="shrink-0 text-[13px] text-soft">{fromCreatorCount.toLocaleString()} only from {fromCreatorCount === 1 ? 'its creator' : 'their creators'}</span>}
+                    </>
                 )}
             />
             <div className="flex-1 flex overflow-hidden relative">
