@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { usePackageContext } from '../../context/PackageContext';
 import { VarPackage } from '../../types';
-import { asksForUnused, buildMatcher, FieldName, fieldsOf, isNonRedistributableLicense, parseSearchQuery } from '../../utils/search';
+import { buildMatcher, FieldName, fieldsOf, isNonRedistributableLicense, parseSearchQuery } from '../../utils/search';
 import { FieldDefinition } from '../../utils/search/fields';
 import type { Facet } from './search/FilterPanelParts';
+import { unansweredIn } from './searchGap';
 
 type CountedFacet = Facet & { count: number };
 
@@ -27,7 +28,7 @@ const countFound = (packages: VarPackage[], field: FieldName, { valuesOf, toTerm
 
 /** What to press for every field of the library, with how many packages have it. */
 export const usePackageFacets = (): Partial<Record<FieldName, Facet[]>> => {
-    const { packages, creatorStatus, typeStatus, usageGap } = usePackageContext();
+    const { packages, creatorStatus, typeStatus, usageGap, takenDownGap } = usePackageContext();
     return useMemo(() => {
         const readable = packages.filter(pkg => !pkg.isCorrupt);
         const toneOf: Partial<Record<FieldName, (value: string) => Facet['tone']>> = {
@@ -39,11 +40,11 @@ export const usePackageFacets = (): Partial<Record<FieldName, Facet[]>> => {
         return Object.fromEntries(fieldsOf('library').map(({ name, definition }) => {
             const counted = definition.terms
                 ? definition.terms.map(({ value, label }) => {
-                    const term = `${name}:${value}`, isUnknown = Boolean(usageGap) && asksForUnused(parseSearchQuery(term));
+                    const term = `${name}:${value}`, isUnknown = unansweredIn(term, { usageGap, takenDownGap }) !== null;
                     return { field: name, value, label, isUnknown, count: isUnknown ? undefined : countMatches(packages, term) };
                 })
                 : countFound(definition.needsContent ? readable : packages, name, definition);
             return [name, counted.map(facet => ({ ...facet, tone: toneOf[name]?.(facet.value) }))];
         }));
-    }, [packages, creatorStatus, typeStatus, usageGap]);
+    }, [packages, creatorStatus, typeStatus, usageGap, takenDownGap]);
 };

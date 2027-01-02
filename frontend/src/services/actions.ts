@@ -1,4 +1,5 @@
 import { CleanupReason } from '../types';
+import type { TakenDown } from './takenDown';
 import { hostApp, isHost, request } from './host';
 import type { OwnFilesState, OwnUse } from './ownFiles';
 
@@ -76,6 +77,21 @@ export interface Removal {
     own?: { here: OwnUse | null; away: OwnUse | null; spare: string[] };
     untouched: string[];
     keptTwins: string[];
+    takenDown?: LostOnline[];
+    /** Nobody can say right now if all of it is still online. */
+    isOnlineUnknown?: boolean;
+    /** Libraries that were never read completely, so a copy may be in them. */
+    unreadIn?: string[];
+    /** There are libraries that this device cannot open. */
+    isPartial?: boolean;
+}
+
+/** A package that no online source has any more. */
+export interface LostOnline extends TakenDown {
+    key: string;
+    /** Libraries that keep this version, or else a newer one. Empty if the last copy goes. */
+    staysIn: string[];
+    isNewerThere: boolean;
 }
 
 export interface ActionPlan {

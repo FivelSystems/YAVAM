@@ -19,6 +19,7 @@ token              → AND (must match)
 ```
 status:enabled     status:disabled  status:missing  status:corrupt
 status:standalone  status:unused   status:obsolete  status:duplicate
+status:taken-down
 creator:acidbubbles
 type:scene
 price:free         price:paid       price:early-access
@@ -43,6 +44,9 @@ size:>500mb        size:10mb..100mb
   library (enable-agnostic — a disabled package still counts as existing). It gives no
   answer while something is unread ([own files](own-files.md)). `status:removable` is its
   older spelling and keeps working.
+- `status:taken-down` (also `status:archived`) = the VaM Hub had this version and has neither
+  it nor a newer one now. It gives no answer while that is unknown
+  ([taken down](taken-down.md)).
 
 ## One list of fields
 

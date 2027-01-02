@@ -57,6 +57,7 @@ export const matchStatus = (value: string, pkg: VarPackage): boolean => {
         case 'duplicate': return !!pkg.isExactDuplicate && !corrupt;
         case 'unused': return !!pkg.isRemovable && !pkg.isUsedByOwnFiles && !corrupt;
         case 'standalone': return isStandalone(pkg) && !corrupt;
+        case 'taken-down': return !!pkg.takenDown && !corrupt;
         // hidden/visible depend on the dependency-visibility mode, which is not
         // built yet — treat as non-constraining for now.
         default: return true;

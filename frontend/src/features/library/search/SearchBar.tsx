@@ -3,10 +3,11 @@ import { STATUS_FILTERS } from '../../../constants';
 import { useFilterContext } from '../../../context/FilterContext';
 import { usePackageContext } from '../../../context/PackageContext';
 import { PackageGroupType } from '../../../utils/packageGroup';
-import { asksForUnused, findValues, parseSearchQuery } from '../../../utils/search';
+import { findValues } from '../../../utils/search';
 import { SearchVocabulary } from '../../../utils/search/suggest';
 import { FilterPanel } from '../FilterPanel';
 import { countMatches } from '../packageFacets';
+import { unansweredIn } from '../searchGap';
 import { SidebarGroupMenu } from '../SidebarGroupMenu';
 import { SearchSource, TermBar } from './TermBar';
 
@@ -15,11 +16,11 @@ const countPackages = (count: number) => `${count.toLocaleString()} ${count === 
 /** The search bar of the library. */
 export const SearchBar = () => {
     const { searchQuery, setSearchQuery, inputRef, filteredPkgs } = useFilterContext();
-    const { packages, usageGap } = usePackageContext();
+    const { packages, usageGap, takenDownGap } = usePackageContext();
     const [groupMenu, setGroupMenu] = useState<{ x: number; y: number; groupType: PackageGroupType; key: string } | null>(null);
 
     const vocab = useMemo<SearchVocabulary>(() => ({ scope: 'library', found: findValues(packages) }), [packages]);
-    const countOf = useCallback((term: string) => (usageGap && asksForUnused(parseSearchQuery(term)) ? undefined : countMatches(packages, term)), [packages, usageGap]);
+    const countOf = useCallback((term: string) => (unansweredIn(term, { usageGap, takenDownGap }) ? undefined : countMatches(packages, term)), [packages, usageGap, takenDownGap]);
 
     const source: SearchSource = {
         query: searchQuery,

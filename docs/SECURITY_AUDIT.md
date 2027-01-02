@@ -191,3 +191,13 @@ YAVAM reads the `Custom` and `Saves` folders of a game to find out which package
 -   Devices learn only that own files use a package in a library they may see. Names, folders, kinds and their number are removed by the backend, which a test checks in the raw answers. Guests are refused.
 -   The event that says something changed carries no data.
 -   Names and paths of own files are not logged.
+
+### 14. Packages that were taken down: reviewed before release (Jan 2027) -> **HARDENING**
+**Description:**
+To find packages that the VaM Hub no longer has, YAVAM looks up packages of the user's libraries there, about once a day and without a click. That tells the Hub more than a search does.
+
+**Measures Applied:**
+-   Nothing is asked while looking online is off, which is the default. The privacy settings and the first use of Discover say that this happens.
+-   Only names that the Hub's public list contains, or that were seen there before, are sent. Names of private or paid packages from elsewhere are not.
+-   Guests are refused (`/api/packages/taken-down`). Other devices get answers only about packages in libraries they may open, and are never told that a hidden library holds a copy.
+-   The event that says something changed carries no data. Package names are not logged.

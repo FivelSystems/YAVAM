@@ -16,6 +16,7 @@ export const STATUS_TERMS = [
     { value: 'corrupt', label: 'Corrupt' },
     { value: 'unused', label: 'Unused' },
     { value: 'standalone', label: 'No dependencies' },
+    { value: 'taken-down', label: 'Taken down' },
 ] as const;
 
 /** The `status:` values of Discover, where packages are compared with the open library. */
@@ -45,6 +46,7 @@ export const ATTENTION_STATUSES: readonly string[] = ['missing', 'obsolete', 'du
 
 const STATUS_ALIASES: Record<string, string> = {
     removable: 'unused',
+    archived: 'taken-down',
     'missing-deps': 'missing',
     'version-conflicts': 'obsolete',
     conflict: 'obsolete',

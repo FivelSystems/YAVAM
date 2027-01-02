@@ -4,6 +4,7 @@ import { AnimatePresence } from 'framer-motion';
 import { VarPackage, DependencyLocation } from '../../types';
 import CardGrid from '../library/CardGrid';
 import { SelectionBar } from '../library/SelectionBar';
+import { TakenDownGapPage } from '../library/TakenDownGapPage';
 import { UnusedGapPage } from '../library/UnusedGapPage';
 import { Pagination } from '../../components/common/Pagination';
 import { PackageDetailsPanel } from '../library/details/PackageDetailsPanel';
@@ -45,7 +46,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
     const { packages, loadedLibraryPath, scanError, loading: isScanActive, scanSlots, scanStages, scanPackages, cancelScan } = usePackageContext();
     const {
         filteredPkgs, pendingCount, currentPage, itemsPerPage, goToPage, locatePackage,
-        searchQuery, setSearchQuery, clearFilters, isUnanswered
+        searchQuery, setSearchQuery, clearFilters, unanswered
     } = useFilterContext();
     const {
         selectedIds, selectedPackage, openPackage, clearSelection,
@@ -276,7 +277,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
                         highlightedRequest={highlightedRequest}
                         isFiltered={searchQuery.trim().length > 0}
                         onClearFilters={clearFilters}
-                        unansweredPage={isUnanswered && <UnusedGapPage onClear={clearFilters} />}
+                        unansweredPage={unanswered && (unanswered === 'unused' ? <UnusedGapPage onClear={clearFilters} /> : <TakenDownGapPage onClear={clearFilters} />)}
                         isScanActive={isScanActive}
                     />}
                 </div>

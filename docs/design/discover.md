@@ -25,7 +25,11 @@ What leaves the computer:
 - searches, and the names of packages that are looked up;
 - a request for the public package list, at most once a day. Missing packages and updates
   are worked out from it locally. Only the names that this finds are then looked up, because
-  the list still names packages that were taken down. The library itself is never sent;
+  the list still names packages that were taken down;
+- about once a day, the names and versions of library packages that the list names, or that
+  were seen on the Hub before, to find out [which were taken down](taken-down.md). Packages
+  the Hub does not know from its own list are never named, and nothing says that they belong
+  to one library;
 - pictures. Each device loads them straight from the Hub's picture server, without a
   referrer, so that server sees the address of the device.
 

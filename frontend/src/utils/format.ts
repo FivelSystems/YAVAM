@@ -1,3 +1,6 @@
+/** Such as "January 2, 2027". */
+export const formatDay = (date: Date): string => date.toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' });
+
 export const formatBytes = (bytes: number, decimals: number = 2): string => {
     if (bytes === 0 || !bytes) return '0 B';
     const k = 1024;

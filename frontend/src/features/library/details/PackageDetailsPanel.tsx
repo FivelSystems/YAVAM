@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import clsx from 'clsx';
-import { Box, Copy, LocateFixed, MoreHorizontal, PocketKnife, Power } from 'lucide-react';
+import { Box, CloudOff, Copy, LocateFixed, MoreHorizontal, PocketKnife, Power } from 'lucide-react';
 import { VarPackage } from '../../../types';
 import { usePackageContext } from '../../../context/PackageContext';
 import { useActionContext } from '../../../context/ActionContext';
@@ -21,6 +21,7 @@ import { ACTION_SIZE, AmbientLight, DETAILS_SCROLL, DetailsNote, DetailsShell, I
 import { PackageContent, usePackageContents } from './usePackageContents';
 import { packageProblem } from './packageProblem';
 import { describeUse } from '../describeUse';
+import { describeTakenDown } from '../takenDownWords';
 import { OwnFileRows } from '../../own-files/OwnFileRows';
 import { OwnFilesGap } from '../../own-files/OwnFilesGap';
 import { describeCovered } from '../../own-files/ownFileWords';
@@ -224,6 +225,11 @@ const PackageDetails = ({ pkg, privacy, isCreatorFiltered, onToggleCreatorFilter
 
                 {problem && (
                     <DetailsNote Icon={problem.icon} title={problem.label} className={problem.className}>{problem.note}</DetailsNote>
+                )}
+                {pkg.takenDown && !pkg.isCorrupt && (
+                    <DetailsNote Icon={CloudOff} title="Taken down" className="text-star">
+                        {describeTakenDown(pkg.takenDown)} {pkg.isExactDuplicate ? 'Your copies may be the only ones left.' : 'Your copy may be the only one left.'}
+                    </DetailsNote>
                 )}
 
                 {previews.length > 1 && (

@@ -33,7 +33,7 @@ const NO_LISTINGS: OnlineListing[] = [];
 const GoOnline = () => (
     <ScreenNotice Icon={Compass} title="Find packages online">
         <p>Look through the VaM Hub without leaving YAVAM, get missing dependencies and see what has a newer version.</p>
-        <p className="text-muted">The Hub sees what you search for and the names of packages YAVAM looks up. Nothing is downloaded until you choose it.</p>
+        <p className="text-muted">The Hub sees what you search for and the names of packages YAVAM looks up. About once a day those are the packages in your libraries that it lists itself. Nothing is downloaded until you choose it.</p>
         <GoOnlineButton />
     </ScreenNotice>
 );

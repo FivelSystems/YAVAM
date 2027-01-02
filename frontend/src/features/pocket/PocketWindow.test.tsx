@@ -101,6 +101,25 @@ describe('PocketWindow', () => {
         expect(jobsContext.showInWindow).toHaveBeenCalledWith('job');
     });
 
+    it.each([
+        ['warns in red before the last copy of something taken down goes', { staysIn: [], isNewerThere: false }, 'Your last copy of a package that was taken down', false],
+        ['says where a copy of something taken down stays', { staysIn: [OTHER], isNewerThere: true }, 'This was taken down, but you keep a copy', true],
+    ])('%s', async (_, where, title, isOnlyNoted) => {
+        const answer = plan.getMockImplementation()!;
+        plan.mockImplementation(async request => {
+            const result = await answer(request);
+            if (result.removal) Object.assign(result.removal, { takenDown: [{ key: result.rows[0].key, source: 'VaM Hub', lastSeen: 0, older: '', ...where }] });
+            return result;
+        });
+        start();
+        act(() => pocket.act('delete', [packageOf('Dress')]));
+        fireEvent.click(await screen.findByRole('button', { name: 'Delete 1 package…' }));
+        expect(screen.getByText(title)).toBeTruthy();
+        expect(screen.queryAllByText(/A newer version stays in other\./)).toHaveLength(isOnlyNoted ? 1 : 0);
+        expect(screen.queryAllByText('You will have no copy left')).toHaveLength(isOnlyNoted ? 1 : 0);
+        plan.mockImplementation(answer);
+    });
+
     it('does not delete a dependency that another package uses, unless asked to', async () => {
         start();
         act(() => pocket.act('delete', [packageOf('Dress')], { includesDependencies: true }));

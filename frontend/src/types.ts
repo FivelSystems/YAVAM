@@ -1,3 +1,5 @@
+import type { TakenDown } from './services/takenDown';
+
 export type ScanPhase = 'discovered' | 'scanned' | 'analyzed';
 
 export interface VarPackage {
@@ -29,6 +31,8 @@ export interface VarPackage {
     isRemovable?: boolean;
     /** Set for packages that the user's own files use. */
     isUsedByOwnFiles?: boolean;
+    /** Set if no online source has this version or a newer one any more. */
+    takenDown?: TakenDown;
     /** User rating 0–5 (0 = unrated), version-agnostic, keyed by family in the DB. */
     rating?: number;
     /** User favourite flag, version-agnostic, keyed by family in the DB. */

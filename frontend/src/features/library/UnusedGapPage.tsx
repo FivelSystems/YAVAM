@@ -6,6 +6,7 @@ import { isHost } from '../../services/host';
 import { UsageGap } from '../../services/usage';
 import { listed } from '../../utils/listed';
 import { useLibraryWindow } from '../library-manager/LibraryWindowContext';
+import { GapPage } from './GapPage';
 
 const TITLES: Record<Exclude<UsageGap, ''>, string> = {
     libraries: 'Not all libraries are read yet',
@@ -28,15 +29,9 @@ export const UnusedGapPage = ({ onClear }: { onClear: () => void }) => {
         unknown: 'There is no answer about it on this device right now.',
     }[usageGap];
     return (
-        <div role="status" className="h-full flex flex-col items-center justify-center gap-3 p-4 text-center text-muted">
-            <FileSearch size={48} className="mb-1 opacity-50" />
-            <p className="font-display text-xl font-semibold text-content">{TITLES[usageGap]}</p>
-            <p className="text-sm max-w-md">{reason} YAVAM shows none instead of guessing.</p>
-            <div className="flex flex-wrap justify-center gap-2">
-                {usageGap === 'partial' && isHost() && <Button onClick={() => open('unread-files')}>See which files…</Button>}
-                {usageGap === 'libraries' && isHost() && <Button onClick={() => open('libraries', unreadIn[0])}>Open libraries…</Button>}
-                <Button variant="secondary" onClick={onClear}>Clear search</Button>
-            </div>
-        </div>
+        <GapPage Icon={FileSearch} title={TITLES[usageGap]} reason={reason} onClear={onClear}>
+            {usageGap === 'partial' && isHost() && <Button onClick={() => open('unread-files')}>See which files…</Button>}
+            {usageGap === 'libraries' && isHost() && <Button onClick={() => open('libraries', unreadIn[0])}>Open libraries…</Button>}
+        </GapPage>
     );
 };

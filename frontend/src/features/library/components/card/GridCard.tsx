@@ -8,6 +8,7 @@ import { CardSticker } from './CardSticker';
 import { CardTick } from './CardTick';
 import { CardBodyProps } from './cardTypes';
 import { RatingBadge } from './RatingBadge';
+import { TakenDownMark } from './TakenDownMark';
 
 /** A square picture with its name below it. */
 export const GridCard = ({ pkg, source, revealClassName, isOpen, isChecked, isSelecting, isHighlighted, onToggleSelected, onOpenActionSheet, ...rest }: CardBodyProps) => (
@@ -34,6 +35,7 @@ export const GridCard = ({ pkg, source, revealClassName, isOpen, isChecked, isSe
             {!isSelecting && <CardQuickActions pkg={pkg} {...rest} />}
         </div>
         <CardCaption pkg={pkg} hidePackageNames={rest.hidePackageNames} hideCreatorNames={rest.hideCreatorNames}>
+            <TakenDownMark pkg={pkg} />
             <RatingBadge pkg={pkg} onRate={rest.onRate} onToggleFavorite={rest.onToggleFavorite} />
         </CardCaption>
     </>

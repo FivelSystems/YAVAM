@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, DownloadCloud, Files, FileSearch, HardDrive, HelpCircle, LucideIcon, ShieldCheck, Trash2, Unplug } from 'lucide-react';
+import { AlertTriangle, CloudOff, DownloadCloud, Files, FileSearch, HardDrive, HelpCircle, LucideIcon, ShieldCheck, Trash2, Unplug } from 'lucide-react';
 import { useLibraryContext } from '../../../context/LibraryContext';
 import { ActionPlan, PackageUser, PlannedPackage } from '../../../services/actions';
 import { isHost } from '../../../services/host';
@@ -8,10 +8,12 @@ import { isOwnUseUnknown } from '../../../services/ownFiles';
 import { countOf } from '../../../utils/countOf';
 import { listed } from '../../../utils/listed';
 import { formatBytes } from '../../../utils/format';
-import { NamePrivacy } from '../../../utils/shownName';
+import { CardPrivacy } from '../../library/components/card/cardTypes';
+import { sourceName } from '../../library/takenDownWords';
 import { countOwnFiles, describeGap, describeNoCopy, nameOwnFiles } from '../../own-files/ownFileWords';
 import { shownPlanName } from '../actionWords';
 import { isRunning, runningCopies } from '../planRows';
+import { LastCopies, LostPackage } from './LastCopies';
 
 const NAMES_SHOWN = 3;
 type Tone = 'danger' | 'warning' | 'safe' | 'plain';
@@ -25,7 +27,7 @@ const Point = ({ tone = 'plain', Icon, title, children }: { tone?: Tone; Icon: L
 );
 
 /** The last step before anything is removed: from where, what breaks, what cannot be replaced and what stays. */
-export const RemovalConfirm = ({ plan, privacy }: { plan: ActionPlan; privacy: NamePrivacy }) => {
+export const RemovalConfirm = ({ plan, privacy }: { plan: ActionPlan; privacy: CardPrivacy }) => {
     const { nameOf } = useLibraryContext();
     const removal = plan.removal!;
     const going = runningCopies(plan.rows);
@@ -38,9 +40,22 @@ export const RemovalConfirm = ({ plan, privacy }: { plan: ActionPlan; privacy: N
         return total > shown.length ? `${shown.join(', ')} and ${(total - shown.length).toLocaleString()} more` : listed(shown);
     };
 
+    const takenDown = (removal.takenDown ?? []).flatMap((lost): LostPackage[] => packagesOf([lost.key]).map(pkg => ({ pkg, lost })));
+    const last = takenDown.filter(({ lost }) => lost.staysIn.length === 0);
+    const kept = takenDown.filter(({ lost }) => lost.staysIn.length > 0);
+    const describeKept = () => {
+        if (kept.length > 1) return 'Each one stays in at least one library, as this version or a newer one.';
+        const { staysIn, isNewerThere } = kept[0].lost;
+        return `A ${isNewerThere ? 'newer version' : 'copy'} stays in ${listed(staysIn.map(nameOf))}.`;
+    };
+
+    const unreadIn = removal.unreadIn ?? [];
+    const doubt = unreadIn.length > 0 ? ` ${listed(unreadIn.map(nameOf))} ${unreadIn.length === 1 ? 'is' : 'are'} not fully read yet, so there may be a copy in ${unreadIn.length === 1 ? 'it' : 'them'}.` : '';
+
     const again = packagesOf(removal.again);
-    const lost = packagesOf(removal.lastCopies.filter(key => !removal.again.includes(key)));
-    const paid = packagesOf(removal.paid);
+    const isToldAbove = new Set(last.map(({ lost }) => lost.key));
+    const lost = packagesOf(removal.lastCopies.filter(key => !removal.again.includes(key) && !isToldAbove.has(key)));
+    const paid = packagesOf(removal.paid.filter(key => !isToldAbove.has(key)));
     const twins = removal.keptTwins.length;
     const packages = plan.rows.filter(isRunning).length;
     const { here = null, away = null, spare = [] } = removal.own ?? {};
@@ -50,6 +65,7 @@ export const RemovalConfirm = ({ plan, privacy }: { plan: ActionPlan; privacy: N
     return (
         <div className="grid grid-cols-1 gap-5 max-w-3xl mx-auto px-5 sm:px-7 py-5">
             <h3 className="text-2xl font-semibold text-content [overflow-wrap:anywhere]">Delete {countOf(packages, 'package')} from {libraries.length === 1 ? nameOf(libraries[0]) : `${libraries.length} libraries`}?</h3>
+            {last.length > 0 && <LastCopies packages={last} isPartial={Boolean(removal.isPartial)} doubt={doubt} privacy={privacy} />}
             <div className="grid grid-cols-1 gap-2.5">
                 {libraries.map(library => {
                     const here = going.filter(({ copy }) => copy.library === library);
@@ -92,9 +108,14 @@ export const RemovalConfirm = ({ plan, privacy }: { plan: ActionPlan; privacy: N
                         {listed(plan.unscanned.map(nameOf))} {plan.unscanned.length === 1 ? 'was' : 'were'} never scanned to the end, so YAVAM may not know about every package that depends on these.
                     </Point>
                 )}
+                {kept.length > 0 && (
+                    <Point tone="warning" Icon={CloudOff} title={`${kept.length > 1 ? `${kept.length.toLocaleString()} packages were` : packages > 1 ? '1 package was' : 'This was'} taken down, but you keep a copy`}>
+                        {names(kept.map(({ pkg }) => pkg))} can’t be downloaded from {listed([...new Set(kept.map(({ lost }) => sourceName(lost.source)))])} any more. {describeKept()}
+                    </Point>
+                )}
                 {lost.length > 0 && (
-                    <Point tone="warning" Icon={AlertTriangle} title={lost.length === 1 ? 'You will have no copy left' : `You will have no copy left of ${lost.length.toLocaleString()} packages`}>
-                        No library will have {names(lost)} after this.
+                    <Point tone="warning" Icon={AlertTriangle} title={`You ${doubt ? 'may' : 'will'} have no copy left${lost.length === 1 ? '' : ` of ${lost.length.toLocaleString()} packages`}`}>
+                        {doubt ? 'YAVAM knows of no other copy of' : 'No library will have'} {names(lost)}{!doubt && ' after this'}.{doubt}{removal.isOnlineUnknown && ` YAVAM can’t check right now if ${lost.length === 1 ? 'it is' : 'they are'} still online.`}
                         {paid.length > 0 && <> <strong className="text-content">{names(paid)} {paid.length === 1 ? 'is' : 'are'} paid content</strong>, so you may not be able to download {paid.length === 1 ? 'it' : 'them'} again.</>}
                     </Point>
                 )}

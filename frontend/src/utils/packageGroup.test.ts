@@ -64,7 +64,7 @@ describe('isPackageInGroup', () => {
     it.each(STATUS_TERMS.map(term => term.value))('reaches exactly the packages that status:%s shows', status => {
         const packages = [
             makePkg(), makePkg({ isEnabled: false }), makePkg({ missingDeps: ['a'] }), makePkg({ isDuplicate: true }), makePkg({ isExactDuplicate: true }),
-            makePkg({ isCorrupt: true }), makePkg({ isRemovable: true }), makePkg({ meta: { creator: 'c', packageName: 'p', version: '1', dependencies: { 'Other.Dep.1': {} } } }),
+            makePkg({ isCorrupt: true }), makePkg({ isRemovable: true }), makePkg({ takenDown: { source: 'VaM Hub', lastSeen: 0, older: '' } }), makePkg({ meta: { creator: 'c', packageName: 'p', version: '1', dependencies: { 'Other.Dep.1': {} } } }),
         ];
         const reached = packages.filter(pkg => isPackageInGroup(pkg, 'status', status));
         expect(reached.length).toBeGreaterThan(0);

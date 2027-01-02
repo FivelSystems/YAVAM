@@ -19,6 +19,8 @@ reclaim disk space — all reviewed through the same pocket modal.
 - **Own scenes count.** The scenes, looks and presets a user saved in the game are read, never
   changed, so that YAVAM warns before a package goes that they need. Built for 1.4
   ([spec](../design/own-files.md)).
+- **Taken down.** Marks packages that the Hub no longer has, and warns before the last copy
+  of one is deleted. Built for 1.4 ([spec](../design/taken-down.md)).
 - **Other sources.** Undecided. WebDAV/Nextcloud is feasible; Google Drive, MEGA, and
   torrents are out of scope.
 - **Library Cleanup view.** Finds duplicates, obsoletes, corrupt files, and

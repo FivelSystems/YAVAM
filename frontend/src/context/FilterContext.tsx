@@ -8,7 +8,7 @@ import { useKeybindSubscription } from './KeybindContext';
 import {
     FIRST_PAGE, INITIAL_PAGE_INTENT, PageView, pageIntentReducer, pageOf, resolvePageIntent,
 } from '../utils/pagination';
-import { asksForUnused, parseSearchQuery } from '../utils/search';
+import { Unanswered, unansweredIn } from '../features/library/searchGap';
 import { isSamePath } from '../utils/normalizePath';
 
 const DEFAULT_ITEMS_PER_PAGE = 50;
@@ -27,8 +27,8 @@ interface FilterContextType {
     sortMode: string;
     setSortMode: (s: string) => void;
     filteredPkgs: VarPackage[]; // The RESULT of filtering
-    /** The search asks for unused packages, and nobody can know them yet. */
-    isUnanswered: boolean;
+    /** What the search asks for that nobody can know yet. */
+    unanswered: Unanswered | null;
     /** Matching packages held back until the running scan completes. */
     pendingCount: number;
     clearFilters: () => void;
@@ -49,13 +49,13 @@ interface FilterContextType {
 const FilterContext = createContext<FilterContextType | undefined>(undefined);
 
 export const FilterProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const { packages, loadedLibraryPath, loading: isScanActive, scanSlots, prioritizePackages, usageGap } = usePackageContext();
+    const { packages, loadedLibraryPath, loading: isScanActive, scanSlots, prioritizePackages, usageGap, takenDownGap } = usePackageContext();
     const { activeLibraryPath } = useLibraryContext();
     const { addToast } = useToasts();
     const filterLogic = useFilters(packages, scanSlots);
     const { searchQuery, setSearchQuery } = filterLogic;
-    const isUnanswered = Boolean(usageGap) && asksForUnused(parseSearchQuery(searchQuery));
-    const filteredPkgs = isUnanswered ? NO_PACKAGES : filterLogic.filteredPkgs;
+    const unanswered = unansweredIn(searchQuery, { usageGap, takenDownGap });
+    const filteredPkgs = unanswered ? NO_PACKAGES : filterLogic.filteredPkgs;
 
     const [pageIntent, dispatchPageIntent] = React.useReducer(pageIntentReducer, INITIAL_PAGE_INTENT);
     const [itemsPerPage, setItemsPerPage] = React.useState(() =>
@@ -146,7 +146,7 @@ export const FilterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     return (
         <FilterContext.Provider value={{
-            ...filterLogic, filteredPkgs, isUnanswered,
+            ...filterLogic, filteredPkgs, unanswered,
             currentPage, goToPage, locatePackage, resolvedLocate,
             itemsPerPage, setItemsPerPage: handleSetItemsPerPage
         }}>
