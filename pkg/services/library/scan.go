@@ -214,41 +214,6 @@ func sortCategories(categories []string) {
 	})
 }
 
-func ensureMetaFromFilename(p *models.VarPackage) {
-	if p.Meta.Creator == "" || p.Meta.PackageName == "" {
-		cleanName := p.FileName
-		lower := strings.ToLower(cleanName)
-		if strings.HasSuffix(lower, ".var.disabled") {
-			cleanName = cleanName[:len(cleanName)-len(".var.disabled")]
-		} else if strings.HasSuffix(lower, ".var") {
-			cleanName = cleanName[:len(cleanName)-len(".var")]
-		}
-
-		parts := strings.Split(cleanName, ".")
-		if len(parts) >= 3 {
-			if p.Meta.Creator == "" {
-				c := parts[0]
-				if len(c) > 0 {
-					p.Meta.Creator = strings.ToUpper(c[:1]) + c[1:]
-				} else {
-					p.Meta.Creator = c
-				}
-			}
-			if p.Meta.PackageName == "" {
-				pn := parts[1]
-				if len(pn) > 0 {
-					p.Meta.PackageName = strings.ToUpper(pn[:1]) + pn[1:]
-				} else {
-					p.Meta.PackageName = pn
-				}
-			}
-			if p.Meta.Version == "" {
-				p.Meta.Version = parts[len(parts)-1]
-			}
-		}
-	}
-}
-
 // ── Thumbnail cache field injected into the service ───────────────────────────
 // (defined here to co-locate with scan logic; accessed from library.go)
 

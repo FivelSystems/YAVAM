@@ -174,23 +174,11 @@ func verifyNewer(path, keeperPath string) error {
 	return nil
 }
 
-// readPackageMeta identifies a package the way a scan does: meta.json first,
-// then the file name for whatever it leaves out.
+// readPackageMeta opens a package and identifies it the way a scan does.
 func readPackageMeta(path string) (models.MetaJSON, error) {
 	meta, _, _, err := parser.ParseVarMetadataWithOptions(path, parser.ParseOptions{})
 	if err != nil {
 		return models.MetaJSON{}, err
 	}
-	named := models.VarPackage{FileName: filepath.Base(path)}
-	ensureMetaFromFilename(&named)
-	if meta.Creator == "" {
-		meta.Creator = named.Meta.Creator
-	}
-	if meta.PackageName == "" {
-		meta.PackageName = named.Meta.PackageName
-	}
-	if meta.Version == "" {
-		meta.Version = named.Meta.Version
-	}
-	return meta, nil
+	return identify(meta, path), nil
 }

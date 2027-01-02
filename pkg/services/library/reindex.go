@@ -46,7 +46,7 @@ func (s *defaultLibraryService) Reindex(libraryPath string, paths []string) erro
 		if err != nil {
 			return fmt.Errorf("read changed package: %w", err)
 		}
-		ensureMetaFromFilename(&file)
+		file.Meta = identify(file.Meta, file.FilePath)
 		present = append(present, readPackage(file, s.thumbCache, parser.ParseVarMetadataWithOptions))
 	}
 
