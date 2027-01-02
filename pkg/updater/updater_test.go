@@ -122,6 +122,9 @@ func TestCompareVersions(t *testing.T) {
 		{"1.4.0-unstable.20260627.bbb", "1.4.0-unstable.20260704.aaa", -1},
 		{"1.4.0-unstable.20260704.aaa", "1.4.0-unstable.20260704.aaa", 0},
 		// Numeric identifiers compare numerically, not lexically.
+		{"1.4.0-unstable.20260704.0937127", "1.4.0-unstable.20260704.a9fe757", -1},
+		{"1.4.0-unstable.202607041830.0937127", "1.4.0-unstable.20260704.a9fe757", 1},
+		{"1.4.0-unstable.202607110600.0937127", "1.4.0-unstable.202607041830.a9fe757", 1},
 		{"1.4.0-unstable.10", "1.4.0-unstable.9", 1},
 		// Build metadata is ignored.
 		{"1.4.0+build.7", "1.4.0", 0},

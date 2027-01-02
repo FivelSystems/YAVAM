@@ -22,8 +22,9 @@ We use [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`.
   after shipping `1.3.19`, set it to `1.4.0`. If you forget, Unstable builds get
   tagged `1.3.19-unstable.*`, which SemVer reads as *older* than `1.3.19`.
 - Unstable builds are tagged automatically as
-  `vX.Y.Z-unstable.<date>.<shortsha>` (a SemVer pre-release, so it always sorts
-  *below* the matching final release).
+  `vX.Y.Z-unstable.<date and time>.<shortsha>` (a SemVer pre-release, so it always
+  sorts *below* the matching final release). The time, in UTC, keeps several builds of
+  one day in order.
 
 ## Release notes come from `CHANGELOG.md`
 
