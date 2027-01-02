@@ -48,6 +48,20 @@ size:>500mb        size:10mb..100mb
   it nor a newer one now. It gives no answer while that is unknown
   ([taken down](taken-down.md)).
 
+## Suggestions
+
+- After `field:`, every fixed value is listed. Fields that can have hundreds of values
+  (creator, tag) show the best eight.
+- A plain word looks through the values of all fields, by value, by the name in the filter
+  panel and by older spellings. Up to three words are read as one name ("taken down").
+- What starts with the typed text comes first, then starts of later words, then the rest.
+- **Enter** or **Space** after half a value (`status:tak`) takes the first suggestion, which is
+  highlighted. Values that can be made up, such as sizes, are left as typed, and so are
+  creators and tags on the VaM Hub, because not all of them are known.
+- **Space** opens quotes when a known value goes on after it (`library:My` → `library:"My `).
+
+Tests go through the list of fields, so a new field or value is covered without adding one.
+
 ## One list of fields
 
 `frontend/src/utils/search/fields.ts` describes every field once: its title, hint, values, how

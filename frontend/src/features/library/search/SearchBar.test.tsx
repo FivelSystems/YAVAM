@@ -21,6 +21,7 @@ vi.mock('../../../context/PackageContext', () => ({
         packages: [
             { meta: { creator: 'shaper' }, categories: ['scene'], type: 'scene' },
             { meta: { creator: 'dnaddr' }, categories: ['look'], type: 'look' },
+            { meta: { creator: 'Long Name' }, categories: ['look'], type: 'look' },
         ],
         availableTags: ['dress', 'hair'],
     }),
@@ -88,6 +89,37 @@ describe('SearchBar', () => {
         fireEvent.change(input, { target: { value: 'creator:dna' } });
         fireEvent.click(screen.getByText('dnaddr'));
         expect(screen.getByRole('button', { name: 'Remove creator:dnaddr' })).toBeInTheDocument();
+    });
+
+    it.each([['Enter'], [' ']])('completes half a value with the key "%s"', key => {
+        render(<SearchBar />);
+        const input = getInput();
+        fireEvent.change(input, { target: { value: 'red status:tak' } });
+        fireEvent.keyDown(input, { key });
+        expect(removeButtons()).toEqual(['Remove status:taken-down']);
+        expect(input.value).toBe('red');
+    });
+
+    it('finds a filter by the name it has in the panel', () => {
+        render(<SearchBar />);
+        const input = getInput();
+        fireEvent.change(input, { target: { value: 'red taken down' } });
+        fireEvent.click(screen.getByText('taken-down'));
+        expect(removeButtons()).toEqual(['Remove status:taken-down']);
+        expect(input.value).toBe('red');
+    });
+
+    it('takes a name with a space, with or without typing the quotes', () => {
+        render(<SearchBar />);
+        const input = getInput();
+        fireEvent.change(input, { target: { value: 'creator:Long' } });
+        fireEvent.keyDown(input, { key: ' ' });
+        expect(input.value).toBe('creator:"Long ');
+        fireEvent.keyDown(input, { key: 'Enter' });
+        expect(removeButtons()).toEqual(['Remove creator:Long Name']);
+        fireEvent.change(input, { target: { value: '-creator:"Long Name"' } });
+        fireEvent.keyDown(input, { key: 'Enter' });
+        expect(removeButtons()).toContain('Remove -creator:Long Name');
     });
 
     it('removes a chip via its remove button', () => {

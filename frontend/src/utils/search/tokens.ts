@@ -8,7 +8,7 @@ import { SearchToken, TokenField, ParsedQuery } from './types';
  * in the matcher (same field ORs, different fields AND).
  */
 
-const quoteIfNeeded = (value: string): string => (/\s/.test(value) ? `"${value}"` : value);
+export const quoteIfNeeded = (value: string): string => (/\s/.test(value) ? `"${value}"` : value);
 
 const formatChunk = (field: TokenField, value: string): string =>
     `${field}:${quoteIfNeeded(value)}`;
