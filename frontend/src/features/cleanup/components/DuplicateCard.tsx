@@ -1,13 +1,13 @@
 import clsx from 'clsx';
-import { EyeOff, Folder, Trash2 } from 'lucide-react';
-import { DisabledSticker, LIFTS_ON_HOVER, PICKED_PICTURE, PICTURE, PictureSheen, TileTick } from '../../../components/ui/PictureTile';
+import { EyeOff, Folder } from 'lucide-react';
+import { DisabledSticker, LIFTS_ON_HOVER, PICTURE, PictureSheen } from '../../../components/ui/PictureTile';
 import { TILE_CARD } from '../../../components/ui/TileWall';
-import { toneStyle } from '../../../components/ui/toneStyle';
 import { formatBytes } from '../../../utils/format';
 import { shownName } from '../../../utils/shownName';
 import { PackageThumbnail } from '../../library/components/PackageThumbnail';
 import { RowPrivacy } from '../../library/components/RelationRow';
 import { describeStaying, DuplicateSet, Finding, packageFileId, shownFolder } from '../cleanupFindings';
+import { GOING_TONE, GoingMark, goingPicture, goingThumbnail, goingTitle } from './GoingMark';
 import { MenuArea, ShowPackageMenu } from './MenuArea';
 
 interface CopyTileProps {
@@ -24,18 +24,18 @@ const CopyTile = ({ copy: { pkg, folder }, fileName, isGoing, privacy, onToggle,
     const place = shownFolder(folder);
     const date = pkg.creationDate ? new Date(pkg.creationDate).toLocaleDateString() : '';
     return (
-        <MenuArea pkg={pkg} onShowMenu={onShowMenu} className="min-w-0 text-center" style={toneStyle(isGoing ? 'var(--danger)' : 'var(--go)')}>
+        <MenuArea pkg={pkg} onShowMenu={onShowMenu} className="min-w-0 text-center" style={GOING_TONE}>
             <button
                 role="checkbox"
-                aria-checked={!isGoing}
-                aria-label={`Keep the ${pkg.isEnabled ? '' : 'disabled '}copy of ${shownName(pkg, privacy)} in ${place}`}
-                title={isGoing ? 'Will be deleted. Press to keep it.' : 'Stays. Press to delete it.'}
+                aria-checked={isGoing}
+                aria-label={`Delete the ${pkg.isEnabled ? '' : 'disabled '}copy of ${shownName(pkg, privacy)} in ${place}`}
+                title={goingTitle(isGoing)}
                 onClick={onToggle}
-                className={clsx(PICTURE, PICKED_PICTURE, LIFTS_ON_HOVER)}
+                className={clsx(PICTURE, LIFTS_ON_HOVER, goingPicture(isGoing))}
             >
-                <PackageThumbnail pkg={pkg} privacy={privacy} className={clsx('w-full h-full rounded-[inherit]', isGoing && 'saturate-[.35] brightness-[.6]')} />
+                <PackageThumbnail pkg={pkg} privacy={privacy} className={clsx('w-full h-full rounded-[inherit]', goingThumbnail(isGoing))} />
                 <PictureSheen />
-                <TileTick key={String(isGoing)} isOn icon={isGoing ? <Trash2 size={13} strokeWidth={2.6} /> : undefined} />
+                <GoingMark isGoing={isGoing} />
                 {!pkg.isEnabled && <DisabledSticker />}
             </button>
             <b className={clsx('line-clamp-2 font-display text-[13.5px] leading-[17px] font-medium [overflow-wrap:anywhere]', folder ? 'text-content' : 'text-soft')}>

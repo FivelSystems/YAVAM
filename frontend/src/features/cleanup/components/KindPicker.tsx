@@ -1,3 +1,4 @@
+import { Trash2 } from 'lucide-react';
 import { ToneCards } from '../../../components/ui/ToneCards';
 import { CleanupKind } from '../../../types';
 import { countOf } from '../../../utils/countOf';
@@ -35,7 +36,7 @@ export const KindPicker = ({ selection: { findings: { byKind, duplicateSets }, i
             cards={CLEANUP_KINDS.map(({ id, label, Icon, tone }) => {
                 const picked = byKind[id].filter(isPicked).length;
                 const unknown = id === 'online' && unknownOnline;
-                return { id, label, Icon, tone, picked, text: describe(id), ariaLabel: `${label}, ${unknown || `${countOf(byKind[id].length, 'file')}, ${picked.toLocaleString()} picked`}` };
+                return { id, label, Icon, tone, picked, PickedIcon: Trash2, text: describe(id), ariaLabel: `${label}, ${unknown || `${countOf(byKind[id].length, 'file')}, ${picked.toLocaleString()} to delete`}` };
             })}
         />
     );

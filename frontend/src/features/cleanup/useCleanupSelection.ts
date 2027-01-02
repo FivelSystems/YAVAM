@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { KeepPreference } from '../../services/cleanup';
 import { VarPackage } from '../../types';
 import { CleanupFindings, Finding, sortFindings } from './cleanupFindings';
-import { CLEANUP_KINDS } from './kinds';
 import { useCleanupAnswer } from './useCleanupAnswer';
 import { useFreeAgain } from './useFreeAgain';
 import { useIgnoredPackages } from './useIgnoredPackages';
@@ -63,7 +62,6 @@ export const useCleanupSelection = (packages: VarPackage[], libraryPath: string)
         answer, error, isLoading, retry, online, replaceable,
         findings, folders, preference, setPreference,
         isPicked, pick,
-        picked: CLEANUP_KINDS.flatMap(({ id }) => findings.byKind[id].filter(isPicked)),
         ignoredCount, ignore, clearIgnored,
     };
 };

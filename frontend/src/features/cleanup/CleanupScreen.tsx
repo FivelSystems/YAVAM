@@ -22,16 +22,10 @@ import { CleanupHeader } from './components/CleanupHeader';
 import { FindingList } from './components/FindingList';
 import { KeepRulePicker } from './components/KeepRulePicker';
 import { KindPicker } from './components/KindPicker';
-import { Finding } from './cleanupFindings';
 import { CLEANUP_KINDS } from './kinds';
 import { useCleanupSelection } from './useCleanupSelection';
 
 const TEXT_BUTTON = 'font-semibold text-accent-text enabled:hover:underline disabled:opacity-40 max-md:min-h-9';
-
-const describePicked = (picked: Finding[]) => CLEANUP_KINDS
-    .map(({ id, label }) => ({ label: label.toLowerCase(), count: picked.filter(({ kind }) => kind === id).length }))
-    .filter(({ count }) => count > 0)
-    .map(({ label, count }) => `${count.toLocaleString()} ${label}`).join(' · ');
 
 interface CleanupWorkspaceProps {
     libraryPath: string;
@@ -55,17 +49,23 @@ const CleanupWorkspace = ({ libraryPath, privacy }: CleanupWorkspaceProps) => {
     const { setContextMenu } = useSelectionContext();
     const isPhone = useIsPhone();
     const selection = useCleanupSelection(packages, libraryPath);
-    const { findings, picked, isPicked, pick, ignoredCount, clearIgnored, online, replaceable } = selection;
+    const { findings, isPicked, pick, ignoredCount, clearIgnored, online, replaceable } = selection;
     const [chosenKind, setChosenKind] = useState<CleanupKind | null>(null);
     const kind = chosenKind ?? CLEANUP_KINDS.find(({ id }) => findings.byKind[id].length > 0)?.id ?? 'duplicate';
     const shown = findings.byKind[kind];
-    const pickedHere = shown.filter(isPicked).length;
+    const { label, help, tone } = CLEANUP_KINDS.find(({ id }) => id === kind)!;
+    const picked = shown.filter(isPicked);
+    const staying = shown.length - picked.length;
     const pickedBytes = picked.reduce((sum, finding) => sum + finding.pkg.size, 0);
     const disabled = shown.filter(({ pkg }) => !pkg.isEnabled);
     const showMenu = (pkg: VarPackage, position: { x: number; y: number }) => setContextMenu({ open: true, ...position, pkg, mode: isPhone ? 'sheet' : 'anchored' });
     const list = <FindingList key={kind} kind={kind} selection={selection} privacy={privacy} onShowMenu={showMenu} />;
 
-    const review = () => actOn('delete', picked.map(({ pkg }) => pkg.filePath), { cleanup: Object.fromEntries(picked.map(finding => [finding.pkg.filePath, finding.kind])) });
+    /** Only the open section, which stays open afterwards even when nothing is left in it. */
+    const review = () => {
+        setChosenKind(kind);
+        actOn('delete', picked.map(({ pkg }) => pkg.filePath), { cleanup: Object.fromEntries(picked.map(({ pkg }) => [pkg.filePath, kind])) });
+    };
 
     if (selection.error) {
         return <ScreenNotice Icon={AlertTriangle} title="This did not work"><p>{describeBackendError(selection.error)}</p><Button onClick={selection.retry}>Try again</Button></ScreenNotice>;
@@ -81,18 +81,18 @@ const CleanupWorkspace = ({ libraryPath, privacy }: CleanupWorkspaceProps) => {
                     footer={shown.length > 0 && (
                         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[13px] text-soft tabular-nums">
                             <span className="flex-1 whitespace-nowrap">
-                                <b className="text-content">{pickedHere.toLocaleString()}</b> {kind === 'duplicate' ? <>to delete, <b className="text-content">{(shown.length - pickedHere).toLocaleString()}</b> stay</> : `of ${shown.length.toLocaleString()} picked`}
+                                <b className="text-content">{picked.length.toLocaleString()}</b> to delete, <b className="text-content">{staying.toLocaleString()}</b> {staying === 1 ? 'stays' : 'stay'}
                             </span>
-                            {/* Picking every duplicate at once would leave no copy of anything. */}
-                            {kind === 'online' && disabled.length > 0 && <button className={TEXT_BUTTON} onClick={() => pick(disabled, true)}>Disabled</button>}
-                            {kind !== 'duplicate' && <button className={TEXT_BUTTON} disabled={pickedHere === shown.length} onClick={() => pick(shown, true)}>All</button>}
-                            <button className={TEXT_BUTTON} disabled={pickedHere === 0} onClick={() => pick(shown, false)}>{kind === 'duplicate' ? 'Keep all' : 'None'}</button>
+                            {/* Marking every duplicate at once would leave no copy of anything. */}
+                            {kind === 'online' && disabled.length > 0 && <button className={TEXT_BUTTON} onClick={() => pick(disabled, true)}>Mark disabled</button>}
+                            {kind !== 'duplicate' && <button className={TEXT_BUTTON} disabled={staying === 0} onClick={() => pick(shown, true)}>Mark all</button>}
+                            <button className={TEXT_BUTTON} disabled={picked.length === 0} onClick={() => pick(shown, false)}>Keep all</button>
                         </div>
                     )}
                 >
                     <KindPicker selection={selection} libraryName={nameOf(libraryPath)} active={kind} onPick={setChosenKind} />
                     <div className="grid grid-cols-1 gap-3.5 max-md:px-4 max-md:py-2.5 md:px-1 md:pt-1 empty:hidden">
-                        {shown.length > 0 && <p className="text-[13.5px] leading-5 text-soft">{CLEANUP_KINDS.find(({ id }) => id === kind)!.help}</p>}
+                        {shown.length > 0 && <p className="text-[13.5px] leading-5 text-soft">{help}</p>}
                         {kind === 'duplicate' && shown.length > 0 && <KeepRulePicker selection={selection} />}
                         {kind === 'online' && online.result && online.result.neededCount > 0 && (
                             <p className="text-[13.5px] leading-5 text-muted">{countOf(online.result.neededCount, 'more package')} {online.result.neededCount === 1 ? 'is' : 'are'} on the VaM Hub too, but others depend on {online.result.neededCount === 1 ? 'it' : 'them'}.</p>
@@ -106,7 +106,7 @@ const CleanupWorkspace = ({ libraryPath, privacy }: CleanupWorkspaceProps) => {
                         )}
                     </div>
                 </SidePanel>
-                <div className="md:flex-1 min-w-0 md:overflow-y-auto custom-scrollbar px-4 pt-2 pb-5 md:px-6 md:pb-9 md:[mask-image:linear-gradient(#000_calc(100%-26px),transparent)]" style={toneStyle(CLEANUP_KINDS.find(({ id }) => id === kind)!.tone)}>
+                <div className="md:flex-1 min-w-0 md:overflow-y-auto custom-scrollbar px-4 pt-2 pb-5 md:px-6 md:pb-9 md:[mask-image:linear-gradient(#000_calc(100%-26px),transparent)]" style={toneStyle(tone)}>
                     {kind === 'online' ? <AvailableOnlineGate search={online}>{list}</AvailableOnlineGate> : list}
                 </div>
             </div>
@@ -115,7 +115,7 @@ const CleanupWorkspace = ({ libraryPath, privacy }: CleanupWorkspaceProps) => {
                     <p aria-live="polite" className="font-display text-sm leading-[19px] md:text-[15px] md:leading-[21px] font-medium text-content">
                         {picked.length === 0 ? `Nothing to delete from ${nameOf(libraryPath)}` : `${countOf(picked.length, 'file')} to delete from ${nameOf(libraryPath)}, ${formatBytes(pickedBytes, 1)}`}
                     </p>
-                    {picked.length > 0 && <small className="block truncate text-[13px] text-soft max-md:hidden">{describePicked(picked)}</small>}
+                    <small className="block truncate text-[13px] text-soft">{label}</small>
                 </div>
                 <Button disabled={picked.length === 0 || selection.isLoading} onClick={review}>Review{picked.length > 0 && ` ${countOf(picked.length, 'file')}`}…</Button>
             </footer>

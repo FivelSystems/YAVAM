@@ -3,7 +3,7 @@
 > **Roadmap:** [Hub integration + Discover + Cleanup](../roadmap/hub-cleanup.md).
 
 A screen that suggests which files of the open library could go. It opens from
-**Cleanup** in the navigation menu and deletes nothing itself: what is picked goes to the
+**Cleanup** in the navigation menu and deletes nothing itself: what is marked goes to the
 [pocket window](pocket-system.md), where it is confirmed.
 
 ## What it finds
@@ -11,7 +11,7 @@ A screen that suggests which files of the open library could go. It opens from
 The backend works the findings out (`pkg/services/actions/cleanup.go`), from every library
 the device may see. A file is listed under one kind only, in this order.
 
-| Kind | Rule | Starts picked |
+| Kind | Rule | Starts marked |
 |---|---|---|
 | Duplicates | Same creator, name, version and size | The copies the keep rule does not choose |
 | Old versions | A readable, higher version of the same package exists | Yes, with the exceptions below |
@@ -32,7 +32,7 @@ left to the user, because VaM finds packages by file name. When nothing can be s
 every copy stays until the user chooses. YAVAM never moves or renames a file to
 consolidate copies. Changing the rule discards choices made by hand for duplicates.
 
-### Old versions that start unticked
+### Old versions that start unmarked
 
 - Another package asks for exactly that version, even if that package is disabled.
 - The same is true for a package in another library that has no copy of its own.
@@ -62,10 +62,17 @@ The last scan of the library must have finished. A partial list would make packa
 unused, so a running or cancelled scan shows an explanation instead of suggestions.
 Guests, and devices that may not change the library, see no suggestions.
 
+## Marks
+
+A mark is a bin on a darkened picture, and it means "will be deleted" in every section. What
+stays has no mark. Each section stands on its own: the bottom line and **Review** cover only
+the open one, so nothing goes that is not on screen. Marks in the other sections are kept,
+and the section stays open after deleting.
+
 ## Deleting
 
-1. **Review** opens the pocket window with the picked files and the reason for each of
-   them (`cleanup` in the request). A duplicate set says so when no copy, only a disabled
+1. **Review** opens the pocket window with the marked files of the open section and the
+   reason for each of them (`cleanup` in the request). A duplicate set says so when no copy, only a disabled
    one, or only one under another file name would stay.
 2. The planner pairs each file with the one that stays instead of it, never with one that
    goes as well. Files listed as available online are looked up again, unless the Hub answered
@@ -108,7 +115,7 @@ Recycle Bin and the confirmation says so.
 
 A right-click or a long press on a file opens the same menu as in the library
 (`components/MenuArea.tsx`). Outside the library screen the menu acts on that one file
-only, never on packages selected in the library, and it leaves the picks as they are.
+only, never on packages selected in the library, and it leaves the marks as they are.
 
 ## State
 

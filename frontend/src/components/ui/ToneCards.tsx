@@ -13,6 +13,7 @@ export interface ToneCard<T extends string> {
     isDisabled?: boolean;
     /** How many are picked. Shown as a badge unless it is zero. */
     picked?: number;
+    PickedIcon?: LucideIcon;
     ariaLabel?: string;
 }
 
@@ -31,7 +32,7 @@ export const ToneCards = <T extends string>({ title, cards, chosen, onChoose, hi
         <div className="grid gap-1.5 max-md:sticky max-md:top-0 max-md:z-10 max-md:px-2.5 max-md:pb-2 max-md:bg-[var(--panel,var(--surface))] max-md:border-b max-md:border-line/60">
             <h3 id={titleId} className={clsx('px-1 pb-1 text-sm text-soft', hidesTitleOnPhone && 'max-md:hidden')}>{title}</h3>
             <div role="radiogroup" aria-labelledby={titleId} className="grid gap-1.5 max-md:grid-flow-col max-md:auto-cols-fr max-md:gap-1">
-                {cards.map(({ id, label, Icon, tone, text, isDisabled, picked = 0, ariaLabel }) => {
+                {cards.map(({ id, label, Icon, tone, text, isDisabled, picked = 0, PickedIcon = Check, ariaLabel }) => {
                     const isChosen = chosen === id;
                     return (
                         <button
@@ -57,7 +58,7 @@ export const ToneCards = <T extends string>({ title, cards, chosen, onChoose, hi
                             </span>
                             {picked > 0 && (
                                 <span aria-hidden="true" className={clsx('shrink-0 inline-flex items-center gap-1 h-6 pl-1.5 pr-2 rounded-md font-display text-[13px] font-semibold max-md:absolute max-md:top-0.5 max-md:right-0.5 max-md:h-5 max-md:px-1.5 max-md:text-xs', isChosen ? 'bg-surface text-content' : 'bg-[var(--tone)] text-[var(--tone-ink)]')}>
-                                    <Check size={12} strokeWidth={3.5} className="max-md:hidden" />{picked.toLocaleString()}
+                                    <PickedIcon size={12} strokeWidth={3} className="max-md:hidden" />{picked.toLocaleString()}
                                 </span>
                             )}
                         </button>

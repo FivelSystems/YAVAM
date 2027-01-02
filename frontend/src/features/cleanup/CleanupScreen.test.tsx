@@ -62,16 +62,23 @@ describe('CleanupScreen', () => {
         delete (window as any).go;
     });
 
-    it('hands what is ticked to the action window, with the reason for each file', async () => {
+    it('hands over only what is marked in the open section, and keeps the marks of the others', async () => {
         renderScreen(
             [makePackage('A.B.1.var'), makePackage('looks\\A.B.1.var'), makePackage('C.D.1.var', { isCorrupt: true })],
             [found('A.B.1.var', 'duplicate', { set: 's' }), found('looks\\A.B.1.var', 'duplicate', { set: 's', folder: 'looks', isSuggested: false }), found('C.D.1.var', 'corrupt')],
         );
-        await press(REVIEW);
-        expect(actOn).toHaveBeenCalledExactlyOnceWith('delete', [inLibrary('A.B.1.var'), inLibrary('C.D.1.var')], { cleanup: { [inLibrary('A.B.1.var')]: 'duplicate', [inLibrary('C.D.1.var')]: 'corrupt' } });
+        await press('Review 1 file…');
+        expect(actOn).toHaveBeenLastCalledWith('delete', [inLibrary('A.B.1.var')], { cleanup: { [inLibrary('A.B.1.var')]: 'duplicate' } });
 
         fireEvent.click(screen.getByRole('checkbox', { name: /in looks/ }));
         expect(screen.getByText('No copy stays')).toBeTruthy();
+
+        await showKind(/^Corrupt/);
+        await press('Review 1 file…');
+        expect(actOn).toHaveBeenLastCalledWith('delete', [inLibrary('C.D.1.var')], { cleanup: { [inLibrary('C.D.1.var')]: 'corrupt' } });
+
+        await showKind(/^Duplicates, 2 files, 2 to delete/);
+        expect(screen.getByRole('button', { name: 'Review 2 files…' })).toBeTruthy();
     });
 
     it('opens the menu of a package on right-click, without ticking it', async () => {
@@ -82,7 +89,7 @@ describe('CleanupScreen', () => {
         const copy = await screen.findByRole('checkbox', { name: /in looks/ });
         fireEvent.contextMenu(copy, { clientX: 30, clientY: 40 });
         expect(setContextMenu).toHaveBeenCalledExactlyOnceWith({ open: true, x: 30, y: 40, pkg: packages.current[1], mode: 'anchored' });
-        expect(copy.getAttribute('aria-checked')).toBe('true');
+        expect(copy.getAttribute('aria-checked')).toBe('false');
 
         await showKind(/^Corrupt/);
         fireEvent.contextMenu(screen.getByRole('checkbox', { name: /Delete D/ }));
@@ -118,7 +125,7 @@ describe('CleanupScreen', () => {
         expect(screen.getByText(/3 more packages are on the VaM Hub too/)).toBeTruthy();
         expect((screen.getByRole('button', { name: REVIEW }) as HTMLButtonElement).disabled).toBe(true);
 
-        await press('Disabled');
+        await press('Mark disabled');
         await press(REVIEW);
         expect(actOn).toHaveBeenCalledExactlyOnceWith('delete', [inLibrary('C.D.1.var')], { cleanup: { [inLibrary('C.D.1.var')]: 'online' } });
     });
