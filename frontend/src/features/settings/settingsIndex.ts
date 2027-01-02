@@ -11,7 +11,7 @@ export interface SettingEntry {
 }
 
 const ENTRIES: SettingEntry[] = [
-    { section: 'general', title: 'Keep running when I close the window', words: 'tray background minimise minimize quit exit', isHostOnly: true },
+    { section: 'general', title: 'Keep YAVAM in the tray when I close it', words: 'run running background hide minimise minimize quit exit', isHostOnly: true },
     { section: 'general', title: 'Notifications at once', words: 'messages toasts alerts popups' },
     { section: 'appearance', title: 'Theme', words: 'colour color dark light mode skin style classic rose' },
     { section: 'appearance', title: 'Make it yours', words: 'colour color custom accent own theme import export background text' },
