@@ -303,8 +303,18 @@ func TestScanLeavesOutANestedLibraryThatIsClosed(t *testing.T) {
 			t.Errorf("%s names a package of a hidden library: %s", source, text)
 		}
 	}
-	if len(tablet) != 0 {
-		t.Errorf("another device received %d events of a scan it did not start", len(tablet))
+	others := ""
+	for _, message := range drainMessages(t, tablet) {
+		if message.Event != scanNewsEvent {
+			t.Errorf("another device received %s of a scan it did not start", message.Event)
+		}
+		others = string(message.Data.Payload)
+	}
+	if !strings.Contains(others, `"isOver":true`) {
+		t.Errorf("another device should learn when the scan is over: %s", others)
+	}
+	if strings.Contains(events, scanNewsEvent) {
+		t.Error("the device that asked hears about its scan twice")
 	}
 }
 

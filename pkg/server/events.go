@@ -8,6 +8,11 @@ import (
 	"yavam/pkg/services/auth"
 )
 
+const eventBufferSize = 1000
+
+// missedEventsMessage tells a window to ask again for everything it follows.
+const missedEventsMessage = "data: {\"event\":\"events:missed\",\"data\":null}\n\n"
+
 // Broadcast sends an event to every connected device. Use it only for events
 // that say nothing about a library: what those hold is not for everyone.
 func (s *Server) Broadcast(eventType string, data interface{}) {
@@ -60,6 +65,18 @@ func (s *Server) sendEvent(eventType string, data interface{}, isMeantFor func(u
 		case client <- message:
 		default:
 			// A window that does not keep up loses events instead of blocking everyone.
+			s.behind[client] = true
 		}
 	}
+}
+
+// hasCaughtUp is true once after a window lost events and then read all that waited.
+func (s *Server) hasCaughtUp(client chan string) bool {
+	s.clientsMu.Lock()
+	defer s.clientsMu.Unlock()
+	if len(client) > 0 || !s.behind[client] {
+		return false
+	}
+	delete(s.behind, client)
+	return true
 }

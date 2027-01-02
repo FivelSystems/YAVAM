@@ -1,7 +1,7 @@
 import { createContext, Dispatch, FC, ReactNode, SetStateAction, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useToasts } from '../../context/ToastContext';
 import { fetchIsOnline, ONLINE_CHANGED_EVENT, OnlineListing, OnlineQuery, OnlineSort, setOnline } from '../../services/discover';
-import { isHost, onHostEvent } from '../../services/host';
+import { EVENTS_MISSED, isHost, onHostEvent } from '../../services/host';
 import { VarPackage } from '../../types';
 import { FIRST_PAGE } from '../../utils/pagination';
 import { describeBackendError } from '../../utils/passwordRules';
@@ -74,11 +74,12 @@ export const DiscoverProvider: FC<{ children: ReactNode }> = ({ children }) => {
     const [missingFor, setMissingFor] = useState<VarPackage | null>(null);
 
     useEffect(() => {
-        const stop = onHostEvent<boolean>(ONLINE_CHANGED_EVENT, setIsOnline);
         // Guests may not look online, and asking would end in a sign-in window.
-        if (isHost() || isAuthenticated) fetchIsOnline().then(setIsOnline).catch(() => setIsOnline(false));
-        else setIsOnline(false);
-        return stop;
+        if (!isHost() && !isAuthenticated) return setIsOnline(false);
+        const load = () => { fetchIsOnline().then(setIsOnline).catch(() => setIsOnline(false)); };
+        load();
+        const stops = [onHostEvent<boolean>(ONLINE_CHANGED_EVENT, setIsOnline), onHostEvent(EVENTS_MISSED, load)];
+        return () => stops.forEach(stop => stop());
     }, [isAuthenticated]);
 
     const switchOnline = useCallback(async (next: boolean) => {

@@ -2,7 +2,7 @@ import { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { VarPackage, PackageAnalysis, ScanStageProgress, ScanStages, ScanEvent, ScanReason, ScanReport } from '../types';
 import { IDLE_SLOTS, ScanSlots } from '../utils/slotLedger';
 import { fetchWithAuth } from '../services/api';
-import { isHost, onHostEvent } from '../services/host';
+import { EVENTS_MISSED, isHost, onHostEvent } from '../services/host';
 import { fetchKnownPackages } from '../services/libraries';
 import { waitForEventStream } from '../services/wails-polyfill';
 import { isSamePath, normalizePath } from '../utils/normalizePath';
@@ -585,6 +585,7 @@ export const usePackages = (activeLibraryPath: string, { canScan = true }: UsePa
     useEffect(() => onHostEvent<ScanEvent<unknown>>('library:changed', event => {
         if (isSamePath(event?.libraryPath ?? '', activeLibraryPath)) void reloadList();
     }), [activeLibraryPath, reloadList]);
+    useEffect(() => onHostEvent(EVENTS_MISSED, () => { void reloadList(); }), [reloadList]);
 
     // Cleanup listeners on unmount
     useEffect(() => {

@@ -17,6 +17,8 @@ import (
 	"golang.org/x/text/transform"
 )
 
+const maxThumbnailBytes = 40 << 20
+
 // Helper to decode bytes to UTF-8
 func decodeBytes(data []byte) []byte {
 	if utf8.Valid(data) {
@@ -287,10 +289,10 @@ func ParseVarMetadataWithOptions(filePath string, opts ParseOptions) (models.Met
 	if candidate != nil && opts.ExtractThumbnail {
 		rc, err := candidate.Open()
 		if err == nil {
-			// Limit thumbnail extraction to 20MB (generous but safe)
-			data, err := io.ReadAll(io.LimitReader(rc, 20*1024*1024))
+			data, err := io.ReadAll(io.LimitReader(rc, maxThumbnailBytes+1))
 			rc.Close()
-			if err == nil {
+			// A picture that was cut off could not be shown anyway.
+			if err == nil && len(data) <= maxThumbnailBytes {
 				thumbBytes = data
 			}
 		}

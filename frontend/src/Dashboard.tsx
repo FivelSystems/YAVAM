@@ -20,6 +20,7 @@ import { usePackageShortcuts } from './features/library/menu/usePackageShortcuts
 import { useRandomPackage } from './hooks/useRandomPackage';
 import { UploadModal } from './features/upload/UploadModal';
 import { ToastContainer } from './features/layout/ToastContainer';
+import { useRemoteScanNotices } from './features/layout/useRemoteScanNotices';
 import { useScanNotices } from './features/layout/useScanNotices';
 import { NoLibraryPage } from './features/library/NoLibraryPage';
 import { SetupDialog } from './features/setup/SetupDialog';
@@ -146,6 +147,7 @@ const DashboardContent = () => {
         if (isGuest && (screen === 'discover' || screen === 'cleanup')) setScreen('library');
     }, [isGuest, screen, setScreen]);
     useScanNotices();
+    useRemoteScanNotices();
     useSwitchNotices();
     usePackageShortcuts();
     useRandomPackage();
@@ -235,6 +237,7 @@ const DashboardContent = () => {
                                 setViewMode={setViewMode}
                                 gridSize={gridSize}
                                 setGridSize={setGridSize}
+                                onAddFiles={() => setIsUploadModalOpen(true)}
                             />
 
                             <PackageLayout

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { buildMatcher, parseSearchQuery } from '../../utils/search';
 import { fakePocket, fullAccess } from '../../test/fakePocket';
 import { FilterToolbar } from './FilterToolbar';
@@ -42,7 +42,8 @@ const pkg = (name: string, overrides: object = {}) => ({
     filePath: `C:/lib/Creator.${name}.1.var`, fileName: `Creator.${name}.1.var`, size: 1, type: 'Look', isEnabled: true, isCorrupt: false,
     meta: { creator: 'Creator', packageName: name, version: '1', dependencies: {} }, ...overrides,
 });
-const toolbar = <FilterToolbar viewMode="grid" setViewMode={() => {}} gridSize={200} setGridSize={() => {}} />;
+const onAddFiles = vi.fn();
+const toolbar = <FilterToolbar viewMode="grid" setViewMode={() => {}} gridSize={200} setGridSize={() => {}} onAddFiles={onAddFiles} />;
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const press = (el: HTMLElement) => { fireEvent.mouseDown(el); fireEvent.click(el); };
 const openFilters = () => { press(button('Filters')); return within(screen.getByRole('dialog', { name: 'Filters' })); };
@@ -189,6 +190,17 @@ describe('FilterToolbar', () => {
         expect(screen.getByRole('dialog', { name: 'Filters' })).toBeInTheDocument();
         fireEvent.mouseDown(document.body);
         expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('offers to add files where they may not be dropped', () => {
+        render(toolbar);
+        press(button('Add files'));
+        expect(onAddFiles).toHaveBeenCalled();
+        cleanup();
+        (window as any).go = { main: { App: {} } };
+        render(toolbar);
+        expect(screen.queryByRole('button', { name: 'Add files' })).toBeNull();
+        delete (window as any).go;
     });
 
     it('holds libraries and categories on phones', () => {

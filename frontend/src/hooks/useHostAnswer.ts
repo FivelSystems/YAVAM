@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../features/auth/AuthContext';
-import { onHostEvent } from '../services/host';
+import { onHostChange } from '../services/host';
 import { Library } from '../types';
 
 interface Question<T> {
@@ -31,8 +31,8 @@ export const useHostAnswer = <T,>(question: Question<T>, libraries: Library[]) =
     useEffect(() => {
         if (!canAsk) return setAnswer(question.unknown);
         reload();
-        const stops = question.events.map(event => onHostEvent(event, reload));
-        return () => { latest.current++; stops.forEach(stop => stop()); };
+        const stopListening = onHostChange(question.events, reload);
+        return () => { latest.current++; stopListening(); };
     }, [question, canAsk, reload, libraries]);
 
     return { answer, reload };

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { onHostEvent } from '../services/host';
+import { EVENTS_MISSED, onHostEvent } from '../services/host';
 import { fetchKnownPackages } from '../services/libraries';
 import { ScanEvent, VarPackage } from '../types';
 import { isSamePath } from '../utils/normalizePath';
@@ -23,11 +23,14 @@ export const useOtherLibraries = (paths: string[]) => {
 
     useEffect(() => {
         setKnown(previous => Object.fromEntries(Object.entries(previous).filter(([path]) => paths.includes(path))));
-        paths.forEach(path => { void load(path); });
-        return onHostEvent<ScanEvent<unknown>>('library:changed', event => {
+        const loadAll = () => paths.forEach(path => { void load(path); });
+        loadAll();
+        const stopCatchingUp = onHostEvent(EVENTS_MISSED, loadAll);
+        const stopListening = onHostEvent<ScanEvent<unknown>>('library:changed', event => {
             const changed = paths.find(path => isSamePath(path, event?.libraryPath ?? ''));
             if (changed) void load(changed);
         });
+        return () => { stopCatchingUp(); stopListening(); };
     }, [key, load]);
 
     const updateOtherPackages = useCallback((update: Update) => {

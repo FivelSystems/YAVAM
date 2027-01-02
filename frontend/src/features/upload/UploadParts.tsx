@@ -3,20 +3,19 @@ import clsx from 'clsx';
 import { isHost } from '../../services/host';
 import { formatBytes } from '../../utils/format';
 
-const ACCEPTED_FILES = '.var,.disabled';
+const AREA = 'flex flex-wrap items-center justify-center gap-x-3 gap-y-1 p-4 rounded-2xl border-2 border-dashed border-line-strong';
 
 /** A browser can also open its own file window; the desktop app needs paths, which only dropping gives it. */
-export const DropHint = ({ onChoose }: { onChoose: (files: File[]) => void }) => (
-    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 p-4 rounded-2xl border-2 border-dashed border-line-strong">
+export const DropHint = ({ onChoose }: { onChoose: (files: File[]) => void }) => (isHost() ? (
+    <div className={AREA}><Upload size={20} aria-hidden="true" /><span>Drop more .var files here</span></div>
+) : (
+    <label className={clsx(AREA, 'cursor-pointer hover:bg-content/5 focus-within:ring-2 focus-within:ring-content')}>
         <Upload size={20} aria-hidden="true" />
-        {isHost() ? <span>Drop more .var files here</span> : (
-            <span>Drop more .var files here, or <label className="font-semibold text-accent-text cursor-pointer hover:underline focus-within:underline">
-                choose files
-                <input type="file" multiple accept={ACCEPTED_FILES} className="sr-only" onChange={event => { onChoose([...(event.target.files ?? [])]); event.target.value = ''; }} />
-            </label></span>
-        )}
-    </div>
-);
+        <span><b className="text-accent-text">Choose files</b><span className="max-md:hidden"> or drop .var files here</span></span>
+        {/* Phones do not know .var, and some would not let it be picked if only that was accepted. */}
+        <input type="file" multiple className="sr-only" onChange={event => { onChoose([...(event.target.files ?? [])]); event.target.value = ''; }} />
+    </label>
+));
 
 interface StagedFileRowProps {
     name: string;

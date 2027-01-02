@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { isActive, resultOf } from '../features/jobs/describeJob';
-import { onHostEvent } from '../services/host';
+import { EVENTS_MISSED, onHostEvent } from '../services/host';
 import { controlJob, fetchJobs, Job, JOBS_CHANGED_EVENT } from '../services/jobs';
 import { describeBackendError } from '../utils/passwordRules';
 import { useToasts } from './ToastContext';
@@ -69,9 +69,11 @@ export const JobsProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const load = () => { fetchJobs().then(list => receive(list ?? [])).catch(() => { /* Guests have no jobs. */ }); };
         load();
         const stopListening = onHostEvent<Job[]>(JOBS_CHANGED_EVENT, list => receive(list ?? []));
+        const stopCatchingUp = onHostEvent(EVENTS_MISSED, load);
         window.addEventListener('auth:login', load);
         return () => {
             stopListening();
+            stopCatchingUp();
             window.removeEventListener('auth:login', load);
         };
     }, [receive]);

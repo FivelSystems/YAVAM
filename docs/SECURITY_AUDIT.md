@@ -151,6 +151,8 @@ Each library can now be hidden, locked or limited for other devices, and bulk wo
 -   Library passwords are stored as bcrypt hashes. Wrong attempts are slowed down per library, recorded in the activity list without what was typed, and never end the session.
 -   An unlocked library stays open only for that session. A new password, or locking it again, closes it everywhere.
 -   Where a dependency is (`/api/packages/locate`) is answered only for libraries the device may open. Guests are refused.
+-   Devices learn about scans that they did not start (`library:reading`) only for libraries they may open. The event holds a step and a percentage, no package names and no numbers of packages.
+-   Large pictures are decoded on the computer to shrink them. Pictures above 50 megapixels are not decoded, and only two are worked on at a time.
 -   Jobs belong to the session that started them. Signing a device out stops its jobs.
 -   A bulk action is planned again by the backend when it starts, so a client cannot add files to a plan it was shown. Each file is checked once more right before it changes.
 -   Downloads of many packages use a random ticket that only a signed-in device can ask for. It works once and expires after a minute.

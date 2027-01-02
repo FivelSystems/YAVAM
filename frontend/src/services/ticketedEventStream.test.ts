@@ -47,6 +47,7 @@ describe('TicketedEventStream', () => {
             getToken: () => 'session-token-placeholder',
             onSessionEnded,
             onMessage,
+            onReopened: vi.fn(),
         });
     });
 

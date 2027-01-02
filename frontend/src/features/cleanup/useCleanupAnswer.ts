@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CleanupAnswer, findCleanup, KeepPreference } from '../../services/cleanup';
-import { onHostEvent } from '../../services/host';
+import { onHostChange } from '../../services/host';
 import { OWN_FILES_CHANGED } from '../../services/ownFiles';
 import { VarPackage } from '../../types';
 
@@ -27,7 +27,7 @@ export const useCleanupAnswer = (libraryPath: string, packages: VarPackage[], pr
         return () => { isCurrent = false; };
     }, [libraryPath, packages, preference, attempt]);
 
-    useEffect(() => onHostEvent(OWN_FILES_CHANGED, () => setAttempt(number => number + 1)), []);
+    useEffect(() => onHostChange([OWN_FILES_CHANGED], () => setAttempt(number => number + 1)), []);
 
     const retry = useCallback(() => {
         setResult(NOTHING);

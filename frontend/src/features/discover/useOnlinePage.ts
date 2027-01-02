@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { browseOnline, countOnline, OnlineCounts, OnlinePage, tryHubAgain } from '../../services/discover';
-import { onHostEvent } from '../../services/host';
+import { onHostChange } from '../../services/host';
 import { Search } from './DiscoverContext';
 
 /** Hub pages with more than one file make a page longer, so very large ones would be slow. */
@@ -9,10 +9,7 @@ const MOST_PER_PAGE = 100;
 /** Counts up whenever packages of a library changed, because that changes what is installed or missing. */
 export const useLibraryRevision = () => {
     const [revision, setRevision] = useState(0);
-    useEffect(() => {
-        const stops = ['library:changed', 'libraries:changed'].map(event => onHostEvent(event, () => setRevision(number => number + 1)));
-        return () => stops.forEach(stop => stop());
-    }, []);
+    useEffect(() => onHostChange(['library:changed', 'libraries:changed'], () => setRevision(number => number + 1)), []);
     return revision;
 };
 
