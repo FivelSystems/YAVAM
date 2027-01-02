@@ -183,4 +183,15 @@ CREATE TABLE IF NOT EXISTS own_file_uses (
   PRIMARY KEY (file_id, dependency)
 ) WITHOUT ROWID;
 `,
+	// Version 6 — where the user's own files are read.
+	//
+	// What the user decided, so it cannot be rebuilt: games that are not read, and
+	// further folders that are.
+	`
+CREATE TABLE IF NOT EXISTS own_file_choices (
+  path_norm TEXT    NOT NULL PRIMARY KEY,
+  path      TEXT    NOT NULL,
+  is_read   BOOLEAN NOT NULL
+) WITHOUT ROWID;
+`,
 }

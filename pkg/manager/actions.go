@@ -65,22 +65,6 @@ func (m *Manager) catalogFor(viewer Viewer) (*actions.Catalog, error) {
 	return catalog, nil
 }
 
-// RefreshOwnFiles looks for changes in the user's own files in the background.
-func (m *Manager) RefreshOwnFiles() {
-	if m.ownFiles != nil {
-		m.ownFiles.Snapshot(m.GetLibraries())
-	}
-}
-
-// OwnFilesUsing says which own files of the user would miss a package.
-func (m *Manager) OwnFilesUsing(viewer Viewer, path string) (actions.OwnFilesAnswer, error) {
-	catalog, err := m.catalogFor(viewer)
-	if err != nil {
-		return actions.OwnFilesAnswer{}, err
-	}
-	return catalog.OwnFilesUsing(path), nil
-}
-
 // innermostOf returns a function that finds the library a file belongs to when
 // one library lies inside another.
 func innermostOf(libraries []models.Library) func(path string) string {

@@ -16,8 +16,10 @@ type OwnFile struct {
 	Folder string `json:"folder"`
 	// Game is the name of the game's folder.
 	Game string `json:"game"`
-
-	path string // of the game, and of the file in it
+	// IsLoose is set for files outside any game that has a library. They can use a copy
+	// in every library.
+	IsLoose bool   `json:"isLoose"`
+	Path    string `json:"path"`
 }
 
 // OwnUse says that own files need a copy. Names and the count are left out for
@@ -37,6 +39,15 @@ type OwnLoss struct {
 	Spare []string `json:"spare"`
 }
 
+// Covered says that the files of a game use a package, but would not miss this copy.
+type Covered struct {
+	// Game is empty for people who may not know it.
+	Game string `json:"game"`
+	// By is where the copy is that they can use: "own" in the game, "twin" in the game
+	// next to this one, or "other" in any library.
+	By string `json:"by"`
+}
+
 type ownRequest struct {
 	file   *OwnFile
 	game   string
@@ -54,10 +65,17 @@ type own struct {
 // AddOwnFiles makes the user's own files known. isNamed is for people who may see
 // their names.
 func (c *Catalog) AddOwnFiles(snapshot ownfiles.Snapshot, isNamed bool) {
+	var games []string
+	for _, file := range snapshot.Files {
+		if !slices.Contains(games, file.Game) {
+			games = append(games, file.Game)
+		}
+	}
+	names := ownfiles.NamesOf(games)
 	c.own = own{state: snapshot.State, isNamed: isNamed, requests: make(map[string][]ownRequest), realPaths: snapshot.RealPaths}
 	for _, file := range snapshot.Files {
 		name, kind, folder := ownfiles.Describe(file.RelPath)
-		described := &OwnFile{Name: name, Kind: kind, Folder: folder, Game: filepath.Base(file.Game), path: filepath.Join(file.Game, file.RelPath)}
+		described := &OwnFile{Name: name, Kind: kind, Folder: folder, Game: names[file.Game], IsLoose: file.IsLoose, Path: filepath.Join(file.Game, file.RelPath)}
 		for _, declared := range file.Uses {
 			family, wanted := splitDependency(declared)
 			c.own.requests[family] = append(c.own.requests[family], ownRequest{file: described, game: file.Game, wanted: wanted})
@@ -75,6 +93,7 @@ func (c *Catalog) IsOwnUseUnknown() bool {
 type loss struct {
 	here, away []*OwnFile
 	spare      []string
+	covered    []Covered
 }
 
 func (l loss) files() []*OwnFile {
@@ -83,7 +102,8 @@ func (l loss) files() []*OwnFile {
 
 // lossOf finds the own files that would miss pkg. Each needs one copy that it can
 // use: its game loads only what is in AddonPackages, and a copy in an archive still
-// helps if the game has none. Files in going do not count as copies.
+// helps if the game has none. Files outside any game can use every copy. Packages in
+// going do not count as copies.
 func (c *Catalog) lossOf(pkg *Package, going map[*Package]bool, isDisabling bool) loss {
 	var lost loss
 	requests := c.own.requests[pkg.family]
@@ -104,6 +124,8 @@ func (c *Catalog) lossOf(pkg *Package, going map[*Package]bool, isDisabling bool
 		for _, other := range others {
 			switch {
 			case !other.satisfies(request.wanted):
+			case request.file.IsLoose:
+				isSaved = true
 			case !ownfiles.IsLoadedBy(other.Path, request.game):
 				spare = append(spare, other.Library)
 			case !isHere || (other.version >= pkg.version && (other.IsEnabled || !isDisabling)):
@@ -111,6 +133,9 @@ func (c *Catalog) lossOf(pkg *Package, going map[*Package]bool, isDisabling bool
 			}
 		}
 		if isSaved {
+			if covered := c.coverOf(request, isHere); !slices.Contains(lost.covered, covered) {
+				lost.covered = append(lost.covered, covered)
+			}
 			continue
 		}
 		files := &lost.away
@@ -123,6 +148,21 @@ func (c *Catalog) lossOf(pkg *Package, going map[*Package]bool, isDisabling bool
 		lost.spare = union(lost.spare, spare)
 	}
 	return lost
+}
+
+func (c *Catalog) coverOf(request ownRequest, isHere bool) Covered {
+	covered := Covered{By: "own"}
+	switch {
+	case !c.own.isNamed:
+		covered.By = "other"
+	case request.file.IsLoose:
+		covered = Covered{Game: request.file.Game, By: "other"}
+	case isHere:
+		covered = Covered{Game: request.file.Game, By: "twin"}
+	default:
+		covered.Game = request.file.Game
+	}
+	return covered
 }
 
 func (c *Catalog) isMissedByOwnFiles(pkg *Package) bool {
@@ -171,7 +211,7 @@ func (c *Catalog) describeOwn(files []*OwnFile) *OwnUse {
 	use := &OwnUse{Files: []*OwnFile{}}
 	if c.own.isNamed {
 		sorted := slices.SortedFunc(slices.Values(files), func(a, b *OwnFile) int {
-			return strings.Compare(strings.ToLower(a.path), strings.ToLower(b.path))
+			return strings.Compare(strings.ToLower(a.Path), strings.ToLower(b.Path))
 		})
 		use.Count, use.Files = len(files), sorted[:min(len(files), maxUsersNamed)]
 	}
@@ -183,13 +223,16 @@ type OwnFilesAnswer struct {
 	State ownfiles.State `json:"state"`
 	// Use is nil if no own file would miss this copy.
 	Use *OwnUse `json:"use"`
+	// Covered are the games whose files use the package, but have another copy.
+	Covered []Covered `json:"covered"`
 }
 
 // OwnFilesUsing finds the own files that would miss the package at path.
 func (c *Catalog) OwnFilesUsing(path string) OwnFilesAnswer {
-	answer := OwnFilesAnswer{State: c.own.state}
+	answer := OwnFilesAnswer{State: c.own.state, Covered: []Covered{}}
 	if pkg := c.at(path); pkg != nil {
-		answer.Use = c.describeOwn(c.lossOf(pkg, nil, false).files())
+		lost := c.lossOf(pkg, nil, false)
+		answer.Use, answer.Covered = c.describeOwn(lost.files()), append(answer.Covered, lost.covered...)
 	}
 	return answer
 }

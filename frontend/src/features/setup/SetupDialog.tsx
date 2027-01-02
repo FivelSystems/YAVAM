@@ -40,10 +40,10 @@ export const SetupDialog = () => {
         event.preventDefault();
         if (isBlocked || isSaving) return;
         if (step < LAST_STEP) setStep(step + 1);
-        else void finish({ folder, password: usesServer ? password : '' });
+        else void finish({ choice, password: usesServer ? password : '' });
     };
     const skip = () => {
-        if (!isSaving) void finish({ folder: '', password: '' });
+        if (!isSaving) void finish({ password: '' });
     };
     const back = () => {
         setStep(step - 1);
@@ -75,7 +75,7 @@ export const SetupDialog = () => {
                 {step === 0 && (
                     <>
                         <p>Where do you keep your packages? YAVAM reads this folder and only changes files when you ask it to.</p>
-                        <FolderField choice={choice} placeholder="Choose the folder with your .var files" />
+                        <FolderField choice={choice} placeholder="Choose the folder with your .var files" offersOwnFiles />
                     </>
                 )}
                 {step === 1 && (

@@ -5,7 +5,7 @@ import { SetupDialog } from './SetupDialog';
 
 const app = vi.hoisted(() => ({
     SelectDirectory: vi.fn(), SetPassword: vi.fn(), SetServerEnabled: vi.fn(), StartServer: vi.fn(), FinishSetup: vi.fn(),
-    CheckLibraryFolder: vi.fn(async (_folder: string): Promise<FolderCheck | null> => null), GetAppVersion: vi.fn(async () => '1.4.0'), SetLastSeenVersion: vi.fn(),
+    ReadOwnFiles: vi.fn(async () => undefined), CheckLibraryFolder: vi.fn(async (_folder: string): Promise<FolderCheck | null> => null), GetAppVersion: vi.fn(async () => '1.4.0'), SetLastSeenVersion: vi.fn(),
 }));
 const library = vi.hoisted(() => ({ libraries: [] as string[], addLibrary: vi.fn(async () => true), setNeedsSetup: vi.fn() }));
 vi.mock('../../services/host', () => ({ hostApp: () => app, isHost: () => true }));
@@ -37,6 +37,35 @@ describe('SetupDialog', () => {
         expect(app.FinishSetup).toHaveBeenCalledOnce();
         expect(library.addLibrary).not.toHaveBeenCalled();
         expect(app.SetServerEnabled).not.toHaveBeenCalled();
+    });
+
+    const pickFolder = async (folder: string, check: Partial<FolderCheck>) => {
+        app.CheckLibraryFolder.mockResolvedValueOnce({ kind: 'fine', isRefused: false, message: '', suggestion: '', ...check });
+        render(<SetupDialog />);
+        fireEvent.change(screen.getByLabelText('Folder'), { target: { value: folder } });
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled());
+    };
+    const finish = async () => {
+        press('Next');
+        press('Next');
+        press('Finish');
+        await waitFor(() => expect(library.setNeedsSetup).toHaveBeenCalledWith(false));
+    };
+
+    it('only reads a folder with own files, unless it should be a library', async () => {
+        await pickFolder('E:\\Backup', { kind: 'scenes' });
+        expect(screen.getByRole('radio', { name: /Only read it/ })).toBeChecked();
+        await finish();
+        expect(app.ReadOwnFiles).toHaveBeenCalledExactlyOnceWith('E:\\Backup', true);
+        expect(library.addLibrary).not.toHaveBeenCalled();
+    });
+
+    it('leaves own files next to the library alone if asked to', async () => {
+        await pickFolder('D:\\VaM\\AddonPackages', { game: 'D:\\VaM' });
+        fireEvent.click(screen.getByRole('switch', { name: 'Protect packages my own files use' }));
+        await finish();
+        expect(library.addLibrary).toHaveBeenCalledWith('D:\\VaM\\AddonPackages', '');
+        expect(app.ReadOwnFiles).toHaveBeenCalledExactlyOnceWith('D:\\VaM', false);
     });
 
     it('stays open after Escape or a click beside it', () => {
@@ -74,7 +103,7 @@ describe('SetupDialog', () => {
         press('Next');
         press('Finish');
 
-        await waitFor(() => expect(library.addLibrary).toHaveBeenCalledWith('D:\\VaM\\AddonPackages'));
+        await waitFor(() => expect(library.addLibrary).toHaveBeenCalledWith('D:\\VaM\\AddonPackages', ''));
     });
 
     it('does not go on with the game folder, and offers AddonPackages', async () => {

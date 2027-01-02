@@ -4,6 +4,7 @@ package ownfiles
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
@@ -20,7 +21,7 @@ import (
 type State string
 
 const (
-	// Off means that no library belongs to a game, so there is nothing to read.
+	// Off means that there is nothing to read, or that the user does not want it.
 	Off     State = "off"
 	Reading State = "reading"
 	// Partial means that something could not be read.
@@ -33,7 +34,9 @@ const staleAfter = 30 * time.Second
 
 // File is a file of the user that names packages.
 type File struct {
-	Game    string
+	Game string
+	// IsLoose is set if no library belongs to the folder in Game.
+	IsLoose bool
 	RelPath string
 	// Uses are lower-cased, such as "creator.package.latest".
 	Uses []string
@@ -52,6 +55,7 @@ type Store interface {
 	OwnFiles(game string) (files []database.OwnFile, isComplete bool, err error)
 	SaveOwnFiles(game string, changed []database.OwnFile, gone []string, isComplete bool) error
 	KeepOwnFilesOf(games []string) error
+	OwnFileChoices() ([]database.OwnFileChoice, error)
 }
 
 // Service reads in the background, one pass at a time.
@@ -69,7 +73,9 @@ type Service struct {
 	isWanted  bool // once more, because something changed during a pass
 	readAt    time.Time
 	known     Snapshot
+	folders   []Folder
 	knownFor  string
+	hasEnded  chan struct{} // closed when the pass that runs now ends
 }
 
 // NewService returns a service that has not read anything yet.
@@ -84,8 +90,11 @@ func (s *Service) Close() {
 	s.passes.Wait()
 }
 
-func keyOf(libraries []string) string {
-	canonical := make([]string, 0, len(libraries))
+func keyOf(libraries []string, places []place) string {
+	canonical := make([]string, 0, len(libraries)+len(places))
+	for _, place := range places {
+		canonical = append(canonical, fmt.Sprint(utils.CanonPath(place.path), place.isLoose))
+	}
 	for _, library := range libraries {
 		canonical = append(canonical, utils.CanonPath(library))
 	}
@@ -96,11 +105,17 @@ func keyOf(libraries []string) string {
 // Snapshot answers at once for the given libraries. If the answer is missing or
 // old, it starts reading; onChange tells when there is a better one.
 func (s *Service) Snapshot(libraries []string) Snapshot {
-	if len(gamesOf(libraries)) == 0 {
+	choices, err := s.store.OwnFileChoices()
+	if err != nil {
+		log.Printf("[OwnFiles] Could not read what the user decided: %v", err)
+		return Snapshot{State: Partial}
+	}
+	places := placesOf(libraries, choices)
+	if len(places) == 0 {
 		return Snapshot{State: Off}
 	}
 	s.mu.Lock()
-	known, isCurrent, isStale := s.known, s.knownFor == keyOf(libraries), time.Since(s.readAt) > staleAfter
+	known, isCurrent, isStale := s.known, s.knownFor == keyOf(libraries, places), time.Since(s.readAt) > staleAfter
 	s.mu.Unlock()
 	if !isCurrent || isStale {
 		s.Refresh(libraries)
@@ -122,9 +137,27 @@ func (s *Service) Refresh(libraries []string) {
 	if s.isRunning {
 		return
 	}
-	s.isRunning = true
+	s.isRunning, s.hasEnded = true, make(chan struct{})
 	s.passes.Add(1)
 	go s.run()
+}
+
+// ReadNow looks at the folders again and returns when that is done.
+func (s *Service) ReadNow(libraries []string) {
+	s.Refresh(libraries)
+	s.mu.Lock()
+	hasEnded := s.hasEnded
+	s.mu.Unlock()
+	if hasEnded != nil {
+		<-hasEnded
+	}
+}
+
+// Knows reports whether path is an own file that was read.
+func (s *Service) Knows(libraries []string, path string) bool {
+	return slices.ContainsFunc(s.Snapshot(libraries).Files, func(file File) bool {
+		return strings.EqualFold(filepath.Join(file.Game, file.RelPath), path)
+	})
 }
 
 func (s *Service) run() {
@@ -133,6 +166,7 @@ func (s *Service) run() {
 		s.mu.Lock()
 		if !s.isWanted || s.ctx.Err() != nil {
 			s.isRunning = false
+			close(s.hasEnded)
 			s.mu.Unlock()
 			return
 		}
@@ -145,56 +179,82 @@ func (s *Service) run() {
 }
 
 func (s *Service) readAll(libraries []string) {
-	games := gamesOf(libraries)
+	choices, err := s.store.OwnFileChoices()
+	if err != nil {
+		log.Printf("[OwnFiles] Could not read what the user decided: %v", err)
+		return
+	}
+	places := placesOf(libraries, choices)
 	next := Snapshot{State: Done, RealPaths: realPathsOf(libraries)}
 	hasChanged := false
-	for _, game := range games {
-		files, isComplete, isNew := s.readGame(game)
+	games, folders := make([]string, 0, len(places)), make([]Folder, 0, len(places))
+	for _, place := range places {
+		folder := Folder{Path: place.path, State: Done, IsReachable: true}
+		files, isNew := s.readGame(&folder)
 		if s.ctx.Err() != nil {
 			return
 		}
+		for i := range files {
+			files[i].IsLoose = place.isLoose
+		}
+		folder.Files = len(files)
 		next.Files = append(next.Files, files...)
 		hasChanged = hasChanged || isNew
-		if !isComplete {
+		if folder.State != Done {
 			next.State = Partial
 		}
+		games, folders = append(games, place.path), append(folders, folder)
 	}
 	if err := s.store.KeepOwnFilesOf(games); err != nil {
 		log.Printf("[OwnFiles] Could not forget old folders: %v", err)
 	}
 
 	s.mu.Lock()
-	key := keyOf(libraries)
+	key := keyOf(libraries, places)
 	hasChanged = hasChanged || s.knownFor != key || s.known.State != next.State
-	s.known, s.knownFor, s.readAt = next, key, time.Now()
+	s.known, s.folders, s.knownFor, s.readAt = next, folders, key, time.Now()
 	s.mu.Unlock()
 	if hasChanged && s.onChange != nil {
 		s.onChange()
 	}
 }
 
-// readGame brings what is stored about a game up to date. A game that cannot be
-// reached, such as on an unplugged drive, keeps what was read last.
-func (s *Service) readGame(game string) (files []File, isComplete, hasChanged bool) {
+// readGame brings what is stored about a folder up to date and notes how far it got. One
+// that cannot be reached, such as on an unplugged drive, keeps what was read last.
+func (s *Service) readGame(folder *Folder) (files []File, hasChanged bool) {
+	game := folder.Path
+	setComplete := func(isComplete bool) {
+		folder.State = Done
+		if !isComplete {
+			folder.State = Partial
+		}
+	}
+	folder.Unread = []Unread{}
 	stored, wasComplete, err := s.store.OwnFiles(game)
 	if err != nil {
 		log.Printf("[OwnFiles] Could not read what is stored: %v", err)
-		return nil, false, true
+		setComplete(false)
+		return nil, true
 	}
 	known := make(map[string]database.OwnFile, len(stored))
 	for _, file := range stored {
 		known[strings.ToLower(file.RelPath)] = file
 	}
 	if _, err := os.Stat(game); err != nil {
-		return usedBy(game, known), wasComplete, false
+		folder.IsReachable = false
+		setComplete(wasComplete)
+		return usedBy(game, known), false
 	}
 
 	reader := &folderReader{ctx: s.ctx, game: game, known: known, visited: make(map[string]bool), present: make(map[string]bool)}
 	if reader.read() != nil || s.ctx.Err() != nil {
-		return nil, false, false
+		setComplete(false)
+		return nil, false
 	}
 	gone := reader.gone()
-	isComplete = reader.unread == 0
+	isComplete := reader.unreadCount == 0
+	setComplete(isComplete)
+	folder.Unread, folder.UnreadCount = append(folder.Unread, reader.unread...), reader.unreadCount
 	hasChanged = len(reader.changed) > 0 || len(gone) > 0
 	if hasChanged || isComplete != wasComplete {
 		if err := s.store.SaveOwnFiles(game, reader.changed, gone, isComplete); err != nil {
@@ -207,10 +267,10 @@ func (s *Service) readGame(game string) (files []File, isComplete, hasChanged bo
 	for _, file := range reader.changed {
 		known[strings.ToLower(file.RelPath)] = file
 	}
-	if reader.unread > 0 {
-		log.Printf("[OwnFiles] %d items could not be read", reader.unread)
+	if reader.unreadCount > 0 {
+		log.Printf("[OwnFiles] %d items could not be read", reader.unreadCount)
 	}
-	return usedBy(game, known), isComplete, hasChanged
+	return usedBy(game, known), hasChanged
 }
 
 func usedBy(game string, known map[string]database.OwnFile) []File {

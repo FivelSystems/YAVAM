@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -90,8 +91,7 @@ func openStore(t *testing.T) *database.DB {
 
 // readNow waits until the folders were read once more.
 func readNow(s *Service, libraries ...string) Snapshot {
-	s.Refresh(libraries)
-	s.passes.Wait()
+	s.ReadNow(libraries)
 	return s.Snapshot(libraries)
 }
 
@@ -184,6 +184,43 @@ func TestReadsOnlyWhatChanged(t *testing.T) {
 	expectUses(t, "not reachable", readNow(restarted, libraries...), Done, all[1])
 	expectUses(t, "no longer a library", readNow(restarted, libraries[0]), Done)
 	expectUses(t, "no game", readNow(restarted, libraries[2]), Off)
+}
+
+func TestNamesWhatCannotBeRead(t *testing.T) {
+	root := t.TempDir()
+	library, scene := filepath.Join(root, "AddonPackages"), filepath.Join(root, "Saves", "scene", "Evening.json")
+	write(t, scene, `"A.Hair.3:/x"`)
+	service := NewService(openStore(t), nil)
+	defer service.Close()
+
+	name, err := syscall.UTF16PtrFromString(scene)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const sharedWithNobody = 0
+	held, err := syscall.CreateFile(name, syscall.GENERIC_READ, sharedWithNobody, nil, syscall.OPEN_EXISTING, 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.ReadNow([]string{library})
+	folders, err := service.Folders([]string{library})
+	syscall.CloseHandle(held)
+	want := Unread{Name: "Evening", Kind: "scene", Folder: "Saves/scene", Reason: InUse}
+	if err != nil || len(folders) != 1 || folders[0].State != Partial || folders[0].UnreadCount != 1 || folders[0].Unread[0] != want {
+		t.Errorf("%+v, %v", folders, err)
+	}
+
+	service.ReadNow([]string{library})
+	if folders, err := service.Folders([]string{library}); err != nil || folders[0].State != Done || folders[0].UnreadCount != 0 || folders[0].Files != 1 {
+		t.Errorf("once it is free: %+v, %v", folders, err)
+	}
+}
+
+func TestNamesOf(t *testing.T) {
+	names := NamesOf([]string{`D:\One\VaM`, `E:\Two\vam`, `D:\Backup`})
+	if names[`D:\One\VaM`] != "One / VaM" || names[`E:\Two\vam`] != "Two / vam" || names[`D:\Backup`] != "Backup" {
+		t.Errorf("%q", names)
+	}
 }
 
 func TestWhatCannotBeReadIsNotCalledUnused(t *testing.T) {

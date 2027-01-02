@@ -8,6 +8,7 @@ import (
 	"yavam/pkg/manager"
 	"yavam/pkg/models"
 	"yavam/pkg/services/jobs"
+	"yavam/pkg/services/ownfiles"
 )
 
 // GetLibraries returns every library with its settings, in the chosen order.
@@ -44,9 +45,20 @@ func (a *App) AddLibrary(path, label string) error {
 	return nil
 }
 
+// FolderCheck is what there is to know about a folder before it becomes a library.
+type FolderCheck struct {
+	gamefolder.Check
+	// Game is the game next to the folder whose own files can be read along.
+	Game string `json:"game"`
+}
+
 // CheckLibraryFolder says whether a folder can be a library, and why not.
-func (a *App) CheckLibraryFolder(path string) gamefolder.Check {
-	return gamefolder.Look(path)
+func (a *App) CheckLibraryFolder(path string) FolderCheck {
+	check := FolderCheck{Check: gamefolder.Look(path)}
+	if !check.IsRefused {
+		check.Game = ownfiles.Beside(path)
+	}
+	return check
 }
 
 // UpdateLibrary stores the name and permissions of a library. Locking it closes

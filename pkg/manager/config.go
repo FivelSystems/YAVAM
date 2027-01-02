@@ -52,7 +52,10 @@ func (m *Manager) AddLibrary(path string) error {
 	if err := gamefolder.Refusal(path); err != nil {
 		return err
 	}
-	return m.db.UpsertLibrary(path)
+	if err := m.db.UpsertLibrary(path); err != nil {
+		return err
+	}
+	return m.db.ForgetOwnFileChoice(path) // a folder is a library or own files, never both
 }
 
 // AddFolder adds a readable folder as a new library under a name of its own.

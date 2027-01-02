@@ -22,6 +22,7 @@ import { PackageContent, usePackageContents } from './usePackageContents';
 import { packageProblem } from './packageProblem';
 import { OwnFileRows } from '../../own-files/OwnFileRows';
 import { OwnFilesGap } from '../../own-files/OwnFilesGap';
+import { describeCovered } from '../../own-files/ownFileWords';
 import { useOwnFilesUsing } from '../../own-files/useOwnFilesUsing';
 import { useAuth } from '../../auth/AuthContext';
 import { useRelatedPackages } from './useRelatedPackages';
@@ -246,6 +247,7 @@ const PackageDetails = ({ pkg, privacy, isCreatorFiltered, onToggleCreatorFilter
 
                 <DependencyGroup title="Dependencies" items={dependencies} emptyMessage="No dependencies." {...relatedProps} />
                 <DependencyGroup title="Used by" items={dependents} emptyMessage="No package depends on it." lead={ownUse ? { count: ownUse.count, content: <OwnFileRows use={ownUse} privacy={privacy} /> } : undefined} {...relatedProps} />
+                {!ownUse && ownFiles?.covered?.map(covered => <p key={covered.game + covered.by} className="text-sm text-soft">{describeCovered(covered)}</p>)}
                 {ownFiles && !ownUse && <OwnFilesGap state={ownFiles.state} what="this package" />}
 
                 <section className="space-y-2">

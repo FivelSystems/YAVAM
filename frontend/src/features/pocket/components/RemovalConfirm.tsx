@@ -9,7 +9,7 @@ import { countOf } from '../../../utils/countOf';
 import { listed } from '../../../utils/listed';
 import { formatBytes } from '../../../utils/format';
 import { NamePrivacy } from '../../../utils/shownName';
-import { countOwnFiles, describeGap, gamesOf, nameOwnFiles } from '../../own-files/ownFileWords';
+import { countOwnFiles, describeGap, describeNoCopy, nameOwnFiles } from '../../own-files/ownFileWords';
 import { shownPlanName } from '../actionWords';
 import { isRunning, runningCopies } from '../planRows';
 
@@ -79,7 +79,7 @@ export const RemovalConfirm = ({ plan, privacy }: { plan: ActionPlan; privacy: N
                 )}
                 {away && (
                     <Point tone="danger" Icon={Files} title={`${countOwnFiles(away)} ${away.count === 1 ? 'needs' : 'need'} this`}>
-                        {nameOwnFiles(away, privacy)} {away.count === 1 ? 'uses' : 'use'} something you are removing, and {gamesOf(away).length > 0 ? listed(gamesOf(away)) : 'the game'} has no copy of its own.{!here && spareNote}
+                        {nameOwnFiles(away, privacy)} {away.count === 1 ? 'uses' : 'use'} something you are removing, and {describeNoCopy(away)}.{!here && spareNote}
                     </Point>
                 )}
                 {isOwnUseUnknown(ownFiles) && (

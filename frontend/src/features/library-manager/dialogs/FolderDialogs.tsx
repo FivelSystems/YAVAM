@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { Archive, Copy, FolderPlus, FolderSync, Unplug } from 'lucide-react';
 import { useLibraryContext } from '../../../context/LibraryContext';
+import { useToasts } from '../../../context/ToastContext';
 import { useLibrarySummaries } from '../../../hooks/useLibrarySummaries';
 import { hostApp } from '../../../services/host';
+import { readOwnFiles } from '../../../services/ownFileFolders';
 import { countOf } from '../../../utils/countOf';
 import { formatBytes } from '../../../utils/format';
 import { libraryName } from '../../../utils/libraryName';
 import { useLibraryWindow } from '../LibraryWindowContext';
 import { FolderField, NameField } from './FolderField';
 import { FormDialog } from './FormDialog';
-import { useFolderChoice } from './useFolderChoice';
+import { useAddFolder, useFolderChoice } from './useFolderChoice';
 
 interface LibraryDialogProps {
     path: string;
@@ -18,19 +20,28 @@ interface LibraryDialogProps {
 const Folder = ({ children }: { children: string }) => <code className="rounded-lg bg-content/5 px-3 py-1.5 text-[13px] break-all">{children}</code>;
 
 export const AddLibraryDialog = () => {
-    const { addLibrary } = useLibraryContext();
     const { close, closeAll } = useLibraryWindow();
+    const { addToast } = useToasts();
     const choice = useFolderChoice();
-    const { folder, isReady } = choice;
+    const addFolder = useAddFolder();
+    const { folder, isReady, isOnlyRead } = choice;
     const [name, setName] = useState('');
     const add = async () => {
-        if (await addLibrary(folder, name.trim())) closeAll();
+        if (isOnlyRead) {
+            await readOwnFiles(folder, true);
+            addToast(`YAVAM reads your own files in ${libraryName(folder)} now.`, 'success');
+            close();
+        } else if (await addFolder(choice, name.trim())) closeAll();
     };
     return (
-        <FormDialog title="Add a library" Icon={FolderPlus} confirmLabel="Add and scan" isPersistent={Boolean(folder || name)} isReady={isReady} onConfirm={add} onClose={close}>
-            <FolderField choice={choice} />
-            <NameField value={name} placeholder={folder ? libraryName(folder) : 'For example, Main'} onChange={setName} />
-            <p>Adding a library does not move or copy any file. Other devices can look around in it; you decide about the rest in its settings.</p>
+        <FormDialog title="Add a library" Icon={FolderPlus} confirmLabel={isOnlyRead ? 'Read this folder' : 'Add and scan'} isPersistent={Boolean(folder || name)} isReady={isReady} onConfirm={add} onClose={close}>
+            <FolderField choice={choice} offersOwnFiles />
+            {!isOnlyRead && (
+                <>
+                    <NameField value={name} placeholder={folder ? libraryName(folder) : 'For example, Main'} onChange={setName} />
+                    <p>Adding a library does not move or copy any file. Other devices can look around in it; you decide about the rest in its settings.</p>
+                </>
+            )}
         </FormDialog>
     );
 };

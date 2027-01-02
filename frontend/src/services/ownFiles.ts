@@ -11,6 +11,9 @@ export interface OwnFile {
     /** Inside the game's folder, with slashes. */
     folder: string;
     game: string;
+    /** Outside any game that has a library, so it can use a copy in every library. */
+    isLoose: boolean;
+    path: string;
 }
 
 /** Own files that need a package. On other devices it stays empty and only says that there are some. */
@@ -19,9 +22,17 @@ export interface OwnUse {
     count: number;
 }
 
+/** The files of a game use a package, but have another copy: their `own`, a `twin` beside this one, or one in any `other` library. */
+export interface CoveredGame {
+    /** Empty on other devices. */
+    game: string;
+    by: 'own' | 'twin' | 'other';
+}
+
 export interface OwnFilesAnswer {
     state: OwnFilesState;
     use: OwnUse | null;
+    covered?: CoveredGame[];
 }
 
 export const OWN_FILES_CHANGED = 'own-files:changed';

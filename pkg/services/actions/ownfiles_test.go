@@ -29,6 +29,7 @@ func TestWhichCopyProtectsWhichGame(t *testing.T) {
 	hair, newer := file{name: "A.Hair.3"}, file{name: "A.Hair.4"}
 	latest, exact := ownScene(gameOne, "a.hair.latest"), ownScene(gameOne, "a.hair.3")
 	off := func(f file) file { f.disabled = true; return f }
+	loose := ownfiles.File{Game: `D:\Backup`, IsLoose: true, RelPath: `Saves\scene\Old.json`, Uses: []string{"a.hair.latest"}}
 	broken := func(f file) file { f.corrupt = true; return f }
 	cases := map[string]struct {
 		libraries []Library
@@ -58,6 +59,9 @@ func TestWhichCopyProtectsWhichGame(t *testing.T) {
 		"disabling, an enabled copy stays":      {[]Library{libraryOf(inOne, hair, newer)}, latest, Disable, in(inOne, "A.Hair.3.var"), "", 0},
 		"a copy in another folder of the game":  {[]Library{libraryOf(inOne, hair, file{name: "sub/A.Hair.3"})}, latest, Delete, in(inOne, "A.Hair.3.var"), "", 0},
 		"something else with a similar name":    {[]Library{libraryOf(inOne, file{name: "A.Hairpin.3"})}, latest, Delete, in(inOne, "A.Hairpin.3.var"), "", 0},
+		"outside any game, the last copy":       {[]Library{libraryOf(inOne, hair)}, loose, Delete, in(inOne, "A.Hair.3.var"), "away", 0},
+		"outside any game, another library has": {[]Library{libraryOf(inOne, hair), libraryOf(archive, hair)}, loose, Delete, in(inOne, "A.Hair.3.var"), "", 0},
+		"outside any game, disabling":           {[]Library{libraryOf(inOne, hair)}, loose, Disable, in(inOne, "A.Hair.3.var"), "", 0},
 		"a damaged copy helps nobody by itself": {[]Library{libraryOf(inOne, broken(hair))}, latest, Delete, in(inOne, "A.Hair.3.var"), "", 0},
 	}
 	for name, c := range cases {
@@ -92,6 +96,24 @@ func TestWhichCopyProtectsWhichGame(t *testing.T) {
 		if (lost.Here != nil) != (c.want == "here") || (lost.Away != nil) != (c.want == "away") || len(lost.Spare) != c.spare {
 			t.Errorf("%s: %+v", name, lost)
 		}
+	}
+}
+
+func TestSaysWhoHasAnotherCopy(t *testing.T) {
+	hair := file{name: "A.Hair.3"}
+	libraries := []Library{libraryOf(inOne, hair, file{name: "sub/A.Hair.3"}), libraryOf(archive, hair)}
+	loose := ownfiles.File{Game: `D:\Backup`, IsLoose: true, RelPath: `Saves\scene\Old.json`, Uses: []string{"a.hair.3"}}
+	files := []ownfiles.File{ownScene(gameOne, "a.hair.3"), loose}
+	for path, by := range map[string]string{in(archive, "A.Hair.3.var")[0]: "own", in(inOne, "A.Hair.3.var")[0]: "twin"} {
+		answer := withOwnFiles(libraries, ownfiles.Done, files...).OwnFilesUsing(path)
+		if answer.Use != nil || len(answer.Covered) != 2 || answer.Covered[0] != (Covered{Game: "One", By: by}) || answer.Covered[1] != (Covered{Game: "Backup", By: "other"}) {
+			t.Errorf("%s: %+v", path, answer)
+		}
+	}
+	catalog := NewCatalog(libraries, nil)
+	catalog.AddOwnFiles(ownfiles.Snapshot{State: ownfiles.Done, Files: files}, false)
+	if answer := catalog.OwnFilesUsing(in(archive, "A.Hair.3.var")[0]); len(answer.Covered) != 1 || answer.Covered[0] != (Covered{By: "other"}) {
+		t.Errorf("another device learns %+v", answer)
 	}
 }
 

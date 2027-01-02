@@ -114,7 +114,7 @@ describe('PocketWindow', () => {
     });
 
     describe('with own files of the user', () => {
-        const EVENING = { files: [{ name: 'Evening', kind: 'scene' as const, folder: 'Saves/scene', game: 'Game' }], count: 1 };
+        const EVENING = { files: [{ name: 'Evening', kind: 'scene' as const, folder: 'Saves/scene', game: 'Game', isLoose: false, path: '' }], count: 1 };
         const change = (edit: (plan: ActionPlan) => void) => plan.mockImplementation(async request => {
             const answer = await original(request);
             edit(answer);

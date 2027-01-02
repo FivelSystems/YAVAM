@@ -10,6 +10,7 @@ import { useLibraryAccess } from '../../hooks/useLibraryAccess';
 import { useLibrarySummaries } from '../../hooks/useLibrarySummaries';
 import { isHost } from '../../services/host';
 import { LibrarySummary } from '../../services/libraries';
+import { OwnFileFolders } from '../own-files/OwnFileFolders';
 import { LibraryDetails } from './components/LibraryDetails';
 import { AllLibrariesRow, LibraryRow, OpenNow, ROW } from './components/LibraryRow';
 import { LibraryStatus } from './components/LibraryStatus';
@@ -99,6 +100,7 @@ export const LibraryManager = ({ isOpen, initialPath }: ManagerProps) => {
                     <AllLibrariesRow summaries={summaries} onOpened={closeAll} />
                     <SimpleList summaries={summaries} onOpen={openAndClose} onSetUp={isManageable ? setUp : undefined} />
                     {isManageable && addButton}
+                    {isManageable && <OwnFileFolders />}
                 </div>
             </Modal>
         );
@@ -123,6 +125,7 @@ export const LibraryManager = ({ isOpen, initialPath }: ManagerProps) => {
                         ))}
                     </Reorder.Group>
                     {addButton}
+                    <OwnFileFolders />
                 </div>
                 <div className="flex-1 min-w-0 overflow-y-auto custom-scrollbar px-4 pb-4">
                     {selected && <LibraryDetails key={selected.path} library={selected} summary={summaries[selected.path]} />}

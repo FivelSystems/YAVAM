@@ -2,6 +2,7 @@ import { isHost } from '../../services/host';
 import { AddLibraryDialog, DuplicateLibraryDialog, MoveLibraryDialog, RemoveLibraryDialog, ZipLibraryDialog } from './dialogs/FolderDialogs';
 import { SwitchLibraryDialog } from '../game-folder/SwitchLibraryDialog';
 import { RowPrivacy } from '../library/components/RelationRow';
+import { UnreadFilesDialog } from '../own-files/UnreadFilesDialog';
 import { LibraryPasswordDialog, UnlockLibraryDialog } from './dialogs/LockDialogs';
 import { LibraryManager } from './LibraryManager';
 import { useLibraryWindow } from './LibraryWindowContext';
@@ -21,6 +22,7 @@ export const LibraryWindows = ({ privacy }: { privacy: RowPrivacy }) => {
         case 'switch': return <SwitchLibraryDialog path={path} privacy={privacy} />;
         case 'duplicate': return <DuplicateLibraryDialog path={path} />;
         case 'zip': return <ZipLibraryDialog path={path} />;
+        case 'unread-files': return <UnreadFilesDialog privacy={privacy} />;
         case 'remove': return <RemoveLibraryDialog path={path} />;
     }
 };

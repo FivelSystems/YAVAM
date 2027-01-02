@@ -91,7 +91,9 @@ type folderReader struct {
 
 	present map[string]bool
 	changed []database.OwnFile
-	unread  int
+
+	unread      []Unread
+	unreadCount int
 }
 
 func (r *folderReader) read() error {
@@ -99,7 +101,7 @@ func (r *folderReader) read() error {
 		folder := filepath.Join(r.game, name)
 		if _, err := os.Stat(folder); os.IsNotExist(err) {
 			if _, err := os.Lstat(folder); err == nil {
-				r.unread++ // a link that leads nowhere right now
+				r.skip(name, true, err) // a link that leads nowhere right now
 			}
 			continue
 		}
@@ -115,7 +117,7 @@ func (r *folderReader) read() error {
 func (r *folderReader) visitLinked(folder, relative string) {
 	real, err := filepath.EvalSymlinks(folder)
 	if err != nil {
-		r.skip(relative)
+		r.skip(relative, true, err)
 		return
 	}
 	if real = utils.CanonPath(real); r.visited[real] {
@@ -128,7 +130,7 @@ func (r *folderReader) visitLinked(folder, relative string) {
 func (r *folderReader) visit(folder, relative string) {
 	entries, err := os.ReadDir(folder)
 	if err != nil {
-		r.skip(relative)
+		r.skip(relative, true, err)
 	}
 	for _, entry := range entries {
 		if r.ctx.Err() != nil {
@@ -142,7 +144,7 @@ func (r *folderReader) visit(folder, relative string) {
 			info, err := os.Stat(path)
 			switch {
 			case err != nil:
-				r.skip(relPath)
+				r.skip(relPath, !isContent(path), err)
 			case info.IsDir():
 				r.visitLinked(path, relPath)
 			default:
@@ -154,7 +156,7 @@ func (r *folderReader) visit(folder, relative string) {
 			}
 			info, err := entry.Info()
 			if err != nil {
-				r.skip(relPath)
+				r.skip(relPath, false, err)
 				continue
 			}
 			r.visitFile(path, relPath, info)
@@ -178,21 +180,23 @@ func (r *folderReader) visitFile(path, relPath string, info fs.FileInfo) {
 	}
 	content, err := os.Open(path)
 	if err != nil {
-		r.skip(relPath)
+		r.skip(relPath, false, err)
 		return
 	}
 	defer content.Close()
 	if file.Uses, err = findReferences(content); err != nil {
-		r.skip(relPath)
+		r.skip(relPath, false, err)
 		return
 	}
 	r.present[key] = true
 	r.changed = append(r.changed, file)
 }
 
-// skip counts something that could not be read. What was known about it stays.
-func (r *folderReader) skip(relPath string) {
-	r.unread++
+// skip notes something that could not be read. What was known about it stays.
+func (r *folderReader) skip(relPath string, isFolder bool, err error) {
+	if r.unreadCount++; r.unreadCount <= unreadNamed {
+		r.unread = append(r.unread, describeUnread(relPath, isFolder, err))
+	}
 	key := strings.ToLower(relPath)
 	for known := range r.known {
 		if known == key || strings.HasPrefix(known, key+string(filepath.Separator)) {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { FolderSync, Loader2, Unplug } from 'lucide-react';
+import { RadioChoice } from '../../components/ui/RadioChoice';
 import { useLibraryContext } from '../../context/LibraryContext';
 import { Outsider, planSwitch, switchLibrary, SwitchPlan } from '../../services/librarySwitch';
 import { countOf } from '../../utils/countOf';
@@ -41,20 +42,6 @@ const OutsiderList = ({ outsiders, isMoving, privacy }: OutsiderListProps) => (
         })}
         {outsiders.length > ROWS_SHOWN && <li className="py-2 text-[13px] text-muted">And {(outsiders.length - ROWS_SHOWN).toLocaleString()} more</li>}
     </ul>
-);
-
-interface ChoiceProps {
-    isOn: boolean;
-    title: string;
-    note: string;
-    onPick: () => void;
-}
-
-const Choice = ({ isOn, title, note, onPick }: ChoiceProps) => (
-    <label className={clsx('flex items-start gap-3 rounded-xl px-3.5 py-3 cursor-pointer', isOn ? 'bg-accent/15' : 'bg-content/5 hover:bg-content/10')}>
-        <input type="radio" name="outsiders" checked={isOn} onChange={onPick} className="mt-0.5 w-[18px] h-[18px] shrink-0 accent-[var(--accent)]" />
-        <span className="min-w-0"><b className="block font-semibold text-content">{title}</b><small className="block text-[13px] text-soft">{note}</small></span>
-    </label>
 );
 
 const useSwitchPlan = (library: string) => {
@@ -123,12 +110,12 @@ export const SwitchLibraryDialog = ({ path, privacy }: { path: string; privacy: 
             {summary}
             {movable.length > 0 && (
                 <div role="radiogroup" aria-label="What should happen to them?" className="grid gap-1.5">
-                    <Choice
-                        isOn={wantsMove} onPick={() => setWantsMove(true)}
+                    <RadioChoice
+                        name="outsiders" isOn={wantsMove} onPick={() => setWantsMove(true)}
                         title={`${left > 0 ? `Move ${movable.length.toLocaleString()} of ${outsiders.length.toLocaleString()}` : `Move ${isOne ? 'it' : 'them'}`} and switch (suggested)`}
                         note={`VaM can load ${movable.length === 1 ? 'it' : 'them'} from then on.${left > 0 ? ` The other ${left.toLocaleString()} ${left === 1 ? 'stays' : 'stay'} where ${left === 1 ? 'it is' : 'they are'}, and YAVAM no longer shows ${left === 1 ? 'it' : 'them'} here.` : ''}`}
                     />
-                    <Choice isOn={!wantsMove} onPick={() => setWantsMove(false)} title="Only switch" note={disappears(outsiders.length)} />
+                    <RadioChoice name="outsiders" isOn={!wantsMove} onPick={() => setWantsMove(false)} title="Only switch" note={disappears(outsiders.length)} />
                 </div>
             )}
             {movable.length === 0 && outsiders.length > 0 && (

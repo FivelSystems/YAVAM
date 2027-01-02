@@ -1,12 +1,15 @@
 package main
 
 import (
+	"encoding/base64"
+
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"yavam/pkg/models"
 	"yavam/pkg/server"
 	"yavam/pkg/services/actions"
 	"yavam/pkg/services/jobs"
+	"yavam/pkg/services/ownfiles"
 )
 
 // connectManager passes on what changes in the background to whoever it concerns.
@@ -36,6 +39,30 @@ func (a *App) connectManager() {
 // FindOwnFilesUsing says which scenes, looks and presets of the user would miss a package.
 func (a *App) FindOwnFilesUsing(path string) (actions.OwnFilesAnswer, error) {
 	return a.manager.OwnFilesUsing(a.manager.HostViewer(), path)
+}
+
+// GetOwnFileFolders lists where the user's own files are read, or could be.
+func (a *App) GetOwnFileFolders() ([]ownfiles.Folder, error) {
+	return a.manager.OwnFileFolders()
+}
+
+// ReadOwnFiles turns reading the own files in a folder on or off.
+func (a *App) ReadOwnFiles(path string, isRead bool) error {
+	return a.manager.ReadOwnFiles(path, isRead)
+}
+
+// RetryOwnFiles reads what could not be read before and returns when it is done.
+func (a *App) RetryOwnFiles() ([]ownfiles.Folder, error) {
+	return a.manager.RetryOwnFiles()
+}
+
+// GetOwnFilePicture returns the picture beside an own file as a data URL, or "".
+func (a *App) GetOwnFilePicture(path string) string {
+	picture, err := a.manager.OwnFilePicture(path)
+	if err != nil {
+		return ""
+	}
+	return "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(picture)
 }
 
 // PlanAction works out what a bulk action would do, without doing it.

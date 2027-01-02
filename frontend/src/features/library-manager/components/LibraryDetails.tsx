@@ -8,6 +8,7 @@ import { LibrarySummary } from '../../../services/libraries';
 import { Library } from '../../../types';
 import { SettingToggle } from '../../settings/components/SettingRow';
 import { PausedNote } from '../../game-folder/PausedNote';
+import { OwnFilesSwitch } from '../../own-files/OwnFileFolders';
 import { useLibraryWindow } from '../LibraryWindowContext';
 import { ScanLine } from './LibraryStatus';
 import { SharingSettings } from './SharingSettings';
@@ -63,6 +64,7 @@ export const LibraryDetails = ({ library, summary }: LibraryDetailsProps) => {
                     <Button variant="secondary" className="self-end" onClick={() => open('move', path)}>Change…</Button>
                 </div>
                 <SettingToggle title="Include subfolders" checked={library.includeSubfolders} onChange={includeSubfolders => { void changeLibrary(path, { includeSubfolders }); }} />
+                <OwnFilesSwitch library={path} />
                 <ScanLine path={path} summary={summary} lastScannedAt={library.lastScannedAt} />
             </section>
 
