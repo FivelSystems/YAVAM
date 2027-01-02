@@ -166,3 +166,14 @@ YAVAM can search the VaM Hub and download packages from it. Everything the Hub a
 -   File names from the Hub must be valid package names before they become a path. Downloads have an upper size limit, must arrive complete and be a readable package, and never overwrite one.
 -   Page addresses are built from the numeric id and never taken from an answer. Descriptions are shown as plain text.
 -   Requests carry no information about YAVAM or the user.
+
+### 12. Names a browser may open YAVAM by: reviewed before release (Jan 2027) -> **HARDENING**
+**Description:**
+The web server answers only to names it knows, which stops a foreign website from reaching it through a changed DNS entry. The computer can now be asked about a name that was refused, and that name comes from an untrusted request.
+
+**Measures Applied:**
+-   Only the computer itself is asked and can answer. No route of the web server reads or changes the list (`app_auth.go`).
+-   A refused name is parsed like a typed one and dropped if it is not a plain host name. It is shown as text.
+-   At most six refused names are remembered, and 50 answered ones. After two ignored questions YAVAM asks nothing for an hour, so a stream of requests cannot nag someone into agreeing.
+-   The buttons of the question do nothing for the first second, so a click meant for something else cannot allow a name.
+-   Allowing a name only lets a browser reach the sign-in page under it. Signing in and the permissions of libraries stay the same.
