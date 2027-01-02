@@ -58,6 +58,7 @@
 - **Scan Progress Follows the Grid**: While a library scan runs, cards never move. On a first scan the grid appears as soon as the file list is complete, in your sort and filters, with each card showing the name, version and creator read from its file name. Visible cards then fill in their thumbnail and details in on-screen order as each package is read, with a brief fade. Cards already known from a previous scan, and cards you page to, appear final with no animation. The fade is turned off if your system prefers reduced motion.
 
 ### Fixed
+- **License and Price After a First Scan**: Packages that were just read for the first time counted as free and without a license until the library was opened again.
 - **Scans That Never Ended in a Browser**: With a large library or a slow connection, a browser could miss that a scan was over and wait forever. It now also notices when a scan was refused or replaced by another one, and says so.
 - **No Packages Found While Loading**: The list now says that it is loading, instead of claiming that the library is empty or showing the packages of the previous library.
 - **Gap at the Bottom on Phones**: The whole page could be scrolled, which left an empty strip below the menu.

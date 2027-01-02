@@ -90,6 +90,19 @@ describe('library scoping', () => {
     });
 });
 
+describe('a package read for the first time', () => {
+    it('takes over its license, so that price and license filters know it', async () => {
+        const { result } = renderHook(useGrid);
+        await startScan(result);
+        discoveryStage(0, 1);
+        emit('package:discovered', buildPackage('Alpha'));
+        advanceBatch();
+        emit('package:scanned', buildPackage('Alpha', { licenseType: 'PC' }));
+        advanceBatch();
+        expect(result.current.packageLogic.packages[0].licenseType).toBe('PC');
+    });
+});
+
 describe('scan report', () => {
     const reportOf = (result: { current: ReturnType<typeof useGrid> }) => result.current.packageLogic.scanReport;
     const scanAll = async (result: { current: ReturnType<typeof useGrid> }, found: VarPackage[]) => {
