@@ -14,7 +14,7 @@ export const GeneralSection = ({ layout }: { layout: LayoutSettings }) => {
         <>
             {isHost && (
                 <SettingSection title="Closing">
-                    <SettingToggle title="Keep running when I close the window" note="YAVAM stays in the system tray, so the web server stays on for other devices." checked={layout.minimizeOnClose} onChange={layout.setMinimizeOnClose} />
+                    <SettingToggle title="Keep YAVAM in the tray when I close it" note="The window hides next to the clock. The web server stays on for other devices." checked={layout.minimizeOnClose} onChange={layout.setMinimizeOnClose} />
                 </SettingSection>
             )}
             <SettingSection title="Notifications">
