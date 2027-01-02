@@ -155,7 +155,8 @@ matches `license:unspecified`.
 
 ## Not-yet-backed tokens
 
-`status:hidden` and `status:visible` wait on the dependency-visibility mode.
+`status:hidden` and `status:visible` wait on the dependency-visibility mode. Until then they
+are unknown values, which match no package.
 `status:standalone`, `status:unused`, `rating:`, `favorite:`, and `license:`
 are backed and filter live. Ratings/favourites are joined onto each package from the
 `user_metadata` store (keyed by family) on the cache-first read path; they are

@@ -63,6 +63,7 @@
 - **Scans on Other Devices**: Phones and browsers now show when a library is being scanned on the computer or on another device, and get the new list when it is done.
 - **Missed Updates**: After a slow or lost connection, phones and browsers now catch up by themselves instead of showing old packages or work that never ends.
 - **Dependencies in the Details**: The list of dependencies now follows the same rules as the rest of YAVAM. On phones and in browsers it also finds packages in your other libraries, instead of calling them missing. Packages that come with Virt-A-Mate no longer count as missing, and a corrupt file no longer counts as a copy.
+- **Made-Up Filter Values**: A status that does not exist, such as `status:foo`, now finds nothing instead of every package, and `-status:foo` no longer hides everything.
 - **License and Price After a First Scan**: Packages that were just read for the first time counted as free and without a license until the library was opened again.
 - **Scans That Never Ended in a Browser**: With a large library or a slow connection, a browser could miss that a scan was over and wait forever. It now also notices when a scan was refused or replaced by another one, and says so.
 - **No Packages Found While Loading**: The list now says that it is loading, instead of claiming that the library is empty or showing the packages of the previous library.

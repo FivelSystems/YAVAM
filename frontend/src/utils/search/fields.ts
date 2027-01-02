@@ -66,7 +66,7 @@ export const FIELDS = {
     rating: { title: 'Yours', hint: '1–5 stars, or >=4', terms: RATING_TERMS, examples: ['1', '2', '3', '4', '5', '<=2'], matches: matchRating },
     favorite: {
         title: 'Yours', hint: 'true / false', terms: [{ value: 'true', label: 'Favourites' }], examples: ['false'],
-        matches: (value, pkg) => !!pkg.isFavorite === (value !== 'false'),
+        matches: (value, pkg) => value === String(!!pkg.isFavorite),
     },
     size: { title: 'Size', hint: '>100mb, 10mb..1gb', terms: SIZE_TERMS, examples: ['10mb..100mb'], typeLabel: 'Type a size…', matches: (value, pkg) => matchSize(value, pkg.size) },
     tag: {
