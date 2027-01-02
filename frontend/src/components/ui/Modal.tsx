@@ -42,6 +42,9 @@ const sizeClasses: Record<ModalSize, string> = {
     full: 'w-screen h-[100dvh] rounded-none md:w-[95vw] md:h-[90vh] md:max-w-7xl md:max-h-[900px] md:rounded-3xl', // Mobile: Fullscreen, Desktop: Large Modal
 };
 
+/** The open windows, the topmost last. */
+const openWindows: string[] = [];
+
 const Modal = ({
     isOpen,
     onClose,
@@ -73,15 +76,22 @@ const Modal = ({
         };
     }, [isOpen]);
 
+    useEffect(() => {
+        if (!isOpen) return;
+        openWindows.push(titleId);
+        return () => { openWindows.splice(openWindows.indexOf(titleId), 1); };
+    }, [isOpen, titleId]);
+
     // Close on Escape
     useEffect(() => {
         const handleEscape = (e: KeyboardEvent) => {
-            // A menu or sheet above this window closes first.
-            if (e.key === 'Escape' && !e.defaultPrevented && !isPersistent) onClose();
+            // A menu, sheet or other window above this one closes first.
+            const isOnTop = openWindows[openWindows.length - 1] === titleId;
+            if (e.key === 'Escape' && !e.defaultPrevented && !isPersistent && isOnTop) onClose();
         };
         if (isOpen) window.addEventListener('keydown', handleEscape);
         return () => window.removeEventListener('keydown', handleEscape);
-    }, [isOpen, isPersistent, onClose]);
+    }, [isOpen, isPersistent, onClose, titleId]);
 
     return createPortal(
         <AnimatePresence>

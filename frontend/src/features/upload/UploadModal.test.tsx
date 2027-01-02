@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { act, render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { UploadModal } from './UploadModal';
 import { ToastProvider } from '../../context/ToastContext';
 import { ToastContainer } from '../layout/ToastContainer';
@@ -13,16 +14,20 @@ function jsonResponse(status: number, body: unknown) {
     return { ok: status >= 200 && status < 300, status, json: async () => body, text: async () => JSON.stringify(body) };
 }
 
-function renderModal(files: File[]) {
-    const initialFiles = files;
-    return render(
+const onClose = vi.fn();
+
+/** Holds the dropped files the way the dashboard does. */
+const Harness = ({ files, libraries }: { files: File[]; libraries: string[] }) => {
+    const [dropped, setDropped] = useState(files);
+    return (
         <ToastProvider>
+            <input aria-label="drop" type="file" onChange={event => setDropped([...(event.target.files ?? [])])} />
             <UploadModal
                 isOpen
-                onClose={noop}
-                initialFiles={initialFiles}
-                onAppendFiles={noop}
-                libraries={[LIBRARY]}
+                onClose={onClose}
+                initialFiles={dropped}
+                onAppendFiles={() => setDropped([])}
+                libraries={libraries}
                 initialLibrary={LIBRARY}
                 nameOf={path => path}
                 onSuccess={noop}
@@ -30,7 +35,10 @@ function renderModal(files: File[]) {
             <ToastContainer />
         </ToastProvider>
     );
-}
+};
+
+const renderModal = (files: File[], libraries = [LIBRARY]) => render(<Harness files={files} libraries={libraries} />);
+const drop = (...files: File[]) => fireEvent.change(screen.getByLabelText('drop'), { target: { files } });
 
 async function startUpload(fileCount: number) {
     const installButton = await screen.findByRole('button', { name: `Add ${fileCount} ${fileCount === 1 ? 'file' : 'files'}` });
@@ -46,6 +54,7 @@ describe('UploadModal rejection feedback (web mode)', () => {
         stubMemoryLocalStorage();
         uploadResponses = [];
         fetchMock.mockReset();
+        onClose.mockReset();
         fetchMock.mockImplementation(async (url: string) => {
             if (url.startsWith('/api/disk-space')) return jsonResponse(200, PLENTY_OF_SPACE);
             if (url === '/api/scan/collisions') return jsonResponse(200, { collisions: [] });
@@ -111,5 +120,47 @@ describe('UploadModal rejection feedback (web mode)', () => {
         await startUpload(1);
 
         expect(await screen.findAllByText('big.var could not be uploaded: Upload exceeds the maximum request size')).not.toHaveLength(0);
+    });
+
+    it('keeps the files when a click lands beside the window or a library changes', async () => {
+        const files = [new File(['x'], 'kept.var')];
+        const { rerender } = renderModal(files);
+        expect(await screen.findByText('kept.var')).toBeInTheDocument();
+        fireEvent.keyDown(window, { key: 'Escape' });
+        fireEvent.click(screen.getByRole('dialog').previousElementSibling!);
+        expect(onClose).not.toHaveBeenCalled();
+        rerender(<Harness files={files} libraries={[LIBRARY, '/library/new']} />);
+        expect(screen.getByText('kept.var')).toBeInTheDocument();
+    });
+
+    it('offers files dropped during the adding afterwards', async () => {
+        let answer = (_response: unknown) => { };
+        uploadResponses.push(new Promise(resolve => { answer = resolve; }) as never);
+        renderModal([new File(['x'], 'first.var')]);
+        await startUpload(1);
+        await screen.findByRole('progressbar');
+        drop(new File(['y'], 'second.var'));
+        answer(jsonResponse(200, { success: true }));
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Continue with the new files' }));
+        expect(await screen.findByText('second.var')).toBeInTheDocument();
+        expect(screen.queryByText('first.var')).toBeNull();
+        expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('ignores a late answer about a library that is no longer chosen', async () => {
+        const other = '/library/other';
+        let answerFirst = (_response: unknown) => { };
+        fetchMock.mockImplementation(async (url: string, options?: RequestInit) => {
+            if (url.startsWith('/api/disk-space')) return jsonResponse(200, PLENTY_OF_SPACE);
+            if (JSON.parse(String(options?.body)).path === LIBRARY) return new Promise(resolve => { answerFirst = resolve; });
+            return jsonResponse(200, { collisions: [] });
+        });
+        renderModal([new File(['x'], 'same.var')], [LIBRARY, other]);
+        await screen.findByText('same.var');
+        fireEvent.click(screen.getByRole('button', { name: other }));
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Add 1 file' })).toBeEnabled());
+        await act(async () => answerFirst(jsonResponse(200, { collisions: ['same.var'] })));
+        expect(screen.getByText('New')).toBeInTheDocument();
     });
 });

@@ -63,7 +63,7 @@ const ActionSession = ({ opened, privacy }: { opened: OpenAction; privacy: CardP
     const [info, setInfo] = useState<{ row: string; button: HTMLElement } | null>(null);
 
     const content = opened.isPocket ? pocket : opened.content;
-    const { choices, view, error, choose, isPlanning, hasDependencies, isLeftOut } = useActionPlan(content, opened, isStarted);
+    const { choices, view, error, choose, isPlanning, hasDependencies, isLeftOut, hasOwnPicks } = useActionPlan(content, opened, isStarted);
     const action = view?.action ?? null;
     const { phase, job, run, leave, askFirst, goBack } = useActionRun(action, closeAction);
     const { isFolded, toggleFold, foldAll } = useFoldedCards();
@@ -231,6 +231,7 @@ const ActionSession = ({ opened, privacy }: { opened: OpenAction; privacy: CardP
             isOpen
             size="full"
             isFlush
+            isPersistent={isReviewing && hasOwnPicks}
             className="md:!max-w-[1320px] md:!max-h-[820px] bg-glow"
             title={heading}
             headerActions={isReviewing && (

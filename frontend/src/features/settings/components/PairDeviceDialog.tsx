@@ -43,7 +43,7 @@ const PairDevice = ({ address, refresh }: Omit<PairDeviceDialogProps, 'onClose'>
 };
 
 export const PairDeviceDialog = ({ isOpen, onClose, ...pairing }: PairDeviceDialogProps & { isOpen: boolean }) => (
-    <Modal isOpen={isOpen} onClose={onClose} title="Pair a device" Icon={MonitorSmartphone} footer={<Button onClick={onClose}>Done</Button>}>
+    <Modal isOpen={isOpen} onClose={onClose} isPersistent title="Pair a device" Icon={MonitorSmartphone} footer={<Button onClick={onClose}>Done</Button>}>
         <PairDevice {...pairing} />
     </Modal>
 );

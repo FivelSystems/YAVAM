@@ -191,6 +191,8 @@ export const useActionPlan = (content: Content, { mode: initialMode, includesDep
 
     return {
         choices, view, error, choose,
+        /** Packages were ticked or unticked by hand, which takes time to do again. */
+        hasOwnPicks: Object.keys(choices.ticks).length > 0 || choices.exceptions.size > 0,
         /** The plan on screen is not for the latest choices yet. */
         isPlanning: choices.mode !== null && action?.choices !== choices,
         hasDependencies: (root: string) => hasDependencies(action?.choices ?? choices, root),

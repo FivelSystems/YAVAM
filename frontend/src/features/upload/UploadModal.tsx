@@ -4,13 +4,13 @@ import { Button } from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import { useToasts } from '../../context/ToastContext';
 import { UploadResult } from './UploadResult';
-import { fetchWithAuth } from '../../services/api';
 import { countOf } from '../../utils/countOf';
 import { formatBytes } from '../../utils/format';
 import { SettingError } from '../settings/components/SettingRow';
 import { DropHint, StagedFileRow, TargetChoice } from './UploadParts';
 import { UploadRejectedError, HTTP_UNAUTHORIZED, describeUploadFailure } from './uploadFailure';
 import { addToLibrary } from './addToLibrary';
+import { DiskSpace, findDuplicates, readDiskSpace } from './checkTarget';
 
 interface UploadModalProps {
     isOpen: boolean;
@@ -44,18 +44,22 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
     // Destination Picker
     const [selectedLib, setSelectedLib] = useState(initialLibrary);
 
-    const [diskSpace, setDiskSpace] = useState<{ free: number, total: number } | null>(null);
+    const [diskSpace, setDiskSpace] = useState<DiskSpace | null>(null);
     const [isCheckingSpace, setIsCheckingSpace] = useState(false);
 
     const [installProgress, setInstallProgress] = useState<{ current: number, total: number } | null>(null);
     const [finishedResult, setFinishedResult] = useState<{ added: number, skipped: string[], errors: string[] } | null>(null);
 
-    // Sync selectedLib on Open & Clear Queue
+    const startOver = () => {
+        setQueue([]);
+        setInstallProgress(null);
+        setFinishedResult(null);
+    };
+
+    // Only when it opens: a change to the libraries meanwhile must not empty the list.
     useEffect(() => {
         if (isOpen) {
-            setQueue([]); // Clear previous queue (except if initialFiles catches up later)
-            setInstallProgress(null); // Reset progress
-            setFinishedResult(null);
+            startOver();
 
             if (initialLibrary) {
                 setSelectedLib(initialLibrary);
@@ -64,7 +68,7 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
                 setSelectedLib(libraries[0]);
             }
         }
-    }, [isOpen, initialLibrary, libraries]);
+    }, [isOpen]);
 
     // Fetch File Sizes (Desktop Mode)
     useEffect(() => {
@@ -101,75 +105,20 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
 
     }, [queue]);
 
-    // Check Space & Collisions
-    const checkContext = async () => {
+    useEffect(() => {
         if (!isOpen || !selectedLib) return;
+        let isCurrent = true;
         setIsCheckingSpace(true);
         setDiskSpace(null);
-
-        try {
-            // 1. Check Spaces
-            // @ts-ignore
-            if (window.go) {
-                console.log("[UploadModal:Desktop] Getting Disk Space for:", selectedLib);
-                // @ts-ignore
-                const info = await window.go.main.App.GetDiskSpace(selectedLib);
-                console.log("[UploadModal:Desktop] Disk Space Result:", info);
-                setDiskSpace(info);
-            } else {
-                console.log("[UploadModal] Checking disk space for:", selectedLib);
-                const res = await fetchWithAuth(`/api/disk-space?path=${encodeURIComponent(selectedLib)}`);
-                console.log("[UploadModal] Disk space response:", res.status, res.statusText);
-                if (res.ok) {
-                    const data = await res.json();
-                    setDiskSpace(data);
-                } else {
-                    console.error("[UploadModal] Disk space fetch failed:", await res.text());
-                }
-            }
-
-            // 2. Check Collisions (Light Scan)
-            if (queue.length > 0) {
-                const fileNames = queue.map(f => f.name);
-                let collisions: string[] = [];
-
-                // @ts-ignore
-                if (window.go) {
-                    // @ts-ignore
-                    collisions = await window.go.main.App.CheckCollisions(fileNames, selectedLib);
-                } else {
-                    const res = await fetchWithAuth("/api/scan/collisions", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ files: fileNames, path: selectedLib })
-                    });
-                    if (res.ok) {
-                        const data = await res.json();
-                        collisions = data.collisions || [];
-                    } else {
-                        console.error("[UploadModal] Collision check failed");
-                    }
-                }
-                if (collisions && collisions.length > 0) {
-                    setQueue(prev => prev.map(f => ({
-                        ...f,
-                        isDuplicate: collisions.includes(f.name)
-                    })));
-                } else {
-                    setQueue(prev => prev.map(f => ({ ...f, isDuplicate: false })));
-                }
-            }
-
-        } catch (e) {
-            console.error("Context check failed", e);
-        } finally {
-            setIsCheckingSpace(false);
-        }
-    };
-
-    // Trigger check on dependency change
-    useEffect(() => {
-        checkContext();
+        Promise.all([readDiskSpace(selectedLib), findDuplicates(queue.map(({ name }) => name), selectedLib)])
+            .then(([space, duplicates]) => {
+                if (!isCurrent) return;
+                setDiskSpace(space);
+                setQueue(previous => previous.map(file => ({ ...file, isDuplicate: duplicates.includes(file.name) })));
+            })
+            .catch(error => console.error('Could not check the library:', error))
+            .finally(() => { if (isCurrent) setIsCheckingSpace(false); });
+        return () => { isCurrent = false; };
     }, [isOpen, selectedLib, queue.length]);
 
     // Helper to add files to queue
@@ -221,23 +170,24 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
         });
     }, [addToast]);
 
-    // Listen to initial internal drops (passed via props)
+    // Files dropped while others are being added wait for the next round.
+    const isRoundClosed = loading || finishedResult !== null;
+    const hasWaitingFiles = isRoundClosed && initialFiles.length > 0;
     useEffect(() => {
-        if (initialFiles.length > 0) {
-            addFilesToQueue(initialFiles);
-            onAppendFiles([]); // Clear parent buffer
-        }
-    }, [initialFiles, addFilesToQueue, onAppendFiles]);
+        if (isRoundClosed || initialFiles.length === 0) return;
+        addFilesToQueue(initialFiles);
+        onAppendFiles([]);
+    }, [initialFiles, isRoundClosed, addFilesToQueue, onAppendFiles]);
 
     // Calculated Stats
-    const totalSize = useMemo(() => queue.reduce((acc, f) => acc + f.size, 0), [queue]);
+    const totalSize = useMemo(() => queue.reduce((acc, f) => acc + (f.isDuplicate ? 0 : f.size), 0), [queue]);
     const duplicateCount = useMemo(() => queue.filter(f => f.isDuplicate).length, [queue]);
     const validCount = queue.length - duplicateCount;
 
     // Safety Checks
     const isSpaceCritical = diskSpace ? (diskSpace.free < totalSize) : true;
     const isSpaceUnavailable = !diskSpace;
-    const canInstall = !isSpaceUnavailable && !isSpaceCritical && validCount > 0;
+    const canInstall = !isCheckingSpace && !isSpaceUnavailable && !isSpaceCritical && validCount > 0;
 
     const handleInstall = async () => {
         if (!canInstall || !selectedLib) return;
@@ -290,14 +240,15 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
     const removeFile = (id: string) => {
         setQueue(prev => prev.filter(f => f.id !== id));
     };
-    const finish = () => {
-        onSuccess();
-        onClose();
-    };
     const close = () => {
         if (loading) return;
-        if (finishedResult) finish();
-        else onClose();
+        if (finishedResult) onSuccess();
+        onAppendFiles([]);
+        onClose();
+    };
+    const continueWithWaiting = () => {
+        onSuccess();
+        startOver();
     };
 
     const problem = validCount === 0 || isCheckingSpace ? ''
@@ -310,14 +261,15 @@ export const UploadModal = ({ isOpen, onClose, initialFiles, onAppendFiles, libr
         <Modal
             isOpen={isOpen}
             onClose={close}
+            isPersistent={queue.length > 0}
             showCloseButton={!loading}
             size="lg"
             title={title}
             Icon={Upload}
             tone={finishedResult?.errors.length ? 'warning' : 'accent'}
-            footer={loading ? undefined : finishedResult ? <Button onClick={finish}>Done</Button> : (
+            footer={loading ? undefined : finishedResult ? <Button onClick={hasWaitingFiles ? continueWithWaiting : close}>{hasWaitingFiles ? 'Continue with the new files' : 'Done'}</Button> : (
                 <>
-                    <Button variant="secondary" onClick={onClose}>Cancel</Button>
+                    <Button variant="secondary" onClick={close}>Cancel</Button>
                     <Button onClick={handleInstall} disabled={!canInstall}>{validCount > 0 ? `Add ${countOf(validCount, 'file')}` : 'Nothing to add'}</Button>
                 </>
             )}

@@ -50,11 +50,11 @@ describe('SetupDialog', () => {
         app.SelectDirectory.mockReturnValueOnce(new Promise<string>(resolve => { pick = resolve; }));
         render(<SetupDialog />);
         press('Browse…');
-        expect(screen.getByTestId('folder-window-shield')).toBeInTheDocument();
+        expect(screen.getByTestId('native-window-shield')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Browse…' })).toBeDisabled();
         pick('C:/VaM');
         await waitFor(() => expect(screen.getByLabelText('Folder')).toHaveValue('C:/VaM'));
-        await waitFor(() => expect(screen.queryByTestId('folder-window-shield')).toBeNull());
+        await waitFor(() => expect(screen.queryByTestId('native-window-shield')).toBeNull());
     });
 
     it('counts as skipped when it is closed', async () => {

@@ -44,10 +44,12 @@ export const ResetDialog = ({ isOpen, onClose }: ResetDialogProps) => {
         <Modal
             isOpen={isOpen}
             onClose={close}
+            isPersistent={isResetting}
+            showCloseButton={!isResetting}
             title="Start over?" Icon={AlertTriangle} tone="danger"
             footer={
                 <>
-                    <Button variant="secondary" onClick={close}>Cancel</Button>
+                    <Button variant="secondary" onClick={close} disabled={isResetting}>Cancel</Button>
                     <Button variant="dangerFill" onClick={reset} loading={isResetting} disabled={jobs.length > 0 || typed.trim().toLowerCase() !== CONFIRMATION_WORD}>Erase and restart</Button>
                 </>
             }

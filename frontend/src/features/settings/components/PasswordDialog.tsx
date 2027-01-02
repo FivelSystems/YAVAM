@@ -46,10 +46,12 @@ export const PasswordDialog = ({ isOpen, onClose }: PasswordDialogProps) => {
         <Modal
             isOpen={isOpen}
             onClose={close}
+            isPersistent
+            showCloseButton={!isSaving}
             title="Change the password" Icon={KeyRound}
             footer={
                 <>
-                    <Button variant="secondary" onClick={close}>Cancel</Button>
+                    <Button variant="secondary" onClick={close} disabled={isSaving}>Cancel</Button>
                     <Button type="submit" form={FORM_ID} disabled={!password} loading={isSaving}>Change password</Button>
                 </>
             }

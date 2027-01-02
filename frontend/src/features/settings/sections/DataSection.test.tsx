@@ -63,4 +63,16 @@ describe('DataSection', () => {
         fireEvent.click(button('Choose a file…'));
         await waitFor(() => expect(app.ImportSettings).toHaveBeenCalled());
     });
+
+    it('covers the page while a backup is picked and restored', async () => {
+        let finish = () => {};
+        app.ImportSettings.mockReturnValue(new Promise<void>(resolve => { finish = resolve; }));
+        fireEvent.click(button('Restore…'));
+        fireEvent.click(button('Choose a file…'));
+        expect(screen.getByTestId('native-window-shield')).toBeInTheDocument();
+        expect(button('Cancel')).toBeDisabled();
+        finish();
+        await waitFor(() => expect(screen.queryByTestId('native-window-shield')).toBeNull());
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
 });
