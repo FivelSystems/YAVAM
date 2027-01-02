@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { AlertTriangle, RefreshCw, Square } from 'lucide-react';
 import { useFilterContext } from '../../context/FilterContext';
 import { useLibraryContext } from '../../context/LibraryContext';
 import { usePackageContext } from '../../context/PackageContext';
+import { useToasts } from '../../context/ToastContext';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import { useLibraryAccess } from '../../hooks/useLibraryAccess';
 import { addToken, clearField, hasToken } from '../../utils/search';
@@ -48,11 +49,25 @@ const AttentionButton = () => {
     );
 };
 
+/** For devices that may not scan: gets the list again as the computer knows it. */
+const ReloadListButton = () => {
+    const { reloadList } = usePackageContext();
+    const { addToast } = useToasts();
+    const [isReloading, setIsReloading] = useState(false);
+    const reload = async () => {
+        setIsReloading(true);
+        const isLoaded = await reloadList();
+        setIsReloading(false);
+        addToast(isLoaded ? 'The list is up to date' : 'The list could not be loaded', isLoaded ? 'success' : 'error');
+    };
+    return <button onClick={() => void reload()} disabled={isReloading} aria-label="Load the list again" title="Load the list again" className={clsx(iconButton, 'disabled:opacity-40')}><RefreshCw size={18} className={clsx(isReloading && 'animate-spin')} /></button>;
+};
+
 const ScanControls = () => {
     const { loading, scanReport, refresh, cancelScan } = usePackageContext();
     const { activeLibraryPath } = useLibraryContext();
     const { canEdit } = useLibraryAccess();
-    if (!canEdit(activeLibraryPath)) return null;
+    if (!canEdit(activeLibraryPath)) return <ReloadListButton />;
     if (scanReport?.state === 'running') {
         return <button onClick={() => cancelScan()} aria-label="Stop the scan" title="Stop the scan" className={clsx(iconButton, 'hover:text-danger hover:bg-danger/10')}><Square size={14} fill="currentColor" /></button>;
     }
@@ -69,6 +84,7 @@ export const FilterToolbar = (view: ViewSettings) => {
             <div className="flex items-center gap-2 md:gap-3 px-3 md:px-6 py-2.5">
                 {isPhone && <LibrarySwitcher />}
                 <SearchBar />
+                {isPhone && <ScanControls />}
                 {!isPhone && (
                     <>
                         <AttentionButton />
@@ -86,7 +102,6 @@ export const FilterToolbar = (view: ViewSettings) => {
                     <SortMenu />
                     <CategoryRow {...categories} />
                     <ViewControls {...view} />
-                    <ScanControls />
                 </div>
             )}
         </header>

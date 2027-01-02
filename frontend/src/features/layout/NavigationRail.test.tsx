@@ -23,6 +23,8 @@ vi.mock('../discover/DiscoverContext', () => ({
         return { isActive: (candidate: string) => candidate === type, isShowingAll: !type, showAll: () => setType(''), pick: setType };
     },
 }));
+let isGuest = false;
+vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ isGuest }) }));
 const openWindow = vi.fn();
 vi.mock('../library-manager/LibraryWindowContext', () => ({ useLibraryWindow: () => ({ window: null, open: openWindow }) }));
 
@@ -202,6 +204,15 @@ describe('NavigationRail', () => {
         fireEvent.click(button('Pocket, 2 packages'));
         expect(fakePocket.openPocket).toHaveBeenCalled();
         fakePocket.pocketCount = 0;
+    });
+
+    it('offers a guest only what a guest can use', () => {
+        isGuest = true;
+        renderRail();
+        for (const name of ['Discover', 'Cleanup', 'Pocket']) expect(screen.queryByRole('button', { name })).toBeNull();
+        expect(button('Library')).toBeTruthy();
+        expect(button('Settings')).toBeTruthy();
+        isGuest = false;
     });
 
     it('opens the settings', () => {

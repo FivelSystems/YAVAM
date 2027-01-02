@@ -1,4 +1,7 @@
 import { fetchWithAuth } from './api';
+import { getStoredToken } from './auth';
+
+const HTTP_UNAUTHORIZED = 401;
 
 /** A request the web server refused. `code` tells refusals with the same status apart. */
 export class HostError extends Error {
@@ -22,6 +25,7 @@ export async function request<T>(url: string, body?: unknown): Promise<T> {
         body: JSON.stringify(body),
     });
     const answer = await response.json().catch(() => null);
+    if (response.status === HTTP_UNAUTHORIZED && !getStoredToken()) throw new HostError('Sign in on this device first', response.status);
     if (!response.ok || answer?.success === false) {
         throw new HostError(answer?.message || answer?.error || `Request failed (HTTP ${response.status})`, response.status, answer?.code);
     }

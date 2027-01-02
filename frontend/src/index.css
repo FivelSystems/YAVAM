@@ -17,10 +17,17 @@
     --spring: ease-out;
 }
 
+/* Only the lists inside scroll. The page itself would move with the address bar of a phone. */
+html,
+body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
 body {
     margin: 0;
     min-width: 320px;
-    min-height: 100vh;
     font-variant-numeric: tabular-nums;
 }
 

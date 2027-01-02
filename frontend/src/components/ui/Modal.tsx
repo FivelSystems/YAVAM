@@ -64,18 +64,6 @@ const Modal = ({
 }: ModalProps) => {
     const titleId = useId();
 
-    // Lock body scroll
-    useEffect(() => {
-        if (isOpen) {
-            document.body.style.overflow = 'hidden';
-        } else {
-            document.body.style.overflow = 'unset';
-        }
-        return () => {
-            document.body.style.overflow = 'unset';
-        };
-    }, [isOpen]);
-
     useEffect(() => {
         if (!isOpen) return;
         openWindows.push(titleId);

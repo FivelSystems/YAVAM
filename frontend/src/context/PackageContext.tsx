@@ -3,6 +3,7 @@ import { useBackgroundScans } from '../hooks/useBackgroundScans';
 import { useLibraryAccess } from '../hooks/useLibraryAccess';
 import { useOtherLibraries } from '../hooks/useOtherLibraries';
 import { usePackages } from '../hooks/usePackages';
+import { useListUpkeep } from '../hooks/useListUpkeep';
 import { VarPackage } from '../types';
 import { useLibraryContext } from './LibraryContext';
 import { useKeybindSubscription } from './KeybindContext';
@@ -22,7 +23,7 @@ interface PackageContextType extends ReturnType<typeof usePackages>, Omit<Return
 const PackageContext = createContext<PackageContextType | undefined>(undefined);
 
 export const PackageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const { activeLibraryPath, shownLibraries, isMixed, nameOf, libraryOf } = useLibraryContext();
+    const { activeLibraryPath, shownLibraries, isMixed, nameOf, libraryOf, reloadHostLibraries } = useLibraryContext();
     const { canEdit, isLocked } = useLibraryAccess();
     const readablePath = isLocked(activeLibraryPath) ? '' : activeLibraryPath;
     const canScan = canEdit(activeLibraryPath);
@@ -69,6 +70,12 @@ export const PackageProvider: React.FC<{ children: React.ReactNode }> = ({ child
         if (path === activeLibraryPath) void cancelScan();
         else stopBackgroundScan(path);
     }, [activeLibraryPath, cancelScan, stopBackgroundScan]);
+
+    useListUpkeep(() => {
+        void reloadHostLibraries();
+        if (open.scanError) void scanPackages('opened');
+        else void open.reloadList();
+    });
 
     useKeybindSubscription('refresh', () => {
         if (!loading && canScan) refresh();

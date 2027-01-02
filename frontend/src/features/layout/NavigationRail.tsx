@@ -7,6 +7,7 @@ import { useScreenContext } from '../../context/ScreenContext';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import { useMenuNames } from '../../hooks/useMenuNames';
 import { countOf } from '../../utils/countOf';
+import { useAuth } from '../auth/AuthContext';
 import { CATEGORIES, useCategoryShortcuts } from '../library/categories';
 import { useOnlineCategories } from '../discover/DiscoverContext';
 import { usePocket } from '../pocket/PocketContext';
@@ -136,6 +137,8 @@ export const NavigationRail = () => {
     const { showAll } = useCategoryShortcuts();
     const { showAll: showAllOnline } = useOnlineCategories();
     const { pocketCount, openPocket } = usePocket();
+    // A guest may do nothing that these are for.
+    const { isGuest } = useAuth();
     const { hasNames, setHasNames } = useMenuNames();
     const { definitions } = useKeybind();
     const { handlers, nameBubble } = useNameBubble(!isPhone && !hasNames);
@@ -168,10 +171,10 @@ export const NavigationRail = () => {
             ) : <><LibrarySwitcher isInRail hasName={hasNames} /><RailDivider /></>}
             <NavButton label="Library" Icon={LayoutGrid} hasName={hasNames} onClick={screen === 'library' ? showAll : () => setScreen('library')} isCurrent={screen === 'library'} />
             <NavButton label="Creators" Icon={Users} hasName={hasNames} isComingSoon />
-            <NavButton label="Discover" Icon={Compass} hasName={hasNames} isBeta onClick={screen === 'discover' ? showAllOnline : () => setScreen('discover')} isCurrent={screen === 'discover'} />
-            <NavButton label="Cleanup" Icon={Sparkles} hasName={hasNames} onClick={() => setScreen('cleanup')} isCurrent={screen === 'cleanup'} />
+            {!isGuest && <NavButton label="Discover" Icon={Compass} hasName={hasNames} isBeta onClick={screen === 'discover' ? showAllOnline : () => setScreen('discover')} isCurrent={screen === 'discover'} />}
+            {!isGuest && <NavButton label="Cleanup" Icon={Sparkles} hasName={hasNames} onClick={() => setScreen('cleanup')} isCurrent={screen === 'cleanup'} />}
             {!isPhone && <><RailDivider /><CategoryShortcuts hasNames={hasNames} /></>}
-            <NavButton label="Pocket" Icon={PocketKnife} hasName={hasNames} count={pocketCount} onClick={() => openPocket()} />
+            {!isGuest && <NavButton label="Pocket" Icon={PocketKnife} hasName={hasNames} count={pocketCount} onClick={() => openPocket()} />}
             <NavButton label="Settings" Icon={Settings} hasName={hasNames} onClick={() => setScreen('settings')} isCurrent={screen === 'settings'} />
             {!isPhone && (
                 <button

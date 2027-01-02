@@ -54,7 +54,8 @@ function disconnectSSE() {
 }
 
 function connectSSE() {
-    if (isRevoked) return;
+    // Guests get no events, so asking for them would only be refused over and over.
+    if (isRevoked || !getStoredToken()) return;
     console.log("[Polyfill] Connecting to SSE...");
     eventStream.start();
 }

@@ -1,5 +1,4 @@
 import { FC, ReactNode } from 'react';
-import { AuthProvider } from '../features/auth/AuthContext';
 import { KeybindProvider } from './KeybindContext';
 import { ScreenProvider } from './ScreenContext';
 import { ServerProvider } from './ServerContext';
@@ -32,7 +31,6 @@ const combineProviders = (...components: FC<{ children: ReactNode }>[]): FC<{ ch
 };
 
 export const AppProviders = combineProviders(
-    AuthProvider,
     ToastProvider,     // Level 1: Must be before Server/Action/Package
     KeybindProvider,   // Level 1: Must be before Dashboard listeners
     ScreenProvider,    // Level 1: The open screen decides which shortcuts apply

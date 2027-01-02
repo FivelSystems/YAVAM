@@ -22,11 +22,11 @@ export const ErrorBanner: React.FC<ErrorBannerProps> = ({ message, actionLabel, 
     </div>
 );
 
-/** Stands in for the grid until the host has said which libraries exist. */
-export const LibrariesLoadingNotice: React.FC = () => (
+/** Stands in for the grid while what belongs there is still on its way. */
+export const LoadingNotice: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <div role="status" className="h-full flex flex-col items-center justify-center gap-3 text-soft p-4 text-center">
         <Loader2 className="w-8 h-8 animate-spin" />
-        <p className="text-sm">Loading your libraries…</p>
+        <p className="text-sm">{children}</p>
     </div>
 );
 

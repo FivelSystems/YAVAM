@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import TitleBar from './components/layout/TitleBar';
 import { NavigationRail } from './features/layout/NavigationRail';
+import { DeviceNotices } from './features/layout/DeviceNotices';
+import { useAuth } from './features/auth/AuthContext';
 import { CleanupScreen } from './features/cleanup/CleanupScreen';
 import { DiscoverScreen } from './features/discover/DiscoverScreen';
 import { FindMissingDialog } from './features/discover/FindMissingDialog';
@@ -136,6 +138,10 @@ const DashboardContent = () => {
     } = useSelectionContext();
 
     const { screen, setScreen } = useScreenContext();
+    const { isGuest } = useAuth();
+    useEffect(() => {
+        if (isGuest && (screen === 'discover' || screen === 'cleanup')) setScreen('library');
+    }, [isGuest, screen, setScreen]);
     useScanNotices();
     usePackageShortcuts();
     useRandomPackage();
@@ -206,6 +212,7 @@ const DashboardContent = () => {
                 <NavigationRail />
 
                 <div className="flex-1 flex flex-col min-w-0 min-h-0 relative">
+                    <DeviceNotices />
                     {screen === 'settings' ? (
                         <SettingsPage layout={layout} privacy={privacy} onShowWhatsNew={showWhatsNew} />
                     ) : screen === 'discover' ? (

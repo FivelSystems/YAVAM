@@ -9,6 +9,9 @@
 ## [Unreleased]
 
 ### Added
+- **Guests Know They Are Guests**: A browser that only looks around now says so at the top and has a **Sign in** button. It no longer offers Discover, Cleanup and the Pocket, which guests cannot use.
+- **Lost Connection on Phones and in Browsers**: When YAVAM does not answer, the page says so, keeps the packages on screen and carries on by itself once the connection is back. Lists are also refreshed when you return to the page after a while.
+- **Load the List Again**: Devices that may not scan have a button that gets the latest list from the computer. On phones, this button and the scan button are now beside the search.
 - **Instant Grid on Launch**: Opening a library now shows its packages immediately from the local index while a fresh scan reconciles with disk in the background — no more waiting on an empty grid. Files deleted since the last scan drop off automatically once the scan completes.
 - **Cross-Library Dependencies**: In the details panel, a dependency or "Used By" entry that lives in a *different* library is now labelled with that library's name and is clickable — clicking switches to that library and **locates & highlights** the package in the grid (your current selection and open panel stay put). Those rows are coloured by the target's enabled/disabled state, so only the library label is blue. Previously such entries were unclickable and could leave the grid empty.
 - **Ratings & Favourites**: You can now rate a package from **1 to 5 stars** and mark it as a **favourite**. Right-click any package to set its rating or toggle the heart; ratings and favourites are then searchable and filterable from the **Filters** panel (the star row, *Favourites*) or the search bar (`rating:4`, `rating:>=3`, `favorite:true`). A rating applies to the whole package family, so every version shares it, and your choices persist in the local database. (Desktop for now; the mobile/web entry point arrives with the upcoming card redesign.)
@@ -49,6 +52,9 @@
 - **Scan Progress Follows the Grid**: While a library scan runs, cards never move. On a first scan the grid appears as soon as the file list is complete, in your sort and filters, with each card showing the name, version and creator read from its file name. Visible cards then fill in their thumbnail and details in on-screen order as each package is read, with a brief fade. Cards already known from a previous scan, and cards you page to, appear final with no animation. The fade is turned off if your system prefers reduced motion.
 
 ### Fixed
+- **Scans That Never Ended in a Browser**: With a large library or a slow connection, a browser could miss that a scan was over and wait forever. It now also notices when a scan was refused or replaced by another one, and says so.
+- **No Packages Found While Loading**: The list now says that it is loading, instead of claiming that the library is empty or showing the packages of the previous library.
+- **Gap at the Bottom on Phones**: The whole page could be scrolled, which left an empty strip below the menu.
 - **Adding Files**: When one of several files could not be added, the desktop app said that none were. Each file now gets its own result, and a copy that fails no longer leaves half a file in the library.
 - **Windows Keep What You Typed**: A click beside a window or the Escape key no longer discards a typed password, a picked folder, files waiting to be added or packages unticked by hand. Escape closes only the topmost window, and a window that is still working can no longer be left halfway.
 - **Files Dropped While Adding**: Files dropped onto YAVAM while it was adding others were lost. They are now offered right after.
