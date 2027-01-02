@@ -16,6 +16,9 @@ reclaim disk space — all reviewed through the same pocket modal.
   the library. Shows what is installed, missing or has an update, and installs through
   the pocket. Nothing is looked up online before the user allows it. Built for 1.4, as a
   beta.
+- **Own scenes count.** The scenes, looks and presets a user saved in the game are read, never
+  changed, so that YAVAM warns before a package goes that they need. Built for 1.4
+  ([spec](../design/own-files.md)).
 - **Other sources.** Undecided. WebDAV/Nextcloud is feasible; Google Drive, MEGA, and
   torrents are out of scope.
 - **Library Cleanup view.** Finds duplicates, obsoletes, corrupt files, and
