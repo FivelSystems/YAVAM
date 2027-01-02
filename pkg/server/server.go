@@ -66,6 +66,7 @@ type Server struct {
 
 	machineNames   map[string]bool // hostnames this machine answers to, see machineHostNames
 	refusalNotices *refusalNotices
+	refusedName    refusedName
 }
 
 const (
@@ -678,7 +679,6 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 
 		s.writeDeleteResult(w, r, req.FilePath, s.manager.DeleteToTrash(req.FilePath))
 	})))
-
 
 	// Install Endpoint (Copy/Move to Library)
 	mux.Handle("/api/install", s.AuthMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

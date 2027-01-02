@@ -314,6 +314,8 @@ export namespace remoteaccess {
 	    hasCustomPassword: boolean;
 	    allowRemotePasswordLogin: boolean;
 	    serverBindAddress: string;
+	    allowedNames: string[];
+	    refusedName: string;
 	    pairing: PairingState;
 	
 	    static createFrom(source: any = {}) {
@@ -325,6 +327,8 @@ export namespace remoteaccess {
 	        this.hasCustomPassword = source["hasCustomPassword"];
 	        this.allowRemotePasswordLogin = source["allowRemotePasswordLogin"];
 	        this.serverBindAddress = source["serverBindAddress"];
+	        this.allowedNames = source["allowedNames"];
+	        this.refusedName = source["refusedName"];
 	        this.pairing = this.convertValues(source["pairing"], PairingState);
 	    }
 	

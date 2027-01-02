@@ -13,11 +13,14 @@ const remoteState = (overrides: Record<string, unknown> = {}) => ({
     hasCustomPassword: true,
     allowRemotePasswordLogin: false,
     serverBindAddress: 'all',
+    allowedNames: [] as string[],
+    refusedName: '',
     pairing: { active: false, expiresAt: '' },
     ...overrides,
 });
 
-const events: Record<string, (data: unknown) => void> = {};
+const listeners: Record<string, ((data: unknown) => void)[]> = {};
+const events = new Proxy({} as Record<string, (data: unknown) => void>, { get: (_, name: string) => (data: unknown) => listeners[name]?.forEach(listener => listener(data)) });
 
 const installApp = (state = remoteState(), isRunning = true) => {
     const done = () => vi.fn().mockResolvedValue(undefined);
@@ -33,9 +36,10 @@ const installApp = (state = remoteState(), isRunning = true) => {
         CreatePairingCode: vi.fn(),
         SetAllowRemotePasswordLogin: done(),
         SetServerBindAddress: done(),
+        AllowServerName: done(), ForgetServerName: done(),
     };
     vi.stubGlobal('go', { main: { App: app } });
-    vi.stubGlobal('runtime', { EventsOn: (name: string, listener: (data: unknown) => void) => { events[name] = listener; } });
+    vi.stubGlobal('runtime', { EventsOn: (name: string, listener: (data: unknown) => void) => { (listeners[name] ??= []).push(listener); } });
     return app;
 };
 
@@ -61,6 +65,38 @@ describe('WebServerSection', () => {
     afterEach(() => {
         vi.useRealTimers();
         vi.unstubAllGlobals();
+        Object.keys(listeners).forEach(name => delete listeners[name]);
+    });
+
+    describe('other names', () => {
+        it('offers a name as soon as a device is refused for it', async () => {
+            const app = installApp();
+            await open();
+            expect(screen.queryByText(/was refused/)).toBeNull();
+
+            app.GetRemoteAccessState.mockResolvedValue(remoteState({ refusedName: 'home' }));
+            await act(async () => events['server:activity:changed'](undefined));
+            expect(screen.getByText(/tried to open YAVAM as/)).toHaveTextContent('home');
+
+            app.GetRemoteAccessState.mockResolvedValue(remoteState({ allowedNames: ['home'] }));
+            await press('Allow this name');
+            expect(app.AllowServerName).toHaveBeenCalledWith('home');
+            expect(screen.queryByText(/was refused/)).toBeNull();
+
+            await press('Stop answering to home');
+            expect(app.ForgetServerName).toHaveBeenCalledWith('home');
+        });
+
+        it('keeps a typed name that was not accepted', async () => {
+            const app = installApp();
+            app.AllowServerName.mockRejectedValue(new Error('Enter a name such as home'));
+            await open();
+            const field = screen.getByRole('textbox', { name: 'Name of this computer' });
+            fireEvent.change(field, { target: { value: '*' } });
+            await press('Add');
+            expect(screen.getByText(/Enter a name such as home/)).toBeInTheDocument();
+            expect(field).toHaveValue('*');
+        });
     });
 
     describe('pairing', () => {

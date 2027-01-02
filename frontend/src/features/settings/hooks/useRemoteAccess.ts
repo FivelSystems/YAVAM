@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { remoteaccess } from '../../../wailsjs/go/models';
 import { describeBackendError } from '../../../utils/passwordRules';
+import { ACTIVITY_CHANGED_EVENT } from './useServerActivity';
 
 const SERVER_STATUS_EVENT = 'server:status:changed';
 
@@ -9,6 +10,8 @@ interface RemoteAccessApi {
     CreatePairingCode(): Promise<remoteaccess.PairingGrant>;
     SetAllowRemotePasswordLogin(allowed: boolean): Promise<void>;
     SetServerBindAddress(address: string): Promise<void>;
+    AllowServerName(name: string): Promise<void>;
+    ForgetServerName(name: string): Promise<void>;
 }
 
 // @ts-ignore
@@ -43,11 +46,13 @@ export const useRemoteAccess = (): RemoteAccess => {
     useEffect(() => {
         isMounted.current = true;
         refresh();
-        // @ts-ignore
-        const stopListening = window.runtime?.EventsOn?.(SERVER_STATUS_EVENT, () => { refresh(); });
+        // A refused device shows up as activity, and its name is part of the state.
+        const listeners = [SERVER_STATUS_EVENT, ACTIVITY_CHANGED_EVENT].map(event =>
+            // @ts-ignore
+            window.runtime?.EventsOn?.(event, () => { refresh(); }));
         return () => {
             isMounted.current = false;
-            if (typeof stopListening === 'function') stopListening();
+            listeners.forEach(stop => { if (typeof stop === 'function') stop(); });
         };
     }, [refresh]);
 

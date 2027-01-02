@@ -29,6 +29,7 @@ const ENTRIES: SettingEntry[] = [
     { section: 'web-server', title: 'Run the web server', words: 'remote phone tablet browser network lan address url', isHostOnly: true },
     { section: 'web-server', title: 'Activity', words: 'log history wrong password refused connections', isHostOnly: true },
     { section: 'web-server', title: 'Password', words: 'change login sign in security', isHostOnly: true },
+    { section: 'web-server', title: 'Other names for this computer', words: 'tailscale vpn host dns domain name allow refused', isHostOnly: true },
     { section: 'web-server', title: 'Reachable from', words: 'network address localhost ip', isHostOnly: true },
     { section: 'web-server', title: 'Allow the password on other devices', words: 'login sign in', isHostOnly: true },
     { section: 'web-server', title: 'Let guests look around', words: 'public access', isHostOnly: true },

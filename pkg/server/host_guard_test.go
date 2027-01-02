@@ -56,7 +56,7 @@ func TestHostGuard_RejectsUnrecognisedNames(t *testing.T) {
 			t.Errorf("Host %q: expected 421, got %d", host, w.Code)
 		}
 		body := decodeBody(t, w)
-		if body["success"] != false || body["message"] != messageRequestNotAllowed {
+		if body["success"] != false || body["message"] != messageNameNotAllowed {
 			t.Errorf("Host %q: unexpected body %v", host, body)
 		}
 	}
@@ -72,6 +72,31 @@ func TestHostGuard_HonoursConfiguredExtraHosts(t *testing.T) {
 	}
 	if w := statusWithHost(s, "other.home.lan"); w.Code != http.StatusMisdirectedRequest {
 		t.Errorf("unlisted name: expected 421, got %d", w.Code)
+	}
+}
+
+func TestHostGuard_OffersTheRefusedNameUntilItIsAllowed(t *testing.T) {
+	s := newHostGuardServer(t, &config.Config{})
+
+	statusWithHost(s, testMachineName+":18888")
+	if name := s.RefusedName(); name != "" {
+		t.Fatalf("an accepted name was offered: %q", name)
+	}
+
+	statusWithHost(s, "Home:18888")
+	statusWithHost(s, "not a name")
+	if name := s.RefusedName(); name != "home" {
+		t.Fatalf("got %q, want the refused name", name)
+	}
+
+	if err := s.manager.UpdateConfig(func(cfg *config.Config) { cfg.ServerAllowedHosts = []string{"home"} }); err != nil {
+		t.Fatal(err)
+	}
+	if name := s.RefusedName(); name != "" {
+		t.Errorf("still offered after it was allowed: %q", name)
+	}
+	if w := statusWithHost(s, "home:18888"); w.Code != http.StatusOK {
+		t.Errorf("allowed without a restart: expected 200, got %d", w.Code)
 	}
 }
 

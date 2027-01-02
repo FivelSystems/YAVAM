@@ -14,7 +14,7 @@ const REACH_OPTIONS: { value: Reach; label: string }[] = [
     { value: 'specific', label: 'One address' },
 ];
 const REACH_NOTES: Record<Reach, string> = {
-    all: 'Every device on your network can try to connect.',
+    all: 'Every device on your network can try to connect, also through a VPN such as Tailscale.',
     loopback: 'Only browsers on this computer can connect.',
     specific: 'Only through one network address of this computer.',
 };

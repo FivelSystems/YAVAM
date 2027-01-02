@@ -23,6 +23,12 @@ func TestAuthMethodsReportUnavailableServiceInsteadOfPanicking(t *testing.T) {
 	if err := app.SetAllowRemotePasswordLogin(true); !errors.Is(err, errRemoteAccessUnavailable) {
 		t.Errorf("SetAllowRemotePasswordLogin: got %v", err)
 	}
+	if err := app.AllowServerName("home"); !errors.Is(err, errRemoteAccessUnavailable) {
+		t.Errorf("AllowServerName: got %v", err)
+	}
+	if err := app.ForgetServerName("home"); !errors.Is(err, errRemoteAccessUnavailable) {
+		t.Errorf("ForgetServerName: got %v", err)
+	}
 	if err := app.SetServerBindAddress("loopback"); !errors.Is(err, errRemoteAccessUnavailable) {
 		t.Errorf("SetServerBindAddress: got %v", err)
 	}

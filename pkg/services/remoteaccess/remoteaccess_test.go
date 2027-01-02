@@ -3,6 +3,7 @@ package remoteaccess
 import (
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -36,7 +37,10 @@ type fakeServer struct {
 	startErr error
 	events   []string
 	starts   []startCall
+	refused  string
 }
+
+func (f *fakeServer) RefusedName() string { return f.refused }
 
 func (f *fakeServer) IsRunning() bool { return f.running }
 
@@ -86,6 +90,35 @@ func newFixture(t *testing.T) *fixture {
 		server:   server,
 		auth:     authService,
 		clock:    clock,
+	}
+}
+
+func TestNamesAreAllowedAndForgotten(t *testing.T) {
+	f := newFixture(t)
+	f.server.refused = "home"
+	if state := f.service.State(); state.RefusedName != "home" || state.AllowedNames == nil || len(state.AllowedNames) != 0 {
+		t.Fatalf("unexpected state %+v", state)
+	}
+
+	for _, input := range []string{"http://Home:18888/", "home", "nas.lan"} {
+		if err := f.service.AllowName(input); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if names := f.service.State().AllowedNames; !slices.Equal(names, []string{"home", "nas.lan"}) {
+		t.Fatalf("got %q", names)
+	}
+	if err := f.service.ForgetName("home"); err != nil {
+		t.Fatal(err)
+	}
+	if names := f.service.State().AllowedNames; !slices.Equal(names, []string{"nas.lan"}) {
+		t.Fatalf("got %q after forgetting", names)
+	}
+	if err := f.service.AllowName("*"); !errors.Is(err, config.ErrInvalidHostName) {
+		t.Fatalf("a wildcard must be refused, got %v", err)
+	}
+	if len(f.server.events) != 0 {
+		t.Errorf("names must not restart the server: %q", f.server.events)
 	}
 }
 

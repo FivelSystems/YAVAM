@@ -36,7 +36,7 @@ func TestRefusalLog_FirstRefusalExplainsHowToAllowTheHost(t *testing.T) {
 	statusWithHost(s, foreignHost+":18888")
 
 	lines := refusalLines(logs)
-	want := `Request refused: host "evil.example:18888" is not allowed. To allow it, add it to serverAllowedHosts in config.json.`
+	want := `Request refused: host "evil.example:18888" is not allowed. To allow it, open Settings, Web server.`
 	if len(lines) != 1 || lines[0] != want {
 		t.Fatalf("got %q, want one line %q", lines, want)
 	}
@@ -115,7 +115,7 @@ func TestRefusalLog_OriginRefusalHasItsOwnLine(t *testing.T) {
 	do(s, http.MethodGet, statusRoute, "", loopbackPeer, map[string]string{headerOrigin: "http://" + foreignHost})
 
 	lines := refusalLines(logs)
-	want := `Request refused: origin "http://evil.example" is not allowed. To allow its host, add it to serverAllowedHosts in config.json.`
+	want := `Request refused: origin "http://evil.example" is not allowed. To allow its host, open Settings, Web server.`
 	if len(lines) != 1 || lines[0] != want {
 		t.Fatalf("got %q, want one line %q", lines, want)
 	}

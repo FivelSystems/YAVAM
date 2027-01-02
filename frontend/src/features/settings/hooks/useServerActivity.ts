@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-const ACTIVITY_CHANGED_EVENT = 'server:activity:changed';
+export const ACTIVITY_CHANGED_EVENT = 'server:activity:changed';
 
 export type ActivityKind = 'paired' | 'signed-in' | 'disconnected' | 'wrong-password' | 'wrong-code' | 'refused' | 'enabled' | 'disabled' | 'deleted' | 'installed' | 'downloaded';
 

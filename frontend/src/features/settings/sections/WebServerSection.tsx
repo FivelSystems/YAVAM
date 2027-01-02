@@ -7,6 +7,7 @@ import { PrivacySettings } from '../../../hooks/usePrivacySettings';
 import { openExternalLink } from '../../../services/external-links';
 import { describeBackendError } from '../../../utils/passwordRules';
 import { ActivityList } from '../components/ActivityList';
+import { AllowedNamesSetting } from '../components/AllowedNamesSetting';
 import { DeviceList } from '../components/DeviceList';
 import { NumberSetting } from '../components/NumberSetting';
 import { PairDeviceDialog } from '../components/PairDeviceDialog';
@@ -88,6 +89,7 @@ export const WebServerSection = ({ privacy, showsAdvanced = false }: WebServerSe
                     <>
                         <PasswordSetting hasPassword={state.hasCustomPassword} onChanged={refresh} />
                         <ReachableFromSetting bindAddress={state.serverBindAddress} refresh={refresh} />
+                        <AllowedNamesSetting names={state.allowedNames} refusedName={state.refusedName} refresh={refresh} />
                         <SettingToggle
                             title="Allow the password on other devices"
                             note="It is sent unencrypted over your network, so someone listening there could read it. Pairing with a code is safer."
