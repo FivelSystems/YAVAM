@@ -64,6 +64,22 @@ describe('Wails Polyfill SSE Logic', () => {
         window.dispatchEvent(new Event('auth:logout'));
     });
 
+    it('says that events may be missing once it is connected again', async () => {
+        initWailsPolyfill();
+        const missed = vi.fn();
+        window.runtime.EventsOn('events:missed', missed);
+        window.dispatchEvent(new Event('auth:login'));
+        await vi.advanceTimersByTimeAsync(0);
+        mockEventSource.onopen();
+        const before = missed.mock.calls.length;
+
+        mockEventSource.onerror(new Event('error'));
+        await vi.advanceTimersByTimeAsync(60000);
+        expect(missed).toHaveBeenCalledTimes(before);
+        mockEventSource.onopen();
+        expect(missed).toHaveBeenCalledTimes(before + 1);
+    });
+
     it('connects right after login even while a pre-login retry is pending', async () => {
         initWailsPolyfill();
         window.dispatchEvent(new Event('auth:login'));

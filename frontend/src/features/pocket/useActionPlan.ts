@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLibraryContext } from '../../context/LibraryContext';
 import { useLibraryAccess } from '../../hooks/useLibraryAccess';
 import { ActionMode, ActionPlan, ActionRequest, planAction, PlanCopy, PlanRow } from '../../services/actions';
-import { onHostEvent } from '../../services/host';
+import { onHostChange } from '../../services/host';
 import { OWN_FILES_CHANGED } from '../../services/ownFiles';
 import { describeBackendError } from '../../utils/passwordRules';
 import { OpenAction } from './PocketContext';
@@ -72,8 +72,7 @@ export const useActionPlan = (content: Content, { mode: initialMode, includesDep
             answers.current.clear();
             setRevision(number => number + 1);
         };
-        const stops = ['library:changed', 'libraries:changed', OWN_FILES_CHANGED].map(event => onHostEvent(event, startOver));
-        return () => stops.forEach(stop => stop());
+        return onHostChange(['library:changed', 'libraries:changed', OWN_FILES_CHANGED], startOver);
     }, []);
 
     const ask = useCallback((request: ActionRequest) => {

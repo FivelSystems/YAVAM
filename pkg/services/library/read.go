@@ -13,6 +13,7 @@ import (
 	"strings"
 	"yavam/pkg/database"
 	"yavam/pkg/models"
+	"yavam/pkg/pictures"
 	"yavam/pkg/utils"
 )
 
@@ -101,7 +102,7 @@ func (s *defaultLibraryService) GetPackageContents(pkgPath string) ([]models.Pac
 					data, err := io.ReadAll(rc)
 					rc.Close()
 					if err == nil {
-						pc.ThumbnailBase64 = base64.StdEncoding.EncodeToString(data)
+						pc.ThumbnailBase64 = base64.StdEncoding.EncodeToString(pictures.Shrink(data))
 					}
 				}
 			}
@@ -149,7 +150,12 @@ func (s *defaultLibraryService) GetThumbnail(pkgPath string) ([]byte, error) {
 		info, err := os.Stat(pkgPath)
 		if err == nil {
 			if data, ok := s.thumbCache.Get(pkgPath, info.ModTime(), info.Size()); ok {
-				return data, nil
+				// A scan keeps pictures as they are, because shrinking them all would slow it down.
+				small := pictures.Shrink(data)
+				if len(small) < len(data) {
+					_ = s.thumbCache.Set(pkgPath, info.ModTime(), info.Size(), small)
+				}
+				return small, nil
 			}
 		}
 	}
@@ -162,6 +168,8 @@ func (s *defaultLibraryService) GetThumbnail(pkgPath string) ([]byte, error) {
 	if len(thumbBytes) == 0 {
 		return nil, fmt.Errorf("thumbnail: not found in %s", pkgPath)
 	}
+
+	thumbBytes = pictures.Shrink(thumbBytes)
 
 	// 3. Cache for next time
 	if s.thumbCache != nil {

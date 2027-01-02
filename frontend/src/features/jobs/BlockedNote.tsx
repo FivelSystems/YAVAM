@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
-import { onHostEvent } from '../../services/host';
+import { onHostChange } from '../../services/host';
 import { fetchUnfinishedJobs, Job, JOBS_CHANGED_EVENT } from '../../services/jobs';
 import { titleOf } from './describeJob';
 
@@ -14,7 +14,7 @@ export const useUnfinishedJobs = (isWatching = true): Job[] => {
         }
         const load = () => { fetchUnfinishedJobs().then(setJobs).catch(() => setJobs([])); };
         load();
-        return onHostEvent(JOBS_CHANGED_EVENT, load);
+        return onHostChange([JOBS_CHANGED_EVENT], load);
     }, [isWatching]);
     return jobs;
 };

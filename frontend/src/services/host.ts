@@ -32,6 +32,15 @@ export async function request<T>(url: string, body?: unknown): Promise<T> {
     return answer as T;
 }
 
+/** Events got lost, because the connection was slow or gone for a while. */
+export const EVENTS_MISSED = 'events:missed';
+
+/** Calls back when one of the events says that something changed, and when events were lost that could have said so. */
+export function onHostChange(names: readonly string[], listener: () => void): () => void {
+    const stops = [...names, EVENTS_MISSED].map(name => onHostEvent(name, () => listener()));
+    return () => stops.forEach(stop => stop());
+}
+
 /** Listens to an event of the host and returns how to stop listening. */
 export function onHostEvent<T>(name: string, listener: (data: T) => void): () => void {
     const stop = window.runtime?.EventsOn?.(name, listener) as unknown;

@@ -12,6 +12,8 @@ export interface EventStreamDependencies {
     getToken: () => string | null;
     onSessionEnded: () => void;
     onMessage: (event: MessageEvent) => void;
+    /** The stream is open again. Whatever happened in between was not heard. */
+    onReopened: () => void;
 }
 
 type TicketResult =
@@ -32,6 +34,7 @@ export class TicketedEventStream {
     private running = false;
     private attempt = 0;
     private isOpen = false;
+    private wasOpen = false;
     private openWaiters: (() => void)[] = [];
 
     constructor(private readonly deps: EventStreamDependencies) {}
@@ -124,6 +127,8 @@ export class TicketedEventStream {
             this.nextDelayMs = RECONNECT_MIN_DELAY_MS;
             this.isOpen = true;
             this.openWaiters.splice(0).forEach(notify => notify());
+            if (this.wasOpen) this.deps.onReopened();
+            this.wasOpen = true;
         };
         source.onmessage = (event) => {
             if (!this.isCurrent(attempt)) return;

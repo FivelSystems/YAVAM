@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { hostApp, isHost, onHostEvent } from '../services/host';
+import { hostApp, isHost, onHostChange } from '../services/host';
 import { fetchLibraries } from '../services/libraries';
 import { Library } from '../types';
 import { isInFolder, libraryName } from '../utils/libraryName';
@@ -69,7 +69,7 @@ export const useLibrary = ({ notifyError }: UseLibraryOptions = {}) => {
     useEffect(() => {
         const reload = () => { void reloadHostLibraries(); };
         reload();
-        const stopListening = onHostEvent(LIBRARIES_CHANGED_EVENT, reload);
+        const stopListening = onHostChange([LIBRARIES_CHANGED_EVENT], reload);
         window.addEventListener(SIGNED_IN_EVENT, reload);
         return () => {
             stopListening();

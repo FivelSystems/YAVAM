@@ -450,6 +450,10 @@ func (a *App) ScanPackages(vamPath string) error {
 	a.scanMu.Unlock()
 
 	libraryPath := a.scanEventLibrary(vamPath)
+	reportToDevices, endForDevices := func(library.ScanStageProgress) {}, func(bool) {}
+	if a.server != nil {
+		reportToDevices, endForDevices = a.server.AnnounceScan(libraryPath, nil)
+	}
 	a.scanWg.Add(1)
 	go func() {
 		defer a.scanWg.Done()
@@ -475,8 +479,10 @@ func (a *App) ScanPackages(vamPath string) error {
 			// Stage progress: emitted across all three phases
 			func(sp library.ScanStageProgress) {
 				a.emitScanEvent(libraryPath, "scan:stage", sp)
+				reportToDevices(sp)
 			},
 		)
+		endForDevices(err == nil)
 
 		if err != nil && !errors.Is(err, context.Canceled) {
 			a.emitScanEvent(libraryPath, "scan:error", err.Error())

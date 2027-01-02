@@ -43,7 +43,9 @@ func (s *Server) handleScan(w http.ResponseWriter, r *http.Request) {
 	ctx, finish := s.beginScan(r.Context(), user)
 	defer finish()
 
-	packages, err := s.scanFor(ctx, user, libraryPath)
+	reportToOthers, endForOthers := s.AnnounceScan(libraryPath, user)
+	packages, err := s.scanFor(ctx, user, libraryPath, reportToOthers)
+	endForOthers(err == nil)
 	if errors.Is(err, context.Canceled) {
 		return
 	}
@@ -51,6 +53,10 @@ func (s *Server) handleScan(w http.ResponseWriter, r *http.Request) {
 		s.sendScanEvent(user, libraryPath, "scan:error", err.Error())
 		s.writeError(w, err.Error(), http.StatusInternalServerError)
 		return
+	}
+	// First, because a window gets its list again for this unless its scan still runs.
+	if s.manager.OnLibraryChanged != nil {
+		s.manager.OnLibraryChanged(libraryPath)
 	}
 	s.sendScanEvent(user, libraryPath, "scan:complete", true)
 	json.NewEncoder(w).Encode(packages)
@@ -82,7 +88,7 @@ func (s *Server) stopScan() {
 	s.scanWg.Wait()
 }
 
-func (s *Server) scanFor(ctx context.Context, user *auth.User, libraryPath string) ([]models.VarPackage, error) {
+func (s *Server) scanFor(ctx context.Context, user *auth.User, libraryPath string, reportToOthers func(library.ScanStageProgress)) ([]models.VarPackage, error) {
 	closedFolders := s.closedFoldersIn(user, libraryPath)
 	isClosed := func(path string) bool {
 		for _, folder := range closedFolders {
@@ -111,6 +117,7 @@ func (s *Server) scanFor(ctx context.Context, user *auth.User, libraryPath strin
 			s.sendScanEvent(user, libraryPath, "scan:analysis:complete", s.analysesFor(user, libraryPath, analyses))
 		},
 		func(progress library.ScanStageProgress) {
+			reportToOthers(progress)
 			if progress.Stage == library.StageDiscovery && progress.Done {
 				// The window waits for this many packages before it shows any.
 				progress.Current, progress.Total = len(found), len(found)

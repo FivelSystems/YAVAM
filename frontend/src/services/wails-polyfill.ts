@@ -3,6 +3,7 @@
 // It connects to Server-Sent Events (SSE) and dispatches them as Wails Events.
 
 import { getStoredToken, logout } from './auth';
+import { EVENTS_MISSED } from './host';
 import { TicketedEventStream } from './ticketedEventStream';
 
 declare global {
@@ -15,16 +16,15 @@ declare global {
 const listeners = new Map<string, ((data: any) => void)[]>();
 let isRevoked = false; // Prevent reconnect loop if logged out
 
+const tell = (name: string, data?: unknown) => listeners.get(name)?.forEach(callback => callback(data));
+
 function dispatchServerEvent(event: MessageEvent) {
     try {
         if (event.data === ": keep-alive") return;
 
         const msg = JSON.parse(event.data);
         if (msg && msg.event) {
-            const callbacks = listeners.get(msg.event);
-            if (callbacks) {
-                callbacks.forEach(cb => cb(msg.data));
-            }
+            tell(msg.event, msg.data);
         }
     } catch (e) {
         console.error("[Polyfill] Failed to parse SSE message:", e);
@@ -37,6 +37,7 @@ const eventStream = new TicketedEventStream({
     getToken: getStoredToken,
     onSessionEnded: logout,
     onMessage: dispatchServerEvent,
+    onReopened: () => tell(EVENTS_MISSED),
 });
 
 const EVENT_STREAM_WAIT_MS = 5000;
@@ -108,12 +109,7 @@ export function initWailsPolyfill() {
     };
 
     // Polyfill EventsEmit (Optional, for completeness)
-    window.runtime.EventsEmit = (eventName: string, data?: any) => {
-        const callbacks = listeners.get(eventName);
-        if (callbacks) {
-            callbacks.forEach(cb => cb(data));
-        }
-    };
+    window.runtime.EventsEmit = tell;
 
     // Polyfill BrowserOpenURL
     window.runtime.BrowserOpenURL = (url: string) => {

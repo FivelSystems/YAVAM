@@ -36,6 +36,7 @@ type Server struct {
 
 	// SSE Clients
 	clients   map[chan string]*auth.User // who is behind each open event stream
+	behind    map[chan string]bool       // streams that lost an event
 	clientsMu sync.Mutex
 
 	// Scan Management
@@ -90,6 +91,7 @@ func NewServer(ctx context.Context, m *manager.Manager, authService auth.AuthSer
 		assets:    assets,
 		version:   version,
 		clients:   make(map[chan string]*auth.User),
+		behind:    make(map[chan string]bool),
 		tickets:   newEventTicketStore(time.Now),
 
 		machineNames:   machineHostNames(),
@@ -190,7 +192,7 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 			s.writeError(w, "Invalid or Expired Token", http.StatusUnauthorized)
 			return
 		}
-		clientChan := make(chan string, 1000) // Increase buffer
+		clientChan := make(chan string, eventBufferSize)
 		s.clientsMu.Lock()
 		s.clients[clientChan] = user
 		s.clientsMu.Unlock()
@@ -198,6 +200,7 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 		defer func() {
 			s.clientsMu.Lock()
 			delete(s.clients, clientChan)
+			delete(s.behind, clientChan)
 			s.clientsMu.Unlock()
 			close(clientChan)
 		}()
@@ -225,6 +228,9 @@ func (s *Server) Start(bindHost, port string, libraries []string) error {
 				}
 			case msg := <-clientChan:
 				fmt.Fprint(w, msg)
+				if s.hasCaughtUp(clientChan) {
+					fmt.Fprint(w, missedEventsMessage)
+				}
 				if flusher, ok := w.(http.Flusher); ok {
 					flusher.Flush()
 				}

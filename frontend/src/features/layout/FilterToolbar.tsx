@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, RefreshCw, Square } from 'lucide-react';
+import { AlertTriangle, FilePlus, RefreshCw, Square } from 'lucide-react';
 import { useFilterContext } from '../../context/FilterContext';
 import { useLibraryContext } from '../../context/LibraryContext';
 import { usePackageContext } from '../../context/PackageContext';
 import { useToasts } from '../../context/ToastContext';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import { useLibraryAccess } from '../../hooks/useLibraryAccess';
+import { isHost } from '../../services/host';
 import { addToken, clearField, hasToken } from '../../utils/search';
 import { ATTENTION_STATUSES } from '../../utils/search/vocabulary';
 import { useCategoryShortcuts } from '../library/categories';
@@ -74,8 +75,20 @@ const ScanControls = () => {
     return <button onClick={refresh} disabled={loading} aria-label="Refresh packages" title="Refresh packages" className={clsx(iconButton, 'disabled:opacity-40')}><RefreshCw size={18} /></button>;
 };
 
+/** Other devices may have no way to drop files. In the desktop window dropping them is enough. */
+const AddFilesButton = ({ onAddFiles }: { onAddFiles: () => void }) => {
+    const { libraries } = useLibraryContext();
+    const { canAdd, isLocked } = useLibraryAccess();
+    if (isHost() || !libraries.some(path => canAdd(path) && !isLocked(path))) return null;
+    return <button onClick={onAddFiles} aria-label="Add files" title="Add files" className={iconButton}><FilePlus size={18} /></button>;
+};
+
+interface FilterToolbarProps extends ViewSettings {
+    onAddFiles: () => void;
+}
+
 /** Search bar, sorting and view of the package grid. Phones get a second, scrolling row that also holds the categories. */
-export const FilterToolbar = (view: ViewSettings) => {
+export const FilterToolbar = ({ onAddFiles, ...view }: FilterToolbarProps) => {
     const isPhone = useIsPhone();
     const categories = useCategoryShortcuts();
 
@@ -91,6 +104,7 @@ export const FilterToolbar = (view: ViewSettings) => {
                         <div className="ml-auto shrink-0 flex items-center gap-2">
                             <SortMenu />
                             <ViewControls {...view} />
+                            <AddFilesButton onAddFiles={onAddFiles} />
                             <ScanControls />
                         </div>
                     </>
@@ -100,6 +114,7 @@ export const FilterToolbar = (view: ViewSettings) => {
                 <div className="flex items-center gap-1.5 px-3 pb-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     <AttentionButton />
                     <SortMenu />
+                    <AddFilesButton onAddFiles={onAddFiles} />
                     <CategoryRow {...categories} />
                     <ViewControls {...view} />
                 </div>

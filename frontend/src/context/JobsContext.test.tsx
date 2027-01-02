@@ -14,6 +14,7 @@ const job = (overrides: Partial<Job> = {}): Job => ({
 
 let known: Job[] = [];
 let tell: (jobs: Job[]) => void;
+let tellMissed: () => void;
 const app = { GetJobs: vi.fn(async () => known), StopJob: vi.fn(async () => undefined), ContinueJob: vi.fn(async () => undefined) };
 
 const show = async () => {
@@ -28,7 +29,7 @@ describe('running jobs', () => {
         vi.clearAllMocks();
         localStorage.clear();
         vi.stubGlobal('go', { main: { App: app } });
-        vi.stubGlobal('runtime', { EventsOn: (_: string, listener: (jobs: Job[]) => void) => { tell = listener; return () => undefined; } });
+        vi.stubGlobal('runtime', { EventsOn: (name: string, listener: (jobs: Job[]) => void) => { if (name === 'jobs:changed') tell = listener; else tellMissed = () => listener([]); return () => undefined; } });
     });
     afterEach(() => vi.unstubAllGlobals());
 
@@ -48,6 +49,14 @@ describe('running jobs', () => {
         expect(screen.queryByText('Deleting 10 files')).toBeNull();
         press('Show running work, 40%');
         expect(screen.getByText('Deleting 10 files')).toBeInTheDocument();
+    });
+
+    it('learns about an end that it missed', async () => {
+        known = [job()];
+        await show();
+        known = [job({ state: 'ended', finished: 10 })];
+        await act(async () => tellMissed());
+        expect(screen.getByText('10 files deleted')).toBeInTheDocument();
     });
 
     it('tells the result once, and says nothing about jobs that ended long ago', async () => {
