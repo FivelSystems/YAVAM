@@ -57,6 +57,10 @@ export const sortFindings = (found: FoundFile[], freePaths: string[], packages: 
     return { duplicateSets, byKind };
 };
 
+/** The rule could not tell which copy should stay, and nobody has chosen yet. */
+export const isUndecided = ({ copies }: DuplicateSet, isPicked: (finding: Finding) => boolean): boolean =>
+    !copies.some(copy => copy.isSuggested || isPicked(copy));
+
 /** What to know about the copies that stay, if it is not simply one like those that go. */
 export const describeStaying = (copies: Finding[], isPicked: (finding: Finding) => boolean): string => {
     const going = copies.filter(isPicked), staying = copies.filter(copy => !isPicked(copy));

@@ -3,7 +3,8 @@ import clsx from 'clsx';
 import { Folder } from 'lucide-react';
 import { SegmentedControl } from '../../../components/ui/SegmentedControl';
 import { KeepRule } from '../../../services/cleanup';
-import { shownFolder } from '../cleanupFindings';
+import { countOf } from '../../../utils/countOf';
+import { isUndecided, shownFolder } from '../cleanupFindings';
 import { CleanupSelection } from '../useCleanupSelection';
 
 const RULES: { value: KeepRule; label: string }[] = [
@@ -36,8 +37,21 @@ const FolderChip = ({ label, total, isChosen, onChoose }: FolderChipProps) => (
     </button>
 );
 
+/** Says that marks are on their way, or which duplicates the rule could not decide. */
+const RuleOutcome = ({ selection: { preference, findings: { duplicateSets }, isPicked, isLoading } }: { selection: CleanupSelection }) => {
+    const undecided = duplicateSets.filter(set => isUndecided(set, isPicked)).length;
+    if (isLoading) return <p role="status" className="text-[13px] leading-5 text-muted">Working out which copies go…</p>;
+    if (undecided === 0) return null;
+    return (
+        <p role="status" className="text-[13px] leading-5 font-semibold text-warning">
+            {countOf(undecided, 'duplicate')} left for you to choose{preference.rule === 'folder' ? ', because this folder choice does not fit exactly one copy. Newest or Oldest can decide those.' : ', because the copies have different file names.'}
+        </p>
+    );
+};
+
 /** Chooses which copy of each duplicate is suggested for keeping. */
-export const KeepRulePicker = ({ selection: { preference, setPreference, folders } }: { selection: CleanupSelection }) => {
+export const KeepRulePicker = ({ selection }: { selection: CleanupSelection }) => {
+    const { preference, setPreference, folders } = selection;
     const [showsAll, setShowsAll] = useState(false);
     const listed = showsAll ? folders : folders.filter(({ folder }, index) => index < FOLDERS_SHOWN || folder === preference.folder);
     const choose = (folder: string | null) => setPreference({ rule: 'folder', folder });
@@ -56,9 +70,9 @@ export const KeepRulePicker = ({ selection: { preference, setPreference, folders
                             {showsAll ? 'Fewer folders' : `${(folders.length - listed.length).toLocaleString()} more folders`}
                         </button>
                     )}
-                    <p className="text-[13px] leading-5 text-muted">If that is not clear, every copy stays until you choose.</p>
                 </>
             )}
+            <RuleOutcome selection={selection} />
         </div>
     );
 };

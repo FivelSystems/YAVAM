@@ -1,12 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { FoundFile } from '../../services/cleanup';
 import { VarPackage } from '../../types';
-import { describeStaying, shownFolder, sortFindings } from './cleanupFindings';
+import { describeStaying, isUndecided, shownFolder, sortFindings } from './cleanupFindings';
 
 const makePackage = (filePath: string, version = '1'): VarPackage =>
     ({ filePath, fileName: filePath.split('/').pop()!, size: 100, isEnabled: !filePath.endsWith('.disabled'), meta: { creator: 'A', packageName: 'B', version } }) as VarPackage;
 const found = (filePath: string, extra: Partial<FoundFile> = {}): FoundFile =>
     ({ filePath, kind: 'duplicate', set: 'a.b|1', folder: '', isSuggested: false, reason: '', newerVersion: '', user: null, ...extra });
+
+describe('isUndecided', () => {
+    const setOf = (...suggested: boolean[]) => sortFindings(suggested.map((isSuggested, index) => found(`${index}/A.B.1.var`, { isSuggested })), [], suggested.map((_, index) => makePackage(`${index}/A.B.1.var`))).duplicateSets[0];
+
+    it('is true until the rule or the user decides', () => {
+        expect(isUndecided(setOf(false, false), () => false)).toBe(true);
+        expect(isUndecided(setOf(false, false), ({ pkg: { filePath } }) => filePath.startsWith('0'))).toBe(false);
+        expect(isUndecided(setOf(false, true), () => false)).toBe(false);
+    });
+});
 
 describe('sortFindings', () => {
     it('puts copies together and drops files that left the list', () => {

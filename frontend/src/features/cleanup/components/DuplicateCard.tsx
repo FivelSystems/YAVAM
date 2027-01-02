@@ -6,7 +6,7 @@ import { formatBytes } from '../../../utils/format';
 import { shownName } from '../../../utils/shownName';
 import { PackageThumbnail } from '../../library/components/PackageThumbnail';
 import { RowPrivacy } from '../../library/components/RelationRow';
-import { describeStaying, DuplicateSet, Finding, packageFileId, shownFolder } from '../cleanupFindings';
+import { describeStaying, DuplicateSet, Finding, isUndecided, packageFileId, shownFolder } from '../cleanupFindings';
 import { GOING_TONE, GoingMark, goingPicture, goingThumbnail, goingTitle } from './GoingMark';
 import { MenuArea, ShowPackageMenu } from './MenuArea';
 
@@ -59,11 +59,12 @@ interface DuplicateCardProps {
 }
 
 /** Every copy of one package. Pressing a copy switches it between staying and going. */
-export const DuplicateCard = ({ set: { copies }, across, privacy, isPicked, onToggle, onIgnore, onShowMenu }: DuplicateCardProps) => {
+export const DuplicateCard = ({ set, across, privacy, isPicked, onToggle, onIgnore, onShowMenu }: DuplicateCardProps) => {
+    const { copies } = set;
     const { pkg } = copies[0];
     const name = shownName(pkg, privacy);
     const hasDifferentNames = new Set(copies.map(copy => packageFileId(copy.pkg))).size > 1;
-    const warning = describeStaying(copies, isPicked);
+    const warning = isUndecided(set, isPicked) ? 'Choose which copy goes' : describeStaying(copies, isPicked);
     return (
         <article aria-label={name} className={TILE_CARD} style={{ gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))` }}>
             <header className="col-span-full flex items-center gap-1 pt-1 pl-2 max-md:pl-1">

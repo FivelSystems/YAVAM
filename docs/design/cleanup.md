@@ -29,7 +29,7 @@ version never makes a working older one look replaceable.
 
 No rule gives up an enabled copy for a disabled one. Copies with different file names are
 left to the user, because VaM finds packages by file name. When nothing can be suggested,
-every copy stays until the user chooses. YAVAM never moves or renames a file to
+every copy stays until the user chooses; the card and a count below the rules say so. YAVAM never moves or renames a file to
 consolidate copies. Changing the rule discards choices made by hand for duplicates.
 
 ### Old versions that start unmarked
