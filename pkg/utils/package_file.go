@@ -2,6 +2,7 @@ package utils
 
 import (
 	"errors"
+	"strconv"
 	"strings"
 )
 
@@ -45,8 +46,32 @@ func PackageIdentity(fileName string) (identity string, ok bool) {
 // IsBuiltinDependency reports ids that ship with VaM and should never count as
 // missing (they are not distributed as .var files).
 func IsBuiltinDependency(declared string) bool {
-	id := strings.ToLower(declared)
-	return id == "everlaster.core.latest" || strings.HasPrefix(id, "system.")
+	id := strings.ToLower(strings.TrimSpace(declared))
+	return id == "everlaster.core.latest" || strings.HasPrefix(id, "system.") || strings.HasPrefix(id, "vam.core.")
+}
+
+// SplitDependency separates "Creator.Name.3" into its family and the version it
+// asks for, which is a number, "latest" or "min3".
+func SplitDependency(declared string) (family, wanted string) {
+	declared = strings.ToLower(strings.TrimSpace(declared))
+	dot := strings.LastIndex(declared, ".")
+	if dot <= 0 {
+		return declared, ""
+	}
+	return declared[:dot], declared[dot+1:]
+}
+
+// VersionFits reports whether a version is the one a dependency asks for.
+func VersionFits(version int, wanted string) bool {
+	if least, isMinimum := strings.CutPrefix(wanted, "min"); isMinimum {
+		if lowest, err := strconv.Atoi(least); err == nil {
+			return version >= lowest
+		}
+	}
+	if exact, err := strconv.Atoi(wanted); err == nil {
+		return version == exact
+	}
+	return true
 }
 
 // ToggledPackagePath returns the disabled counterpart of an enabled package file,

@@ -1,7 +1,7 @@
 import { describeScanProblem } from '../../utils/scanProgress';
 import React from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { VarPackage, DependencyLocation } from '../../types';
+import { VarPackage } from '../../types';
 import CardGrid from '../library/CardGrid';
 import { SelectionBar } from '../library/SelectionBar';
 import { TakenDownGapPage } from '../library/TakenDownGapPage';
@@ -17,8 +17,10 @@ import { useLibraryContext } from '../../context/LibraryContext';
 import { useActionContext } from '../../context/ActionContext';
 import { useToasts } from '../../context/ToastContext';
 import { useIsPhone } from '../../hooks/useIsPhone';
+import { locateDependencies } from '../../services/dependencies';
+import { findDependency, isBuiltinDependency, splitDependency } from '../../utils/dependency';
 import { hasToken, toggleToken } from '../../utils/search';
-import { isSamePath, normalizePath } from '../../utils/normalizePath';
+import { isSamePath } from '../../utils/normalizePath';
 
 interface PackageLayoutProps {
     // View State (Dashboard controlled)
@@ -90,13 +92,9 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
     // version was requested and differs, the toast says so. Shared by the
     // dependency-panel clicks and the sidebar title lookup.
     const jumpAcrossLibraries = (id: string, displayName: string, expectedVersion?: string) => {
-        if (!window.go) {
-            addToast(`Package not found in library: ${displayName}`, "error");
-            return;
-        }
-        window.go.main.App.LocateDependencies([id])
-            .then((map: Record<string, DependencyLocation>) => {
-                const loc = map[id];
+        locateDependencies([id])
+            .then(found => {
+                const loc = found[id];
                 if (!loc || !loc.found) {
                     addToast(`Not found in any library: ${displayName}`, "error");
                     return;
@@ -133,68 +131,17 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
     };
 
     const handleDependencyClick = (depId: string) => {
-        const cleanDep = normalizePath(depId);
-        let requestedVersion = ""; // explicit numeric version, if one was asked for
-        // VaM only loads a dependency from the package's own library, so that copy comes first.
-        const ownLibrary = isMixed && selectedPackage ? libraryOf(selectedPackage.filePath) : '';
-        const searched = ownLibrary
-            ? [...packages].sort((a, b) => Number(libraryOf(b.filePath) === ownLibrary) - Number(libraryOf(a.filePath) === ownLibrary))
-            : packages;
-
-        // 1. Try Path Match First (For "Used By" lookups where path is known)
-        let found = searched.find(p => normalizePath(p.filePath) === cleanDep);
-
-        // 2. Try Exact ID Match (For "Dependency" lookups)
-        if (!found) {
-            found = searched.find(p => {
-                const id = `${p.meta.creator}.${p.meta.packageName}.${p.meta.version}`;
-                return id.toLowerCase() === cleanDep;
-            });
-        }
-
-        // 3. Family fallback: resolve to the best AVAILABLE version in this library.
-        //    We no longer dead-end on a version mismatch — the exact version is often
-        //    not the copy installed. If we substitute, we warn below.
-        if (!found) {
-            let searchCreator = "";
-            let searchPkg = "";
-            let searchVersion = "";
-
-            // Parse "Creator.PackageName.Version": first dot splits the creator,
-            // last dot splits the version, the middle is the (possibly dotted) name.
-            const firstDot = cleanDep.indexOf('.');
-            const lastDot = cleanDep.lastIndexOf('.');
-            if (firstDot > 0 && lastDot > firstDot) {
-                searchCreator = cleanDep.substring(0, firstDot);
-                searchPkg = cleanDep.substring(firstDot + 1, lastDot);
-                searchVersion = cleanDep.substring(lastDot + 1);
-            } else if (firstDot > 0) {
-                searchCreator = cleanDep.substring(0, firstDot);
-                searchPkg = cleanDep.substring(firstDot + 1);
-            }
-            if (!isNaN(parseInt(searchVersion)) && searchVersion !== 'latest') {
-                requestedVersion = searchVersion;
-            }
-
-            if (searchCreator && searchPkg) {
-                const candidates = searched.filter(p =>
-                    (p.meta.creator || "").toLowerCase() === searchCreator &&
-                    (p.meta.packageName || "").toLowerCase() === searchPkg
-                );
-                if (candidates.length > 0) {
-                    candidates.sort((a, b) =>
-                        (b.meta.version || "").localeCompare(a.meta.version || "", undefined, { numeric: true })
-                    );
-                    found = candidates[0];
-                }
-            }
-        }
-
-        // 4. System check
-        if (!found && cleanDep.startsWith("vam.core")) {
+        if (isBuiltinDependency(depId)) {
             addToast(`System Dependency: ${depId}`, "info");
             return;
         }
+        const { wanted } = splitDependency(depId);
+        const requestedVersion = /^\d+$/.test(wanted) ? wanted : "";
+        // VaM only loads a dependency from the package's own library, so that copy comes first.
+        const ownLibrary = isMixed && selectedPackage ? libraryOf(selectedPackage.filePath) : '';
+        const found = packages.find(p => isSamePath(p.filePath, depId)) // "Used by" gives a path where it knows one.
+            ?? (ownLibrary ? findDependency(depId, packages.filter(p => libraryOf(p.filePath) === ownLibrary)) : undefined)
+            ?? findDependency(depId, packages);
 
         if (found) {
             // Warn only when we had to substitute a different version than requested.
@@ -207,7 +154,7 @@ export const PackageLayout: React.FC<PackageLayoutProps> = ({
             return;
         }
 
-        // 5. Not in this library — jump to whichever library holds the best copy.
+        // Not in this library — jump to whichever library holds the best copy.
         jumpAcrossLibraries(depId, depId, requestedVersion);
     };
 

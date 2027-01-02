@@ -1,66 +1,32 @@
 import { VarPackage } from '../types';
 
-export type DependencyStatus = 'valid' | 'mismatch' | 'missing' | 'scanning' | 'system';
+/** The family ("creator.name") and the version a dependency asks for: a number, "latest" or "min3". As in `utils.SplitDependency`. */
+export const splitDependency = (id: string): { family: string; wanted: string } => {
+    const declared = id.trim().toLowerCase();
+    const dot = declared.lastIndexOf('.');
+    return dot > 0 ? { family: declared.slice(0, dot), wanted: declared.slice(dot + 1) } : { family: declared, wanted: '' };
+};
 
-export interface ResolveResult {
-    status: DependencyStatus;
-    pkg?: VarPackage;
-}
+/** Ships with Virt-A-Mate and never counts as missing. As in `utils.IsBuiltinDependency`. */
+export const isBuiltinDependency = (id: string): boolean => /^(everlaster\.core\.latest$|system\.|vam\.core\.)/.test(id.trim().toLowerCase());
+
+/** As in `utils.VersionFits`. */
+export const versionFits = (version: number, wanted: string): boolean => {
+    const [, isMinimum, number] = wanted.match(/^(min)?(\d+)$/) ?? [];
+    if (!number) return true;
+    return isMinimum ? version >= Number(number) : version === Number(number);
+};
+
+const familyOf = ({ meta }: VarPackage) => `${meta?.creator ?? ''}.${meta?.packageName ?? ''}`.toLowerCase();
+const versionOf = ({ meta }: VarPackage) => parseInt(meta?.version, 10) || 0;
 
 /**
- * Resolves a dependency ID against a list of packages.
- * Use this to ensure consistent logic for "Exact" vs "Loose/Latest" matching across the app.
+ * What satisfies a dependency among the packages, chosen like the backend does when it plans: the newest readable
+ * copy that fits, or else the newest of another version, because Virt-A-Mate tries that one as well.
  */
-export const resolveDependency = (depId: string, allPackages: VarPackage[]): ResolveResult => {
-    if (!depId) return { status: 'missing' };
-
-    const cleanDep = depId.trim().toLowerCase();
-
-    // System Check
-    if (cleanDep.startsWith("vam.core")) return { status: 'system' };
-
-    // 1. Exact Match
-    // We try to find the exact ID. 
-    // Optimization note: If this becomes a bottleneck, the caller should provide a Map instead of Array.
-    const exact = allPackages.find(p => {
-        if (!p.meta || !p.meta.creator) return false;
-        const id = `${p.meta.creator}.${p.meta.packageName}.${p.meta.version}`;
-        return id.toLowerCase() === cleanDep;
-    });
-
-    if (exact) return { status: 'valid', pkg: exact };
-
-    // 2. Loose Match (Latest or Version Mismatch)
-    const parts = cleanDep.split('.');
-    if (parts.length >= 2) {
-        const creator = parts[0];
-        const pkgName = parts[1];
-
-        // Find all candidates with matching Creator.Package
-        const candidates = allPackages.filter(p =>
-            p.meta &&
-            (p.meta.creator || "").toLowerCase() === creator &&
-            (p.meta.packageName || "").toLowerCase() === pkgName
-        );
-
-        if (candidates.length > 0) {
-            // Sort by version descending (Numeric aware)
-            candidates.sort((a, b) => {
-                const vA = parseInt(a.meta.version) || 0;
-                const vB = parseInt(b.meta.version) || 0;
-                if (vA !== vB) return vB - vA;
-                return (b.meta.version || "").localeCompare(a.meta.version || "");
-            });
-
-            const best = candidates[0];
-
-            // If the dependency explicitly asked for ".latest", it's a valid match.
-            // Otherwise, it's a "mismatch" (warn user but can technically work).
-            if (parts[2] && parts[2].toLowerCase() === 'latest') return { status: 'valid', pkg: best };
-
-            return { status: 'mismatch', pkg: best };
-        }
-    }
-
-    return { status: 'missing' };
+export const findDependency = (id: string, packages: VarPackage[]): VarPackage | undefined => {
+    const { family, wanted } = splitDependency(id);
+    const fits = (pkg: VarPackage) => Number(versionFits(versionOf(pkg), wanted));
+    const copies = packages.filter(pkg => !pkg.isCorrupt && familyOf(pkg) === family);
+    return copies.sort((a, b) => fits(b) - fits(a) || versionOf(b) - versionOf(a) || Number(b.isEnabled) - Number(a.isEnabled))[0];
 };

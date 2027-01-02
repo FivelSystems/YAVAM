@@ -421,7 +421,7 @@ func (a *App) LocateDependencies(ids []string) map[string]models.DependencyLocat
 	if len(ids) == 0 {
 		return map[string]models.DependencyLocation{}
 	}
-	return a.manager.LocateDependencies(ids)
+	return a.manager.LocateDependencies(a.manager.HostViewer(), ids)
 }
 
 // SetPackageRating stores a 0–5 star rating (0 clears) for a package family

@@ -3,6 +3,7 @@ package library
 import (
 	"log"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -17,15 +18,10 @@ func familyOf(p models.VarPackage) string {
 	return strings.ToLower(p.Meta.Creator + "." + p.Meta.PackageName)
 }
 
-// depFamily reduces a declared dependency id to its family by dropping the
-// trailing version segment: "Creator.Name.latest" and "Creator.Name.3" both
-// become "creator.name". VaM ids always end in a version or "latest".
+// depFamily reduces a declared dependency id to its family.
 func depFamily(declared string) string {
-	d := strings.ToLower(strings.TrimSpace(declared))
-	if i := strings.LastIndex(d, "."); i > 0 {
-		return d[:i]
-	}
-	return d
+	family, _ := utils.SplitDependency(declared)
+	return family
 }
 
 // candidateFamilies returns the family keys an id could match. An id is either a
@@ -41,9 +37,10 @@ func candidateFamilies(id string) []string {
 }
 
 // locateDependencies resolves each id to the best physical package holding its
-// family across ALL libraries — enabled preferred, then highest numeric version.
+// family across ALL libraries that isVisible passes — the version that was asked for
+// first, then enabled ones, then the highest version. Corrupt files are no copies.
 // The best copy per query is returned so the UI can label and jump to it.
-func locateDependencies(db *database.DB, ids []string) map[string]models.DependencyLocation {
+func locateDependencies(db *database.DB, ids []string, isVisible func(libraryPath, path string) bool) map[string]models.DependencyLocation {
 	out := make(map[string]models.DependencyLocation, len(ids))
 	if db == nil || len(ids) == 0 {
 		return out
@@ -71,20 +68,20 @@ func locateDependencies(db *database.DB, ids []string) map[string]models.Depende
 		return out
 	}
 
-	// Index candidate packages by family, keeping the best per family.
-	best := make(map[string]database.PackageLocation)
+	copies := make(map[string][]database.PackageLocation)
 	for _, loc := range locs {
-		if cur, ok := best[loc.Family]; !ok || betterCopy(loc, cur) {
-			best[loc.Family] = loc
+		if !loc.IsCorrupt && isVisible(loc.LibraryPath, filepath.Join(loc.LibraryPath, filepath.FromSlash(loc.RelPath))) {
+			copies[loc.Family] = append(copies[loc.Family], loc)
 		}
 	}
 
 	for _, id := range ids {
 		for _, fam := range queryFamilies[id] {
-			loc, ok := best[fam]
-			if !ok {
+			if len(copies[fam]) == 0 {
 				continue
 			}
+			_, wanted := utils.SplitDependency(id)
+			loc := slices.MaxFunc(copies[fam], func(a, b database.PackageLocation) int { return compareCopies(a, b, wanted) })
 			abs := filepath.Join(loc.LibraryPath, filepath.FromSlash(loc.RelPath))
 			if !loc.IsEnabled {
 				abs += ".disabled"
@@ -108,19 +105,25 @@ func locateDependencies(db *database.DB, ids []string) map[string]models.Depende
 
 // LocateDependencies resolves dependency/dependent ids to the library that holds
 // each, for cross-library navigation from the details panel.
-func (s *defaultLibraryService) LocateDependencies(ids []string) map[string]models.DependencyLocation {
-	return locateDependencies(s.db, ids)
+func (s *defaultLibraryService) LocateDependencies(ids []string, isVisible func(libraryPath, path string) bool) map[string]models.DependencyLocation {
+	return locateDependencies(s.db, ids, isVisible)
 }
 
-// betterCopy reports whether a should be preferred over b as the representative
-// copy of a family: enabled wins, then the higher numeric version.
-func betterCopy(a, b database.PackageLocation) bool {
-	if a.IsEnabled != b.IsEnabled {
-		return a.IsEnabled
+// compareCopies puts the better copy last: the version that was asked for wins, then
+// an enabled file, then the higher version.
+func compareCopies(a, b database.PackageLocation, wanted string) int {
+	rank := func(loc database.PackageLocation) []int {
+		version, _ := strconv.Atoi(loc.Version)
+		return []int{asNumber(utils.VersionFits(version, wanted)), asNumber(loc.IsEnabled), version}
 	}
-	av, _ := strconv.Atoi(a.Version)
-	bv, _ := strconv.Atoi(b.Version)
-	return av > bv
+	return slices.Compare(rank(a), rank(b))
+}
+
+func asNumber(is bool) int {
+	if is {
+		return 1
+	}
+	return 0
 }
 
 // DependencyGraph is the cross-library view used to resolve dependencies and

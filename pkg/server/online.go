@@ -8,6 +8,7 @@ import (
 
 	"yavam/pkg/hub"
 	"yavam/pkg/manager"
+	"yavam/pkg/models"
 	"yavam/pkg/services/discover"
 	"yavam/pkg/services/jobs"
 	"yavam/pkg/utils"
@@ -73,6 +74,17 @@ func (s *Server) TakenDownChanged() { s.Broadcast(TakenDownChangedEvent, nil) }
 func (s *Server) handleTakenDown() http.HandlerFunc {
 	return questionHandler(s, func(_ context.Context, viewer manager.Viewer, _ struct{}) (manager.TakenDown, error) {
 		return s.manager.TakenDownFor(viewer)
+	})
+}
+
+type relatedQuestion struct {
+	IDs []string `json:"ids"`
+}
+
+// handleLocateDependencies names only copies in libraries the device may open.
+func (s *Server) handleLocateDependencies() http.HandlerFunc {
+	return questionHandler(s, func(_ context.Context, viewer manager.Viewer, asked relatedQuestion) (map[string]models.DependencyLocation, error) {
+		return s.manager.LocateDependencies(viewer, asked.IDs), nil
 	})
 }
 

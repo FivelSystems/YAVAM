@@ -62,7 +62,7 @@ type LibraryService interface {
 
 	// LocateDependencies resolves dependency/dependent ids to the library holding
 	// each, so the details panel can label and jump to cross-library packages.
-	LocateDependencies(ids []string) map[string]models.DependencyLocation
+	LocateDependencies(ids []string, isVisible func(libraryPath, path string) bool) map[string]models.DependencyLocation
 
 	// SetRating stores a 0–5 star rating (0 = unrated) for a package family
 	// ("Creator.Name"), version-agnostic. Persisted in user_metadata.

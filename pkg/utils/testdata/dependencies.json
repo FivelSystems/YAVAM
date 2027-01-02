@@ -1,0 +1,17 @@
+{
+  "about": "How a declared dependency is read. Checked by the Go and by the TypeScript tests, so both answer alike.",
+  "ids": [
+    { "id": "Creator.Name.3", "family": "creator.name", "wanted": "3", "builtin": false },
+    { "id": " Creator.Name.latest ", "family": "creator.name", "wanted": "latest", "builtin": false },
+    { "id": "Creator.Dotted.Name.min2", "family": "creator.dotted.name", "wanted": "min2", "builtin": false },
+    { "id": "VaM.Core.latest", "family": "vam.core", "wanted": "latest", "builtin": true },
+    { "id": "vam.corelation.1", "family": "vam.corelation", "wanted": "1", "builtin": false },
+    { "id": "everlaster.Core.latest", "family": "everlaster.core", "wanted": "latest", "builtin": true },
+    { "id": "System.Something.1", "family": "system.something", "wanted": "1", "builtin": true }
+  ],
+  "versions": [
+    { "wanted": "3", "fits": [3], "others": [2, 4] },
+    { "wanted": "latest", "fits": [1, 9], "others": [] },
+    { "wanted": "min2", "fits": [2, 7], "others": [1] }
+  ]
+}

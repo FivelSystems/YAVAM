@@ -153,29 +153,10 @@ func enabledName(fileName string) string {
 	return fileName
 }
 
-// splitDependency separates "Creator.Name.3" into its family and the version it
-// asks for, which is a number, "latest" or "min3".
-func splitDependency(declared string) (family, wanted string) {
-	declared = strings.ToLower(strings.TrimSpace(declared))
-	dot := strings.LastIndex(declared, ".")
-	if dot <= 0 {
-		return declared, ""
-	}
-	return declared[:dot], declared[dot+1:]
-}
+func splitDependency(declared string) (family, wanted string) { return utils.SplitDependency(declared) }
 
 // satisfies reports whether p is the version a dependency asks for.
-func (p *Package) satisfies(wanted string) bool {
-	if least, isMinimum := strings.CutPrefix(wanted, "min"); isMinimum {
-		if version, err := strconv.Atoi(least); err == nil {
-			return p.version >= version
-		}
-	}
-	if version, err := strconv.Atoi(wanted); err == nil {
-		return p.version == version
-	}
-	return true
-}
+func (p *Package) satisfies(wanted string) bool { return utils.VersionFits(p.version, wanted) }
 
 // at finds a file, also if it was enabled or disabled since its path was noted.
 func (c *Catalog) at(path string) *Package {

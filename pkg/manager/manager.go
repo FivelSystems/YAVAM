@@ -216,9 +216,10 @@ func (m *Manager) GetCachedPackages(libraryPath string, excludedFolders ...strin
 	return m.library.GetCachedPackages(libraryPath, excludedFolders...)
 }
 
-// LocateDependencies resolves dependency/dependent ids to the library holding each.
-func (m *Manager) LocateDependencies(ids []string) map[string]models.DependencyLocation {
-	return m.library.LocateDependencies(ids)
+// LocateDependencies resolves dependency/dependent ids to the library holding each,
+// out of those that the viewer can look at.
+func (m *Manager) LocateDependencies(viewer Viewer, ids []string) map[string]models.DependencyLocation {
+	return m.library.LocateDependencies(ids, viewer.canLookAt)
 }
 
 // SetPackageRating stores a 0–5 star rating (0 = unrated) for a package family
